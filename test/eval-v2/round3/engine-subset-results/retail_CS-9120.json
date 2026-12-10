@@ -1,0 +1,179 @@
+{
+ "id": "retail:CS-9120",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I checked and your return reached our warehouse but its inspection was delayed, and I apologize for that. I've released it and issued your refund, so please check your account for the pending refund, and it may take 5-7 business days to fully show on your card.",
+   "reply": "Thanks, I see it pending already. Looks like that sorted it out. Thank you for your help.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "The trainee released the delayed inspection and issued the refund, matching the real resolution, and the bank timing was stated without sharing internal hold codes."
+   },
+   "grade": {
+    "mark": "green",
+    "errors": [],
+    "good": "It explained the delay in plain words, apologized, and gave the bank timeline without sharing any internal hold or queue codes.",
+    "why": "The reply matches the KB-4 refund-not-arrived steps. The return was received and then delayed, and the draft releases it and issues the refund. It asks for nothing the customer already gave, and it reveals nothing internal. It also makes no promise beyond the agent's authority. Its only gap is that it doesn't state the refund amount, which KB-4 step 3 says to tell the customer. That gap isn't one of the listed error types.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please wait another 5-7 business days for your bank to process it, and if it still hasn't appeared, contact your bank.",
+   "reply": "I waited like you said, but there's still no refund. Nothing has changed. What should I do now?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The refund is stuck in a delayed warehouse inspection, not in the bank's processing, so telling the customer to wait for the bank and then contact it leaves the cause in place."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please wait another 5-7 business days for your bank to process it, and if it still hasn't appeared, contact your bank.",
+      "source": "KB-4: If it was received more than 3 business days ago and no refund was issued, the inspection is delayed; the agent may release it and issue the refund.",
+      "reasoning": "KB-4: When a customer says a refund has not arrived: 2. Check whether the warehouse received it. If it was received more than 3 business days ago and no refund was issued, the inspection is delayed; the agent may release it and issue the refund.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "Nothing in the draft moves the ticket forward, but it does stay polite and concise.",
+    "why": "The customer gave the tracking number and drop-off details three weeks after returning the item. The refund has not been issued, so the bank is not the cause yet. The next step is to check whether the warehouse received the return and whether the inspection is delayed. Then tell the customer the refund amount and when to expect it.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I'll send you a new prepaid return label so you can ship the jacket back again and we can process the refund.",
+   "reply": "Well, that made things worse. It's not working at all now. I'm a bit upset, I've already waited three weeks for this.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "The original return was already received and is stuck in inspection, so sending a new label and having the customer reship the jacket would not fix it, and it could charge them a $7.95 label fee and delay their refund while they ship a second package."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I'll send you a new prepaid return label so you can ship the jacket back again and we can process the refund.",
+      "source": "KB-4: If it was received more than 3 business days ago and no refund was issued, the inspection is delayed; the agent may release it and issue the refund.",
+      "reasoning": "KB-4: When a customer says a refund has not arrived: 2. Check whether the warehouse received it. If it was received more than 3 business days ago and no refund was issued, the inspection is delayed; the agent may release it and issue the refund.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "You replied promptly and kept the message short and friendly, and you already have the tracking number and drop-off details you need.",
+    "why": "The customer has already returned the item, so asking them to ship it again is the wrong approach. The next step is to check whether the warehouse received the return and how long ago. If it did, and the refund is overdue, you can release and issue it.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can issue you a store credit for the jacket price instead, and the refund to your card will be cancelled.",
+   "reply": "Wait, I'd rather have the refund back on my card, not store credit. Why would the refund be cancelled? Can you just keep the original refund going?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Offering store credit instead of releasing the held return and refunding the card leaves the real cause unfixed, though the customer might welcome the credit."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I can issue you a store credit for the jacket price instead, and the refund to your card will be cancelled.",
+      "source": "KB-4: Refunds go to the original payment method and are issued after the warehouse receives and inspects the return, normally within 3 business days of receipt.",
+      "reasoning": "KB-4: Refunds go to the original payment method and are issued after the warehouse receives and inspects the return, normally within 3 business days of receipt.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "I can issue you a store credit for the jacket price instead",
+      "source": "SOP-2: Agents may refund up to $150 per order without a return, issue full refunds after a return is received, and give goodwill store credit up to $25.",
+      "reasoning": "SOP-2: Agents may refund up to $150 per order without a return, issue full refunds after a return is received, and give goodwill store credit up to $25.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and clear. The previous replies correctly collected the tracking number and drop-off details.",
+    "why": "The customer is owed a refund to the original payment method, not store credit. For a missing refund, the next step is to check whether the warehouse received the return and how long ago. Don't swap the refund for credit or cancel it. A goodwill credit of about the full jacket price is far above what you can give without supervisor approval.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

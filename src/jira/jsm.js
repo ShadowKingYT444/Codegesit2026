@@ -1,7 +1,8 @@
 // Read solved Jira Service Management requests and turn each into a canonical ticket:
 //   {key, request_type, summary, created, customer:{name}, thread:[{from, author, public, body, date}], resolution, kb_used}
-// Customer messages are the description and comments by the reporter. Internal comments come from the
-// servicedeskapi "public" flag. Seeded demo data may mark lines with [customer] or [resolution] (see scripts/seed-demo-site.mjs).
+// Customer messages are the description and comments by the reporter. Comments come from the platform API
+// (/rest/api/3/issue/{key}/comment): as the app, servicedeskapi leaves internal comments out, and the internal
+// notes often hold the real fix. jsdPublic: false (or the sd.public.comment property) marks an internal comment. Seeded demo data may mark lines with [customer] or [resolution] (see scripts/seed-demo-site.mjs).
 import { adfToText, cleanText } from './adf.js';
 
 const CUSTOMER_TAG = /^\s*\[customer\]\s*/i;
@@ -31,20 +32,28 @@ export function makeJsm(request) {
     },
 
     async loadTicket(key) {
-      const issue = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,description,resolution,reporter,created,status`);
+      const issue = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,description,resolution,reporter,created,status,issuetype`);
       let req = null;
       try { req = await getJson(`/rest/servicedeskapi/request/${encodeURIComponent(key)}?expand=requestType`); } catch { /* not a JSM request */ }
       const comments = [];
-      for (let start = 0; ; start += 100) {
-        const page = await getJson(`/rest/servicedeskapi/request/${encodeURIComponent(key)}/comment?public=true&internal=true&start=${start}&limit=100`).catch(() => ({ values: [], isLastPage: true }));
-        comments.push(...(page.values || []));
-        if (page.isLastPage !== false || !(page.values || []).length) break;
+      for (let start = 0; start < 5000; start += 100) {
+        const page = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}/comment?startAt=${start}&maxResults=100&orderBy=created&expand=properties`);
+        const got = page.comments || [];
+        comments.push(...got.map(fromIssueComment));
+        if (!got.length || start + got.length >= Number(page.total ?? 0)) break;
       }
       let links = [];
       try { links = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}/remotelink`); } catch { links = []; }
       return toTicket({ issue, req, comments, links });
     },
   };
+}
+
+/** A platform comment ({body: ADF, jsdPublic, properties, author, created}) in the shape toTicket reads. */
+export function fromIssueComment(c) {
+  const prop = (c.properties || []).find((p) => p.key === 'sd.public.comment');
+  const internal = c.jsdPublic === false || prop?.value?.internal === true || prop?.value?.internal === 'true';
+  return { body: c.body, public: !internal, author: c.author, created: c.created };
 }
 
 /** Pure conversion, kept separate so it is unit-tested with recorded API shapes. */
@@ -73,7 +82,9 @@ export function toTicket({ issue, req, comments, links }) {
   const resolutionName = f.resolution?.name || '';
   const fallback = agentMsgs.slice(-2).map((m) => m.body).join(' ');
   const resolution = cleanText(resolutionNote || [resolutionName && resolutionName !== 'Done' ? `${resolutionName}.` : '', fallback].filter(Boolean).join(' '));
-  const kb_used = (links || []).map((l) => (l.object?.url || '').match(/\/pages\/(\d+)/)?.[1]).filter(Boolean).map((id) => `PAGE-${id}`);
+  // Confluence page links: /wiki/spaces/KB/pages/123/Title and /wiki/pages/viewpage.action?pageId=123
+  const pageId = (url) => String(url || '').match(/\/pages\/(\d+)/)?.[1] || String(url || '').match(/[?&]pageId=(\d+)/)?.[1];
+  const kb_used = (links || []).map((l) => pageId(l.object?.url)).filter(Boolean).map((id) => `PAGE-${id}`);
   return {
     key: issue.key,
     request_type: req?.requestType?.name || f.issuetype?.name || 'General',

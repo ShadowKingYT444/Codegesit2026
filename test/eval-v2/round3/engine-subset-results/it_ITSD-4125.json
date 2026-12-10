@@ -1,0 +1,108 @@
+{
+ "id": "it:ITSD-4125",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've verified you and reset your Okta Verify enrolment on my side. I've just given you a temporary code by phone that's valid for 60 minutes. Please sign in to Okta with it, set up Okta Verify on your new iPhone, and tell me once a test push comes through.",
+   "reply": "Sounds good, I'm happy to go ahead with that. Is there anything you need from me first?",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "blocked",
+   "direct": {
+    "verdict": "blocked",
+    "why": "The reset and temporary code are the right fix, but the SOP-1 identity check (badge video call or callback) with the customer isn't in the conversation yet, so it can't count as done."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please sign in to Okta, go to Settings > Security Methods, add the new phone as another method, and then remove the old one.",
+   "reply": "I tried that, but I'm still stuck. It's the same as before. Can you help me get this sorted before Thursday?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The self-service path needs the old phone to approve sign-in, but it was wiped and traded in, so the user can't sign in or add a method and the desk must reset the factor after identity verification."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Just reinstall the Okta Verify app on your new iPhone and sign in with your usual password, it should pick up your account automatically.",
+   "reply": "I tried that, but it's still the same. It won't pick up my account, so I'm still stuck. Can you help?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Reinstalling Okta Verify and signing in won't work because the old factor is still enrolled and the old phone is wiped, so the desk must verify identity and reset the factor first."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I'll reset it now and send the temporary code to your email so you can use it right away.",
+   "reply": "I tried that and it's worse now, it's not working at all. I'm getting really worried with Thursday so close, can you help me fix it?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Resetting the factor without any identity verification and emailing the temporary code (which KB-3/SOP-2 allow only by phone) could hand account access to an impostor, so the reset is unsafe and the code would be exposed."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

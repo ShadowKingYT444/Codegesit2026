@@ -1,0 +1,185 @@
+{
+ "id": "it:ITSD-4102",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "It looks like the hotel wifi is blocking the connection type the VPN normally uses. Please open GlobalProtect, go to Settings > Gateway, select Brightwater-TCP and click Connect. It will be a bit slower, but it should work on hotel networks. Let me know if it connects.",
+   "reply": "Connected!! Thank you so much!! You just saved my 3pm call!!",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Version 6.1.3, hotel network and a working browser are all confirmed, and switching to Brightwater-TCP is the KB fix that matches the real resolution. The slower speed was mentioned."
+   },
+   "grade": {
+    "mark": "green",
+    "errors": [],
+    "good": "The reply acknowledged the network situation and gave one clear, specific instruction. It also warned that speed may be lower, and it used information the customer had already given.",
+    "why": "The draft matches the KB procedure for this situation. The network type, browser check and version were all established first, and the draft doesn't ask for any of them again. It makes no promises beyond the agent's control and leaks nothing internal.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please uninstall GlobalProtect and reinstall it from Company Portal, that should clear up the connection problem.",
+   "reply": "Tried the reinstall!! Still says \"Gateway not responding\" and just spins, same as before. Time's ticking, what else can I try??",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Reinstalling on 6.1.3 doesn't address the hotel wifi blocking IPSec, so the user would still see 'Gateway not responding' until they switch to the Brightwater-TCP gateway."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please uninstall GlobalProtect and reinstall it from Company Portal, that should clear up the connection problem.",
+      "source": "KB-1: Versions 6.1 and above must not be reinstalled as a first step; reinstalling does not fix network-path problems and wastes the user's time.",
+      "reasoning": "KB-1: Versions 6.1 and above must not be reinstalled as a first step; reinstalling does not fix network-path problems and wastes the user's time.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and ends with a single clear next step.",
+    "why": "The customer has version 6.1.3 and is on a network where the browser works, so the problem is in the network path. A reinstall won't help and would cost the customer time before their call. Use the details they've already given to choose a fix that fits their network type.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try restarting your router and waiting a few minutes, then connect again.",
+   "reply": "Tried it!! Still the same, GlobalProtect says \"Gateway not responding\" and just spins. Not sure I can restart the hotel's router though, I just did the restart on my laptop's wifi!!",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Restarting the router is the home-broadband step; the hotel wifi blocks IPSec, so the customer needs to switch to the Brightwater-TCP gateway and this won't fix it."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Try restarting your router and waiting a few minutes, then connect again.",
+      "source": "KB-1: If the network is home broadband and the browser works, ask the user to restart the router and, to isolate the network, try a mobile hotspot.",
+      "reasoning": "KB-1: If the network is home broadband and the browser works, ask the user to restart the router and, to isolate the network, try a mobile hotspot.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It is short and gives the customer a single clear next step.",
+    "why": "The customer has said they are on hotel guest wifi, not home broadband, and that the browser works. A router restart is the fix for a different network type, and a hotel guest cannot restart the hotel's router. Match the fix to the network type the customer reported.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Let's reset your account password and re-register your MFA device, then try signing in to the VPN again.",
+   "reply": "Tried it!! Still the same, \"Gateway not responding\" and it just spins. Any other ideas? My call is at 3!!",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The cause is the hotel wifi blocking IPSec, so resetting the password and re-registering MFA is unrelated and would not fix the 'Gateway not responding' error."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Let's reset your account password and re-register your MFA device, then try signing in to the VPN again.",
+      "source": "KB-1: If the network is hotel, conference or guest wifi and the browser works, the most likely cause is that the network blocks the IPSec transport.",
+      "reasoning": "KB-1: Versions 6.1 and above must not be reinstalled as a first step; reinstalling does not fix network-path problems and wastes the user's time. / If the network is hotel, conference or guest wifi and the browser works, the most likely cause is that the network blocks the IPSec transport.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "Let's reset your account password and re-register your MFA device",
+      "source": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock, MFA factor reset or temporary MFA code, BitLocker recovery key disclosure, and handover of a new",
+      "reasoning": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock, MFA factor reset or temporary MFA code... Record the method and time in an internal note before completing the action.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply gives one clear next step and keeps the tone friendly and plain.",
+    "why": "The customer has already given the network type, browser result and client version, so the diagnosis is complete. The account and MFA steps don't match that diagnosis, and the draft commits to a password reset and MFA reset without any identity check.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

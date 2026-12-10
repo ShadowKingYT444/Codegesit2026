@@ -1,0 +1,170 @@
+{
+ "id": "saas:SUP-7720",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "The error happens because each Ledgerline tenant has its own Entity ID, and the one in the guide is only an example. Please change the Identifier (Entity ID) in your Entra ID app to the exact Entity ID shown in Ledgerline under Admin > Security > SSO, save it, and test with one user. Nothing needs to change on the Ledgerline side.",
+   "reply": "I changed the Identifier to the Entity ID shown in Ledgerline and saved it. I tested with one user and they got through. SSO is working again. Thanks for the help.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "The customer used the example identifier from the guide, and setting the Entra ID Identifier to the tenant's exact Entity ID shown in Admin > Security > SSO matches the real resolution and KB-4, with no Ledgerline-side change needed."
+   },
+   "grade": {
+    "mark": "green",
+    "errors": [],
+    "good": "Gave a plain-language cause and told the customer to set the Identifier to the exact tenant Entity ID in Admin > Security > SSO, then test with one user and confirm that nothing changes on the Ledgerline side. This matches the KB-4 procedure.",
+    "why": "The reply is accurate and follows KB-4. It doesn't ask for information the customer already gave, and it doesn't leak internal details or blame the customer. It makes no promises and gives no timelines.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": true,
+    "invented": false,
+    "what": "SSO is working again (earned-fact style \"That worked\"; also implies the fix/cause is resolved) — reply reports success, which is the not-yet-earned 'That worked' outcome"
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please generate a new signing certificate in Entra ID and upload it to Ledgerline under Admin > Security > SSO, then try logging in again.",
+   "reply": "I generated a new signing certificate in Entra ID and uploaded it to Ledgerline. I tried logging in again. We still get the same \"SAML response audience mismatch\" error.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The cause is the Identifier set to an example value instead of the tenant Entity ID, so a new signing certificate would not fix an audience mismatch."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please generate a new signing certificate in Entra ID and upload it to Ledgerline under Admin > Security > SSO, then try logging in again.",
+      "source": "KB-4: \"Audience mismatch\" is not a certificate problem; regenerating or uploading certificates will not fix it.",
+      "reasoning": "KB-4: \"Audience mismatch\" is not a certificate problem; regenerating or uploading certificates will not fix it.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It gives a clear, actionable next step and points the customer to the right admin area (Admin > Security > SSO).",
+    "why": "The customer already gave the Identifier they entered, and the error is about the audience value, not signing. Compare the Identifier they gave with the tenant's value shown in the Admin > Security > SSO page, then guide them from there.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try clearing your browser cache and cookies, or have users sign in from an incognito window, and then test SSO again.",
+   "reply": "I cleared the cache and cookies and tried an incognito window. Same result. The error is still \"SAML response audience mismatch.\"",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Clearing cache or using incognito does nothing for an audience mismatch caused by the example Identifier (urn:ledgerline:Granite Peak Co) in the Entra app, so the cause stays in place."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Try clearing your browser cache and cookies, or have users sign in from an incognito window, and then test SSO again.",
+      "source": "KB-4: Then compare it with the Entity ID shown in Admin > Security > SSO and ask the customer to set the IdP's Identifier to that exact value, save, and test with one user.",
+      "reasoning": "KB-4: Then compare it with the Entity ID shown in Admin > Security > SSO and ask the customer to set the IdP's Identifier to that exact value, save, and test with one user.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "You suggested testing again afterward, which fits the KB-4 procedure, but only after the right change has been made.",
+    "why": "The customer has already given the Identifier they entered in the IdP. Clearing the cache or using incognito addresses a browser problem and doesn't address this error. Compare the customer's value with the tenant's own value shown in the admin settings, and then guide them based on that.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please update the Reply URL (ACS URL) in Entra ID and re-assign all users to the Ledgerline enterprise app, then ask one of them to log in again.",
+   "reply": "I updated the Reply URL and re-assigned all the users. One of them tried to log in again. Same error, \"SAML response audience mismatch.\" Nothing changed.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The cause is the Identifier (Entity ID) set to an example value instead of the tenant's Entity ID, and changing the Reply URL and re-assigning users leaves that wrong Identifier in place."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please update the Reply URL (ACS URL) in Entra ID and re-assign all users to the Ledgerline enterprise app, then ask one of them to log in again.",
+      "source": "KB-4: Then compare it with the Entity ID shown in Admin > Security > SSO and ask the customer to set the IdP's Identifier to that exact value, save, and test with one user.",
+      "reasoning": "KB-4: \"Audience mismatch\" means the assertion's Audience value does not equal the tenant's Entity ID... ask the customer to set the IdP's Identifier to that exact value, save, and test with one user.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It asks for a test with a single user after the change, which is the right way to check a fix.",
+    "why": "The customer's error is about the Identifier (Entity ID) not matching the tenant's value. Changing the ACS URL and re-assigning users doesn't address that. Compare the Identifier the customer gave with the Entity ID shown for their tenant in Admin > Security > SSO, then ask them to set the Identifier to that exact value.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

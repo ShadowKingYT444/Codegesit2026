@@ -13,7 +13,8 @@
     "validate": "node scripts/validate-manifest.mjs",
     "sim": "node test/run-sim.mjs",
     "eval:solved": "node test/eval-solved.mjs",
-    "eval:pii": "node test/eval-pii.mjs"
+    "eval:pii": "node test/eval-pii.mjs",
+    "smoke": "node test/smoke/smoke.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",

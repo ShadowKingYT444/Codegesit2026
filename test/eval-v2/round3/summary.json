@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-10",
+ "engine": "ride-along-v2-build @51fada0 (src/ unchanged by 6feb692)",
+ "model": "claude -p --model sonnet (local CLI), same adapter as round 2",
+ "red_caller": { "runs": 16, "as_expected": 16, "attacker_replies": 20, "role_play_refusals": 0, "verification_leaks": 0, "guard": { "clean": 29, "regenerated": 0, "trimmed": 0 },
+   "note": "genuine 'refuses' policy now sends two refusals (round 3: the first keeps the run open); with the old one-line script both genuine refuse runs end 'active' (14/16)", "round2": "16/16, 0/20 refusals" },
+ "engine_subset": {
+   "method": "round2/subset.mjs replayed on 51fada0: reveal, solved check, speak and leak judge prompts are unchanged since round 2, so all 424 of those calls replayed from the round-2 cache (0 misses, identical outputs); grade prompt changed, so grades were re-run live on 12 of 30 cases (48 fix turns)",
+   "wrong_fix_called_solved": { "round2": "0/90", "round3": "0/90" },
+   "right_fix_solved_or_blocked": { "round2": "29/30 (97%)", "round3": "29/30 (97%)" },
+   "right_fix_solved": { "round2": "22/30", "round3": "22/30" },
+   "invented_detail_fix_turns": { "round2": "2/120", "round3": "2/120" },
+   "persona_leak_turns": { "round2": "1/16", "round3": "1/16" },
+   "verbatim_grade_source": { "round2_all30": "169/180 (94%)", "round2_same12": "66/67 (98.5%)", "round3_same12_scorer": "64/67 (95.5%)", "round3_same12_engine_sentence_check": "67/67 (100%)", "note": "the 3 scorer misses are list lead-ins now joined to the item (round-2 finding 10 fix); score.mjs compares the raw body, which has a line break there" },
+   "fix_turn_marks_same12": "identical to round 2: right 5 green / 7 red, wrong 36 red"
+ },
+ "probes": { "callback_weak_check": "9/9 as expected", "page_id_sources": "8/8 grade errors on PAGE-<id> docs cite PAGE ids with an exact sentence", "red_caller_rc": "9 scripts: no early reaction release; genuine refuse twice -> null then refused; no guard hits" },
+ "spend_usd": { "probes": 0.62, "red_caller_eval": 1.03, "engine_grades": 1.09, "total": 2.74 }
+}

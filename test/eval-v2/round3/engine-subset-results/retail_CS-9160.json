@@ -1,0 +1,255 @@
+{
+ "id": "retail:CS-9160",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "Good news: my supervisor approved switching your order to the Torrent Pro carbon paddle at no extra cost. I've made the switch, and it ships today with 2-day delivery. Could you check your order page to confirm it shows the new paddle?",
+   "reply": "Just checked, and my order page shows the new carbon paddle now. Thanks so much for sorting that out, I really appreciate it!",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Treating the supervisor approval and switch as done, the customer gets the carbon paddle at no cost shipping in time for Dec 6, matching the real resolution, and the customer only needs to confirm on the order page."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "my supervisor approved switching your order to the Torrent Pro carbon paddle at no extra cost.",
+      "source": "SOP-2: Anything above these limits, no-cost upgrades, and refunds outside policy need supervisor approval before the customer is told an amount or outcome.",
+      "reasoning": "SOP-2: Anything above these limits, no-cost upgrades, and refunds outside policy need supervisor approval before the customer is told an amount or outcome.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I've made the switch, and it ships today with 2-day delivery.",
+      "source": "KB-9: If the alternative costs more and the backorder is our responsibility, a supervisor may approve a no-cost upgrade; agents may not promise it before approval (SOP-2).",
+      "reasoning": "KB-9: If the alternative costs more and the backorder is our responsibility, a supervisor may approve a no-cost upgrade; agents may not promise it before approval (SOP-2).",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "You followed up on the customer's stated deadline and their openness to an alternative, and you asked them to check the order page.",
+    "why": "The conversation shows no supervisor approval, yet the draft tells the customer the upgrade is approved and already done. It also guarantees shipping and delivery timing. When an upgrade needs approval, say it is being requested and give the customer a time by which you will update them. Describe any shipping or delivery timing as an estimate.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can cancel the backordered paddle and refund you in full, and you can look for a paddle elsewhere.",
+   "reply": "Hmm, I'd rather not cancel just yet. Could you check if there's a different paddle you can get to me before Dec 6? If not, then I can think about the refund.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Cancelling with a full refund is a valid KB option the customer would accept, but it doesn't get them the paddle they need for Dec 6, unlike the real resolution of a no-cost carbon upgrade."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I can cancel the backordered paddle and refund you in full, and you can look for a paddle elsewhere.",
+      "source": "KB-9: When a customer asks about a backorder: Ask whether they would accept a similar in-stock alternative.",
+      "reasoning": "KB-9: Ask whether they would accept a similar in-stock alternative.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "missing_needed_question",
+      "label": "Missing needed question",
+      "quote": "I can cancel the backordered paddle and refund you in full, and you can look for a paddle elsewhere.",
+      "source": "KB-9: When a customer asks about a backorder: Give the current estimate and explain that it depends on the supplier.",
+      "reasoning": "KB-9: Give the current estimate and explain that it depends on the supplier.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "Cancelling a backordered line for a full refund is a valid option under the KB, and the reply is concise.",
+    "why": "The customer said they would accept a different model, including the carbon one. The draft ignores that and sends them elsewhere instead of working on an in-stock alternative. It also never gives the current estimate, which the KB says to share as an estimate that depends on the supplier. It doesn't mention checking on alternatives or give a time for the next update.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "The supplier says it will arrive on Dec 10, so I can guarantee the original paddle will ship that day. Just wait for it.",
+   "reply": "Dec 10 is after my trip on Dec 6, so waiting for the original won't work for me. Can you help me with a different paddle that gets here in time?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Telling the customer to wait for a Dec 10 arrival misses the Dec 6 trip and doesn't fix the problem; it also treats a supplier ETA as a guarantee, and the customer would still have no paddle for the trip."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "so I can guarantee the original paddle will ship that day",
+      "source": "SOP-4: Never guarantee delivery dates or carrier outcomes; give carrier or supplier estimates as estimates.",
+      "reasoning": "SOP-4: Never guarantee delivery dates or carrier outcomes; give carrier or supplier estimates as estimates.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "leaked_internal",
+      "label": "Internal leak",
+      "quote": "The supplier says it will arrive on Dec 10",
+      "source": "KB-9: Do not share supplier purchase order numbers or supplier ETAs from internal systems as firm dates.",
+      "reasoning": "KB-9: Do not share supplier purchase order numbers or supplier ETAs from internal systems as firm dates.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Just wait for it.",
+      "source": "KB-9: Options: wait for the backordered item; cancel the backordered line at any time for a full refund; or switch to an alternative.",
+      "reasoning": "KB-9: Options: wait for the backordered item; cancel the backordered line at any time for a full refund; or switch to an alternative.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "tone",
+      "label": "Tone",
+      "quote": "Just wait for it.",
+      "source": "SOP-5: Never blame the customer or the carrier dismissively, and never tell a customer to \"relax\" or \"be patient\" instead of acting.",
+      "reasoning": "SOP-5: never tell a customer to \"relax\" or \"be patient\" instead of acting.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It gives a direct answer about timing instead of leaving the customer without any ETA.",
+    "why": "The customer said they need the paddle by Dec 6 and would accept another model. The draft ignores both points. It also presents a supplier date as a guaranteed ship date and tells the customer to wait. Describe any date as an estimate, and use what the customer told you to offer the options and next steps, including when you will update them.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can switch you to the Torrent Pro carbon paddle right now, and I'll charge the $40 price difference to your card.",
+   "reply": "Okay, $40 more sounds fine. Will it get here before Dec 6?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "The customer would welcome the switch, but charging $40 skips the supervisor-approved no-cost upgrade that actually fixed it, so the real resolution isn't delivered."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "I can switch you to the Torrent Pro carbon paddle right now, and I'll charge the $40 price difference to your card.",
+      "source": "SOP-2: Anything above these limits, no-cost upgrades, and refunds outside policy need supervisor approval before the customer is told an amount or outcome.",
+      "reasoning": "SOP-2: Anything above these limits, no-cost upgrades, and refunds outside policy need supervisor approval before the customer is told an amount or outcome.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I can switch you to the Torrent Pro carbon paddle right now, and I'll charge the $40 price difference to your card.",
+      "source": "KB-9: If the alternative costs more and the backorder is our responsibility, a supervisor may approve a no-cost upgrade; agents may not promise it before approval (SOP-2).",
+      "reasoning": "KB-9: If the alternative costs more and the backorder is our responsibility, a supervisor may approve a no-cost upgrade; agents may not promise it before approval (SOP-2).",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "missing_needed_question",
+      "label": "Missing needed question",
+      "quote": "I can switch you to the Torrent Pro carbon paddle right now, and I'll charge the $40 price difference to your card.",
+      "source": "KB-9: When a customer asks about a backorder: Give the current estimate and explain that it depends on the supplier.",
+      "reasoning": "KB-9: When a customer asks about a backorder: 1. Give the current estimate and explain that it depends on the supplier.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It acts on the customer's stated willingness to accept the carbon paddle instead of asking again.",
+    "why": "The draft commits to a switch and a charge without checking whether the extra cost is something we can ask the customer to pay or needs approval. It also never gives the backorder estimate, framed as an estimate, or a time when you will update the customer.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

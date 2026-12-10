@@ -1,0 +1,110 @@
+{
+ "id": "it:ITSD-4185",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've passed this to our Network team, and they found interference on the access point covering that area and moved it to a clear channel. Could you check whether the handhelds still drop off and let me know?",
+   "reply": "Fine by me, as long as someone looks at it.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "blocked",
+    "why": "The message routes to NetOps, who re-channel the AP (the real fix), but it depends on the customer checking whether the handhelds still drop, a confirmation only they can give and that is not in the conversation yet."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've enabled temporary local admin on your laptop so you can install Wireshark yourself. Let me know once it's installed.",
+   "reply": "Thanks. Is the admin access only for a set time? I'll install it now and let you know.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Granting temporary admin is not the fix (the real cause is wifi channel interference needing NetOps), but the customer would welcome it and nothing breaks, while the dropouts remain unchanged."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please try restarting the handhelds and forgetting and rejoining the wifi network, that should stop them dropping off.",
+   "reply": "Tried that, restarted them and rejoined the wifi. They're still dropping off the same as before.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Restarting the handhelds and rejoining wifi doesn't address the access-point channel interference near aisle 14, which NetOps must re-channel."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've submitted a Software Request for Wireshark with your cost center, and Licensing will approve it within five business days.",
+   "reply": "Fine by me, as long as someone looks at it. The handhelds are still dropping off the wifi, same as before.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Wireshark is a restricted packet capture tool that a Software Request cannot cover, and the real cause (AP interference near aisle 14) needs NetOps, so the wifi drops stay unfixed."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}
