@@ -57,3 +57,15 @@ test('debrief with an active run ends it first', async () => {
   assert.match(d, /Result: ended/);
   assert.match(d, /never asked for/);
 });
+
+test('Rovo/MCP caller id comes from the platform context only, never from the payload', async () => {
+  const { callerOf, contextKeys } = await import('../../src/actions.js');
+  assert.equal(callerOf({ principal: { accountId: 'a-1' }, accountId: 'a-2' }), 'a-1');
+  assert.equal(callerOf({ accountId: 'a-2' }), 'a-2');
+  assert.equal(callerOf({}), null);
+  assert.equal(callerOf(undefined), null);
+  assert.equal(callerOf({ principal: { accountId: 42 } }), null);
+  const keys = contextKeys({ principal: { accountId: 'secret-id' }, cloudId: 'c', installContext: 'ari' });
+  assert.equal(keys, 'principal{accountId}, cloudId, installContext');
+  assert.doesNotMatch(keys, /secret-id/);
+});

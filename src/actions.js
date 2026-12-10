@@ -2,6 +2,15 @@
 // handlers/actions.js wraps them for Forge. They serve the Rovo coach agent and the MCP server (rovo:mcp).
 import { ERROR_INFO } from './engine/grader.js';
 
+/** The calling user from the platform context only (never the payload): principal.accountId, else accountId. */
+export const callerOf = (context) => {
+  const id = context?.principal?.accountId ?? context?.accountId;
+  return typeof id === 'string' && id ? id : null;
+};
+/** Key names of the context (one level into objects), for a one-time log line. Never values. */
+export const contextKeys = (context) => Object.entries(context || {})
+  .map(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? `${k}{${Object.keys(v).join(',')}}` : k)).join(', ') || '(none)';
+
 const pct = (x) => (x == null ? 'no data yet' : `${x}%`);
 
 /** start-practice: pick the best next case for the caller (optionally for one request type) and open a run. */
