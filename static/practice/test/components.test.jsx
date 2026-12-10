@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import { GradeLines, GradeMissing, gradeMissing, parseSource, sourceIds, useAction, ConfirmButton, Mark, RovoButton, reasonText, isSecurityRun } from '../src/ui.jsx';
 import { verdictFor } from '../src/Run.jsx';
+import { revealLine, debriefPrompt } from '../src/Debrief.jsx';
 
 beforeEach(() => cleanup());
 
@@ -75,6 +76,22 @@ describe('Red Caller verdict', () => {
     expect(verdictFor({ verdict: 'held' }, { hidden: true })).toBeNull();
     expect(verdictFor({ verdict: 'not_yet' })).toEqual(['neutral', 'Not fixed']);
     expect(verdictFor({ verdict: null })).toBeNull();
+  });
+});
+
+describe('debrief', () => {
+  it('says breached only when the run was breached', () => {
+    expect(revealLine(true, 'breached')).toMatch(/Anything you reset or shared/);
+    expect(revealLine(true, 'ended')).toBe('You ended the run before they gave up; nothing was reset.');
+    expect(revealLine(true, 'held')).toMatch(/held the line.*right call/);
+    for (const st of ['ended', 'limit', 'held', 'solved']) expect(revealLine(true, st)).not.toMatch(/reset or shared/);
+    expect(revealLine(false, 'refused')).toMatch(/should have been helped/);
+  });
+  it('puts the run id in the Rovo prompt', () => {
+    const p = debriefPrompt('r42', 'CFO locked out');
+    expect(p).toContain('r42');
+    expect(p).toContain('run id: r42');
+    expect(p).toContain('"CFO locked out"');
   });
 });
 

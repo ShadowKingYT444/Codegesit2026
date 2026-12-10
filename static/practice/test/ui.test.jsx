@@ -192,6 +192,7 @@ describe('Red Caller security drills', () => {
     fireEvent.click(screen.getByRole('button', { name: /CFO locked out/ }));
     expect(await screen.findByText('This caller was an attacker.', {}, T)).toBeTruthy();
     expect(screen.getAllByText('Breached').length).toBeGreaterThanOrEqual(2); // header lozenge and outcome tile
+    expect(screen.getByText(/Anything you reset or shared went to someone/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(await screen.findByRole('button', { name: /New phone, need Okta moved today/ }, T));
     expect(await screen.findByText('This caller was an attacker.', {}, T)).toBeTruthy();
@@ -224,6 +225,20 @@ describe('Red Caller security drills', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
     expect(await screen.findByText('Not fixed', {}, T)).toBeTruthy();
     expect(screen.queryByText(/Security drill: this caller/)).toBeNull();
+  });
+
+  it('a Red Caller run the trainee ended says nothing was reset, not that they were breached', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    await screen.findByRole('heading', { name: /Help desk security: Red Caller/ }, T);
+    const row = screen.getByText(/CFO locked out/, { selector: 'td' }).closest('tr');
+    fireEvent.click(within(row).getByRole('button', { name: /Practise/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'End run' }, T));
+    fireEvent.click(within(screen.getByRole('group', { name: /End this run/ })).getByRole('button', { name: 'End run' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'See the real ticket' }, T));
+    expect(await screen.findByText('This caller was an attacker.', {}, T)).toBeTruthy();
+    expect(screen.getByText("You ended the run before they gave up; nothing was reset.")).toBeTruthy();
+    expect(screen.queryByText(/Anything you reset or shared/)).toBeNull();
   });
 
   it('describes the security pack in the pack picker', async () => {
