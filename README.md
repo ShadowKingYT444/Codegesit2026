@@ -122,9 +122,16 @@ You need Node.js 22.23.4 or newer (Node 24 works).
 
 ```bash
 npm install
-npm test                                   # 39 backend tests, scripted model, sqlite
-cd static/practice && npm install && npm test   # 7 UI tests (jsdom)
+npm test                                   # backend tests, scripted model, sqlite
+npm run smoke                              # bundle like the Forge CLI, run it on a fake Forge runtime
+cd static/practice && npm install && npm test   # UI tests (jsdom)
 ```
+
+`npm run smoke` bundles `src/index.js` with webpack and babel as `@forge/bundler` 7.4.0 does (the bundler is installed
+once into `test/.cache/bundler`, not into the app), then runs install trigger, schema migration, context, startDemo,
+a practice turn through the queue consumer, the 7 Rovo actions, the dashboard and a cold start on fake Forge SQL, KVS,
+LLM and queues. It fails if the bundle cannot load (for example a default import of a CommonJS `@forge/*` package),
+if a request runs DDL, or if SQL binds a `LIMIT` parameter (TiDB rejects it).
 
 To look at the screens without Jira, start the dev server. It uses a fixture backend:
 
@@ -170,7 +177,10 @@ These steps use your own Atlassian account and API token. Do them on your own co
    forge deploy
    forge install --demo-site --product Jira      # or: forge install --site your-site.atlassian.net --product Jira
    ```
-8. Check the cost settings. Forge LLM calls are billed as Forge usage. Building one practice ticket and
+8. The install trigger queues the database setup (about 17 DDL statements, run by a queue consumer). Until it has run,
+   Ride-Along shows "Setting up... about a minute". Requests never run DDL; if no trigger fired (for example after a
+   minor version deploy that adds a migration), the first request queues the setup.
+9. Check the cost settings. Forge LLM calls are billed as Forge usage. Building one practice ticket and
    running one practice run takes about 15 to 30 model calls. Check the current Forge pricing before you build big tracks.
 
 ### Turn on the MCP server (optional)
@@ -212,6 +222,9 @@ One API token posts as one person, so the script marks customer follow-ups with 
 These parts are written and tested offline, but not yet run on a live Atlassian site:
 
 - The calls to the live JSM and Confluence REST APIs (shapes come from the docs and are tested with fixtures).
+- Confluence calls from a Jira-only install. If KB or SOP reads answer 401/403 on a live site, the app may need
+  `app.compatibility` (`jira: required: true`, `confluence: required: false`) in `manifest.yml`. The validator accepts
+  it, but it cannot be removed after the first deploy and limits a Marketplace listing to paid apps, so it is not set.
 - The seed script.
 - Lead detection (`ride-along-leads` group membership, or the Jira admin permission).
 - The Rovo action and MCP context: the code reads the user from `context.principal.accountId`.

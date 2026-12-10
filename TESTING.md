@@ -22,7 +22,7 @@ npm --prefix static/practice test
 npm --prefix static/practice run build
 ```
 
-Expect 34 backend tests and 7 UI tests to pass. The backend suite uses SQLite and a scripted model. The UI suite uses fixture data. With the Forge CLI installed, `npm run validate` also checks the manifest schema offline.
+Expect the backend and UI suites to pass (`npm test` lists the count). `npm run smoke` bundles the backend like the Forge CLI and runs it on a fake Forge runtime. The backend suite uses SQLite and a scripted model. The UI suite uses fixture data. With the Forge CLI installed, `npm run validate` also checks the manifest schema offline.
 
 ## Try the browser demo
 

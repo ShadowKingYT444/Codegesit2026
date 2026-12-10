@@ -3,6 +3,8 @@ import { MIGRATIONS } from './db.js';
 
 const J = (v) => (v == null ? null : JSON.stringify(v));
 const P = (s, d = null) => { if (s == null) return d; try { return JSON.parse(s); } catch { return d; } };
+/** LIMIT and OFFSET are inlined, never bound: TiDB rejects a bound LIMIT parameter in binary prepared statements ("Incorrect arguments to LIMIT"). Only integers get in. */
+export const sqlInt = (v, def, max = 10000) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : def; };
 export const newId = (p) => `${p}_${globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
 
 export function makeRepo(d, now = () => Date.now()) {
@@ -22,11 +24,11 @@ export function makeRepo(d, now = () => Date.now()) {
     async createTrack({ name, source, projectKey = null, jql = null, settings = {}, sop = [], kb = [], createdBy }) {
       const id = newId('trk');
       await d.exec('INSERT INTO tracks (id, name, source, project_key, jql, settings_json, sop_json, kb_json, status, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        [id, name, source, projectKey, jql, J(settings), J(sop), J(kb), 'building', createdBy, now()]);
+        [id, String(name || '').slice(0, 200), source, projectKey, jql, J(settings), J(sop), J(kb), 'building', createdBy, now()]);
       return id;
     },
     getTrack: async (id) => track(await one('SELECT * FROM tracks WHERE id = ?', [id])),
-    listTracks: async () => (await d.query('SELECT * FROM tracks ORDER BY created_at DESC')).map(track),
+    listTracks: async () => (await d.query('SELECT * FROM tracks ORDER BY created_at DESC, id')).map(track),
     setTrackStatus: (id, status) => d.exec('UPDATE tracks SET status = ? WHERE id = ?', [status, id]),
     setTrackContent: (id, { sop, kb }) => d.exec('UPDATE tracks SET sop_json = ?, kb_json = ? WHERE id = ?', [J(sop), J(kb), id]),
     async deleteTrack(id) {
@@ -48,7 +50,7 @@ export function makeRepo(d, now = () => Date.now()) {
     failCase: (id, error) => d.exec('UPDATE cases SET status = ?, error = ? WHERE id = ?', ['failed', String(error).slice(0, 2000), id]),
     setCaseStatus: (id, status) => d.exec('UPDATE cases SET status = ? WHERE id = ?', [status, id]),
     getCase: async (id) => kase(await one('SELECT * FROM cases WHERE id = ?', [id])),
-    listCases: async (trackId, { full = false } = {}) => (await d.query(`SELECT id, track_id, ticket_key, request_type, summary, status, score, error, created_at, case_no${full ? ', case_json' : ''} FROM cases WHERE track_id = ? ORDER BY created_at`, [trackId])).map((r) => kase(r, full)),
+    listCases: async (trackId, { full = false } = {}) => (await d.query(`SELECT id, track_id, ticket_key, request_type, summary, status, score, error, created_at, case_no${full ? ', case_json' : ''} FROM cases WHERE track_id = ? ORDER BY created_at, case_no, id`, [trackId])).map((r) => kase(r, full)),
 
     // assignments
     async assign(trackId, accountId, by) {
@@ -78,8 +80,8 @@ export function makeRepo(d, now = () => Date.now()) {
     getRun: async (id) => run(await one('SELECT * FROM runs WHERE id = ?', [id])),
     saveRunState: (id, state, usage) => d.exec('UPDATE runs SET state_json = ?, usage_json = ? WHERE id = ?', [J(state), J(usage), id]),
     endRun: (id, status) => d.exec('UPDATE runs SET status = ?, ended_at = ? WHERE id = ?', [status, now(), id]),
-    runsFor: async (accountId, kind = 'practice') => (await d.query('SELECT * FROM runs WHERE account_id = ? AND kind = ? ORDER BY started_at DESC', [accountId, kind])).map(run),
-    allRuns: async (kind = 'practice') => (await d.query('SELECT * FROM runs WHERE kind = ? ORDER BY started_at DESC', [kind])).map(run),
+    runsFor: async (accountId, kind = 'practice') => (await d.query('SELECT * FROM runs WHERE account_id = ? AND kind = ? ORDER BY started_at DESC, id', [accountId, kind])).map(run),
+    allRuns: async (kind = 'practice') => (await d.query('SELECT * FROM runs WHERE kind = ? ORDER BY started_at DESC, id', [kind])).map(run),
 
     // turns
     async addTurn({ runId, n, accountId, requestType, trainee }) {
@@ -102,8 +104,8 @@ export function makeRepo(d, now = () => Date.now()) {
       return id;
     },
     getTurn: async (id) => turn(await one(`${TURN_SQL} WHERE t.id = ?`, [id])),
-    turnsForRun: async (runId) => (await d.query(`${TURN_SQL} WHERE t.run_id = ? ORDER BY t.n`, [runId])).map(turn),
-    gradedTurns: async (accountId, limit = 200) => (await d.query(`${TURN_SQL} JOIN runs r ON r.id = t.run_id WHERE t.account_id = ? AND t.status = 'done' AND r.kind = 'practice' ORDER BY t.created_at DESC LIMIT ?`, [accountId, limit])).map(turn),
+    turnsForRun: async (runId) => (await d.query(`${TURN_SQL} WHERE t.run_id = ? ORDER BY t.n, t.created_at, t.id`, [runId])).map(turn),
+    gradedTurns: async (accountId, limit = 200) => (await d.query(`${TURN_SQL} JOIN runs r ON r.id = t.run_id WHERE t.account_id = ? AND t.status = 'done' AND r.kind = 'practice' ORDER BY t.created_at DESC, t.id LIMIT ${sqlInt(limit, 200)}`, [accountId])).map(turn),
 
     // lead actions
     async overrideGrade(turnId, leadId, note) {

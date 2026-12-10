@@ -73,6 +73,9 @@ modules:
           - practice-debrief
           - weak-spots
   action:
+    # send-practice-reply and start-practice are GET on purpose: Rovo asks the user to confirm every non-GET action,
+    # which breaks a chat practice run on every reply, and non-GET actions have been unreliable (FRGE-1601). They only
+    # touch the caller's own practice data. build-track stays CREATE (a lead builds a track: confirm first).
     - key: list-practice-tickets
       name: List practice tickets
       function: act-list-tickets
@@ -87,7 +90,7 @@ modules:
     - key: send-practice-reply
       name: Send practice reply
       function: act-send-reply
-      actionVerb: UPDATE
+      actionVerb: GET
       description: Send the trainee's reply to the AI customer in their active Ride-Along practice run. Returns the customer's answer and the grade of the reply against the team's KB and SOPs.
       inputs:
         message:
@@ -114,7 +117,7 @@ modules:
     - key: start-practice
       name: Start practice run
       function: action-start-practice
-      actionVerb: CREATE
+      actionVerb: GET
       description: Start a Ride-Along practice run for the current user on the ticket that best trains their weak spots.
       inputs:
         requestType:
@@ -171,11 +174,17 @@ modules:
       resolver:
         function: run-turn
         method: turn
+    - key: schema-migrate-consumer
+      queue: schema-migrations
+      resolver:
+        function: migrate
+        method: migrate
   trigger:
     - key: ride-along-installed
       function: installed
       events:
         - avi:forge:installed:app
+        - avi:forge:upgraded:app
   scheduledTrigger:
     - key: retention-cleanup
       function: cleanup
@@ -188,6 +197,9 @@ modules:
       timeoutSeconds: 900
     - key: run-turn
       handler: index.runTurn
+      timeoutSeconds: 900
+    - key: migrate
+      handler: index.migrate
       timeoutSeconds: 900
     - key: cleanup
       handler: index.cleanup

@@ -95,12 +95,15 @@ export const sendPracticeReply = async (s, me, p) => {
   if (!String(p.message || '').trim()) return 'Give me the reply to send to the customer.';
   const run = p.runId ? await s.runView(me, p.runId) : await s.latestRun(me, { active: true });
   if (!run) return 'You have no active practice run. Start one with start-practice.';
-  const { turnId } = await s.send(me, run.id, p.message, { inline: true });
+  // waits up to 45 seconds; after that the queue finishes the turn and the trainee sees it in Ride-Along
+  const { turnId, timedOut } = await s.send(me, run.id, p.message, { inline: true });
   const { turn, runStatus } = await s.getTurn(me, turnId);
   if (turn.status === 'failed') return 'The customer could not answer just now. Send the reply again.';
+  if (timedOut && turn.status === 'pending') return 'The customer is taking longer than usual to answer. The answer and its grade will appear in Ride-Along in a minute (the run waits under "Continue"). Wait for it before sending your next reply.';
   const outcome = runStatus === 'solved' ? '\nThe customer confirmed the fix worked. Run solved. Use practice-debrief to compare with the real ticket.'
     : runStatus === 'limit' ? '\nTurn limit reached. Use practice-debrief to see the real ticket.' : '';
-  return `Customer: "${turn.reply}"\n${gradeText(turn)}${outcome}`;
+  const grade = timedOut && turn.status !== 'done' ? 'Grade: still coming. It will show under this reply in Ride-Along in a moment.' : gradeText(turn);
+  return `Customer: "${turn.reply}"\n${grade}${outcome}`;
 };
 
 /** practice-debrief: after a run ends, what the customer knew, which details were never asked for, and the real fix. */

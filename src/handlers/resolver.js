@@ -1,9 +1,8 @@
 // Custom UI resolver: every call the practice screen and the lead pages make.
-import Resolver from '@forge/resolver';
-import { forgeService } from '../forge.js';
+// makeResolver is a named export of @forge/resolver: no default-import interop (see forge.js).
+import { makeResolver } from '@forge/resolver';
+import { forgeService, schema } from '../forge.js';
 import { AppError } from '../service.js';
-
-const resolver = new Resolver();
 
 /** A short, safe reason for an unexpected error: Atlassian API status codes and model errors, never stack traces or bodies. */
 export function publicReason(e) {
@@ -54,18 +53,21 @@ const CALLS = {
   saveSettings: (s, a, p) => s.saveSettings(a, p.settings),
 };
 
+const handlers = {};
 for (const [name, fn] of Object.entries(CALLS)) {
-  resolver.define(name, async ({ payload, context }) => {
+  handlers[name] = async ({ payload, context }) => {
     try {
       const s = await forgeService({ userContext: true });
       return { ok: true, data: await fn(s, context.accountId, payload || {}) };
     } catch (e) {
       if (e instanceof AppError) return { ok: false, error: { code: e.code, message: e.message } };
       console.error(`resolver ${name} failed`, e);
+      // a missing table means the stored schema version is wrong: re-check (and queue a migration) next time
+      if (await schema.noteError(e).catch(() => false)) return { ok: false, error: { code: 'setting_up', message: 'Ride-Along is finishing its setup on this site. Try again in a minute.' } };
       const why = publicReason(e);
       return { ok: false, error: { code: 'internal', message: why ? `Something went wrong: ${why}` : 'Something went wrong. Try again.' } };
     }
-  });
+  };
 }
 
-export const handler = resolver.getDefinitions();
+export const handler = makeResolver(handlers);
