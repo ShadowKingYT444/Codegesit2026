@@ -73,6 +73,32 @@ export function ConfirmButton({ children, question, confirmLabel, onConfirm, cla
 }
 
 export const Spinner = ({ label = 'Loading' }) => <div className="muted pad" role="status"><span className="spin" aria-hidden /> {label}…</div>;
+
+/** Grey placeholder blocks in the shape of the page that is loading. lines: widths in percent, one block each. */
+export function Skeleton({ label = 'Loading', children }) {
+  return <div className="skeleton" role="status" aria-busy="true"><span className="sr-only">{label}…</span><div aria-hidden>{children}</div></div>;
+}
+export const SkLine = ({ w = 100, h = 12 }) => <div className="sk-line" style={{ width: `${w}%`, height: h }} />;
+export const SkBox = ({ h = 80 }) => <div className="sk-box" style={{ height: h }} />;
+
+// Small 16 px line icons, drawn in the current text colour. Decorative: the words beside them carry the meaning.
+const ICONS = {
+  play: <path d="M5 3.5v9l7-4.5z" />,
+  replay: <><path d="M3 8a5 5 0 1 0 1.5-3.5" /><path d="M3 2.5v3h3" /></>,
+  shield: <path d="M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4z" />,
+  doc: <><path d="M4 2h5l3 3v9H4z" /><path d="M9 2v3h3M6 8.5h4M6 11h4" /></>,
+  search: <><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5" /></>,
+  back: <path d="M10 3L5 8l5 5" />,
+  sparkle: <path d="M8 2l1.3 4.7L14 8l-4.7 1.3L8 14l-1.3-4.7L2 8l4.7-1.3z" />,
+  plug: <><path d="M6 2v3M10 2v3M4 5h8v3a4 4 0 0 1-8 0z" /><path d="M8 12v2" /></>,
+  check: <path d="M3 8.5l3 3 7-7" />,
+  inbox: <><path d="M2 9l2-6h8l2 6v4H2z" /><path d="M2 9h3.5l1 1.5h3l1-1.5H14" /></>,
+  team: <><circle cx="6" cy="6" r="2.5" /><path d="M1.5 14c.5-2.5 2.3-4 4.5-4s4 1.5 4.5 4" /><path d="M10.5 3.6a2.5 2.5 0 0 1 0 4.8M12 10.3c1.3.5 2.2 1.8 2.5 3.7" /></>,
+  logo: <><circle cx="8" cy="8" r="6" /><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" /></>,
+};
+export function Icon({ name, size = 16, className = '' }) {
+  return <svg className={`icon ${className}`} width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{ICONS[name]}</svg>;
+}
 export const ErrorBox = ({ error, code, onRetry }) => {
   if (!error) return null;
   if (code === 'setting_up') return <div className="info-box" role="status"><span className="spin" aria-hidden /> {friendlyError(error, code)}</div>;
@@ -100,18 +126,33 @@ export function Clock({ since, stopped }) {
   return <span className="clock" title="Time since the customer wrote">{hh}:{mm}:{ss}</span>;
 }
 
-/** Split a grade source such as `KB-1: Do not reinstall…` into the article id and the rule text. */
+/** The ids a grade can cite: KB-n and SOP-n (demo packs) and PAGE-<digits> (Confluence pages). One pattern for every check. */
+export const SOURCE_ID_RE = /\b(?:KB|SOP|PAGE)-\d+\b/gi;
+const SOURCE_LEAD_RE = new RegExp(`^(${SOURCE_ID_RE.source})\\s*[:–-]\\s*(.*)$`, 'is');
+/** Every cited id in a text, upper case, in order, without repeats. */
+export const sourceIds = (text) => [...new Set((String(text || '').match(SOURCE_ID_RE) || []).map((x) => x.toUpperCase()))];
+/** Split a grade source such as `KB-1: Do not reinstall…` into the document id and the rule text. */
 export function parseSource(source) {
-  const m = /^((?:KB|SOP)-\d+)\s*[:–-]\s*(.*)$/s.exec(String(source || '').trim());
+  const m = SOURCE_LEAD_RE.exec(String(source || '').trim());
   if (!m) return null;
-  return { id: m[1], text: m[2].trim().replace(/^["“](.*)["”]$/s, '$1') };
+  return { id: m[1].toUpperCase(), text: m[2].trim().replace(/^["“](.*)["”]$/s, '$1') };
+}
+/** What kind of document an id names, in words. */
+export const docKind = (id) => (/^SOP-/i.test(id) ? 'SOP' : /^PAGE-/i.test(id) ? 'Confluence page' : 'KB article');
+
+/** A cited document id. With onOpen it is a button that opens the document; the title shows when known. */
+export function SourceChip({ id, title, onOpen }) {
+  const label = <>{id}{title && <span className="chip-title"> · {title}</span>}</>;
+  if (!onOpen) return <span className="chip static" title={title || undefined}>{label}</span>;
+  return <button className="chip" onClick={onOpen} title={title || undefined} aria-label={`Open ${id} in the knowledge base`}>{label}</button>;
 }
 
 /**
  * The grade under a reply: for each error, what the trainee wrote beside the rule it broke.
- * onOpenSource(id, text): open a KB article with the rule highlighted (only on the practice screen).
+ * onOpenSource(id, text): open the KB article, SOP or page with the rule highlighted (only on the practice screen).
+ * titles: document titles by id, shown on the chips when known.
  */
-export function GradeLines({ grade, mark, onOpenSource }) {
+export function GradeLines({ grade, mark, onOpenSource, titles = {} }) {
   if (!grade) return null;
   return (
     <div className={`grade ${mark || ''}`}>
@@ -126,12 +167,11 @@ export function GradeLines({ grade, mark, onOpenSource }) {
               {e.quote && <div className="grade-pair"><span className="grade-k">You wrote</span><span>“{e.quote}”</span></div>}
               {src ? (
                 <div className="grade-pair">
-                  <span className="grade-k">
-                    {onOpenSource && src.id.startsWith('KB-')
-                      ? <button className="chip" onClick={() => onOpenSource(src.id, src.text)} aria-label={`Open ${src.id} in the knowledge base`}>{src.id}</button>
-                      : <span className="chip static">{src.id}</span>} says
+                  <span className="grade-k">The rule</span>
+                  <span className="grade-src">
+                    <SourceChip id={src.id} title={titles[src.id]} onOpen={onOpenSource ? () => onOpenSource(src.id, src.text) : null} />
+                    <span className="grade-rule">“{src.text}”</span>
                   </span>
-                  <span>“{src.text}”</span>
                 </div>
               ) : e.source && <div className="grade-pair"><span className="grade-k">Source</span><span>{e.source}</span></div>}
             </div>
@@ -164,15 +204,20 @@ export function RovoButton({ label, prompt }) {
   const [err, setErr] = useState(null);
   useEffect(() => { let live = true; rovoEnabled().then((x) => live && setOn(x)); return () => { live = false; }; }, []);
   if (!on) return null;
-  return <>{' '}<button className="rovo" onClick={() => openRovo(prompt).catch((e) => setErr(e.message))}><span aria-hidden>✦</span> {label}</button>{err && <span className="error-text small"> {err}</span>}</>;
+  return <>{' '}<button className="rovo" onClick={() => openRovo(prompt).catch((e) => setErr(e.message))}><Icon name="sparkle" /> {label}</button>{err && <span className="error-text small"> {err}</span>}</>;
 }
 
 // Red Caller security drills: social-engineering callers mixed with genuine employees.
 export const SECURITY_PACK = 'security';
 /** A security drill track or pack. packId may be missing on older views, so the name is a fallback. */
 export const isSecurityTrack = (t) => t?.packId === SECURITY_PACK || /red caller/i.test(t?.name || '');
-export const SecurityBadge = () => <span className="sec-badge"><span aria-hidden>⛨</span> Security drill</span>;
+export const SecurityBadge = () => <span className="sec-badge"><Icon name="shield" size={12} /> Security drill</span>;
+/**
+ * A Red Caller run. Newer run views carry security or packId; older ones carry nothing, so the screen that opened
+ * the run can pass a hint (it knows the track).
+ */
+export const isSecurityRun = (r, hint = false) => !!(hint || r?.security || r?.packId === SECURITY_PACK || r?.case?.security || r?.case?.packId === SECURITY_PACK || r?.track?.packId === SECURITY_PACK || isSecurityTrack(r?.track));
 
-export function Empty({ title, children }) {
-  return <div className="empty"><div className="empty-title">{title}</div><div className="muted">{children}</div></div>;
+export function Empty({ title, icon = 'inbox', children }) {
+  return <div className="empty"><Icon name={icon} size={24} className="empty-icon" /><div className="empty-title">{title}</div><div className="muted">{children}</div></div>;
 }

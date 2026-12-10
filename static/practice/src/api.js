@@ -40,13 +40,36 @@ export async function openRovo(prompt) { await (await getBridge()).rovo.open({ .
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Poll a practice turn until the customer has answered (or the call failed). With grade: true, also wait for the grade. */
-export async function waitForTurn(turnId, { every = 1000, max = 240000, grade = false } = {}) {
-  const t0 = Date.now();
+// Polling: 1 s, then 2 s, then every 4 s; back to 1 s when the turn changes. No calls while the tab is hidden.
+export const POLL = { base: 1000, cap: 4000 };
+
+/** Resolves at once while the page is visible; otherwise when it becomes visible again. */
+export function whenVisible(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.visibilityState !== 'hidden') return Promise.resolve();
+  return new Promise((resolve) => {
+    const on = () => { if (doc.visibilityState !== 'hidden') { doc.removeEventListener('visibilitychange', on); resolve(); } };
+    doc.addEventListener('visibilitychange', on);
+  });
+}
+
+/**
+ * Poll a practice turn until the customer has answered (or the call failed). With grade: true, also wait for the grade.
+ * get and wait are for tests. max counts only the time spent waiting while the tab is visible.
+ */
+export async function waitForTurn(turnId, { every = POLL.base, cap = POLL.cap, max = 240000, grade = false, get = (id) => call('getTurn', { turnId: id }), wait = sleep } = {}) {
+  let waited = 0;
+  let delay = every;
+  let last = null;
   for (;;) {
-    const r = await call('getTurn', { turnId });
-    if (r.turn.status !== 'pending' && !(grade && r.turn.status === 'replied')) return r;
-    if (Date.now() - t0 > max) throw new Error('The customer is taking too long. Refresh to check again.');
-    await sleep(every);
+    await whenVisible();
+    const r = await get(turnId);
+    const status = r.turn.status;
+    if (status !== 'pending' && !(grade && status === 'replied')) return r;
+    if (last !== null && status !== last) delay = every; // something changed: look again soon
+    last = status;
+    if (waited > max) throw new Error('The customer is taking too long. Refresh to check again.');
+    await wait(delay);
+    waited += delay;
+    delay = Math.min(cap, delay * 2);
   }
 }

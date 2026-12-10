@@ -1,7 +1,7 @@
 // Ride-Along shell: tabs, a small navigation stack and the practice banner.
 import { useEffect, useState } from 'react';
 import { call, moduleKey } from './api.js';
-import { Spinner, ErrorBox, RETRY } from './ui.jsx';
+import { Spinner, ErrorBox, RETRY, Icon } from './ui.jsx';
 import Home from './Home.jsx';
 import Run from './Run.jsx';
 import Debrief from './Debrief.jsx';
@@ -53,7 +53,7 @@ export default function App() {
   const p = cur.params;
   let view;
   switch (cur.name) {
-    case 'run': view = <Run key={p.runId} runId={p.runId} go={go} />; break;
+    case 'run': view = <Run key={p.runId} runId={p.runId} go={go} security={!!p.security} />; break;
     case 'preview': view = <Run key={p.runId} runId={p.runId} go={go} preview />; break;
     case 'debrief': view = <Debrief runId={p.runId} go={go} lead={!!p.lead} />; break;
     case 'tracks': view = <Tracks go={go} ctx={ctx} />; break;
@@ -67,7 +67,7 @@ export default function App() {
   return (
     <div className="app">
       <nav className="topbar" aria-label="Ride-Along">
-        <div className="brand"><span className="logo" aria-hidden>◐</span> Ride-Along</div>
+        <div className="brand"><Icon name="logo" size={18} className="logo" /> Ride-Along</div>
         <ul className="tabs">
           {TABS.filter((t) => !t.lead || ctx.isLead).map((t) => (
             <li key={t.id}><button aria-current={TAB_OF[cur.name] === t.id ? 'page' : undefined} className={`tab ${TAB_OF[cur.name] === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>{t.label}</button></li>

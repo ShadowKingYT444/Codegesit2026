@@ -1,7 +1,7 @@
 // Track detail: preview and curate cases, assign trainees.
 import { useEffect, useState } from 'react';
 import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, ConfirmButton, statusTone, STATUS_LABEL } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, ConfirmButton, statusTone, STATUS_LABEL, Icon } from './ui.jsx';
 
 export default function Track({ trackId, go }) {
   const t = useLoad(() => call('trackDetail', { trackId }), [trackId]);
@@ -17,7 +17,7 @@ export default function Track({ trackId, go }) {
     <div className="stack">
       <header className="row space">
         <div>
-          <button className="link" onClick={() => go('tracks')}>← Tracks</button>
+          <button className="link" onClick={() => go('tracks')}><Icon name="back" size={12} /> Tracks</button>
           <h1>{d.name}</h1>
           <div className="muted small">{d.source === 'demo' ? 'Demo pack' : d.jql} · {d.sops} SOP pages</div>
         </div>

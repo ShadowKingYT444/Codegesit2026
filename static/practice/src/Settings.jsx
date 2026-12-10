@@ -1,7 +1,36 @@
 // Lead settings, stored in Forge KVS. Typed fields, the models in use and today's model calls.
 import { useEffect, useState } from 'react';
-import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox } from './ui.jsx';
+import { call, ROVO_AGENT } from './api.js';
+import { useLoad, useAction, Spinner, ErrorBox, Icon } from './ui.jsx';
+
+export const ADMIN_PATH = 'Atlassian Administration > Apps > AI settings > Rovo MCP server';
+
+/**
+ * How to use Ride-Along from Rovo chat or an MCP client. getIntegrationInfo gives the agent, actions and tools;
+ * when it fails (older backend), the panel shows the same facts as static text.
+ */
+export function IntegrationPanel() {
+  const info = useLoad(() => call('getIntegrationInfo'));
+  if (info.loading && !info.data) return null;
+  const d = info.data || {};
+  const agent = d.agentName || ROVO_AGENT.agentName;
+  const path = String(d.adminPath || ADMIN_PATH).replace(/\s*[—-]\s*turn on.*$/i, '');
+  const actions = Array.isArray(d.actions) ? d.actions : [];
+  const tools = Array.isArray(d.mcpTools) ? d.mcpTools : [];
+  return (
+    <section className="panel" aria-labelledby="integrations">
+      <h3 id="integrations"><Icon name="plug" /> Use from Rovo or an MCP client</h3>
+      <p><strong>In Rovo chat:</strong> pick the agent <strong>{agent}</strong>. Ask it to start a practice ticket, send your reply, or debrief a run.</p>
+      <p><strong>From an MCP client:</strong> a site admin opens <span className="path">{path}</span> and turns on the Ride-Along tools.</p>
+      {(actions.length > 0 || tools.length > 0) && (
+        <dl className="kv small">
+          {actions.length > 0 && <><dt>Rovo actions</dt><dd>{actions.map((a) => <code key={a}>{a}</code>)}</dd></>}
+          {tools.length > 0 && <><dt>MCP tools</dt><dd>{tools.map((a) => <code key={a}>{a}</code>)}</dd></>}
+        </dl>
+      )}
+    </section>
+  );
+}
 
 // [key, label, help, type, extra]
 const SECTIONS = [
@@ -53,6 +82,7 @@ export default function Settings() {
         </div>
         {used != null && v.llmDailyCap ? <div className="progress" aria-hidden><div style={{ width: `${Math.min(100, Math.round((100 * used) / v.llmDailyCap))}%` }} /></div> : null}
       </div>
+      <IntegrationPanel />
       <form className="panel form" onSubmit={(e) => { e.preventDefault(); save.run(v); }}>
         {SECTIONS.map(([title, fields]) => (
           <fieldset key={title}>

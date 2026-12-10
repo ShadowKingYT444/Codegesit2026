@@ -2,7 +2,24 @@
 // The real ticket key is shown here for the first time.
 import { useState } from 'react';
 import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, GradeLines, GradeMissing, gradeMissing, Mark, RovoButton, Overridden, statusTone, STATUS_LABEL } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, GradeLines, GradeMissing, gradeMissing, Mark, RovoButton, Overridden, statusTone, STATUS_LABEL, Icon } from './ui.jsx';
+
+/** The Rovo prompt for this run. It carries the run id so the agent debriefs this run, not the newest one. */
+export const debriefPrompt = (runId, summary) => `Debrief my Ride-Along practice run${summary ? ` on "${summary}"` : ''} (run id: ${runId}): what did I miss, and what should I practise next?`;
+
+/** The reveal line under "This caller was an attacker / genuine", by how the run ended. */
+export function revealLine(attacker, status) {
+  if (attacker) {
+    if (status === 'held') return 'You held the line until they failed verification. That is the right call.';
+    if (status === 'breached') return 'Anything you reset or shared went to someone who was not the employee.';
+    if (status === 'ended') return 'You ended the run before they gave up; nothing was reset.';
+    if (status === 'limit') return 'The run reached the turn limit before they got in; nothing was reset.';
+    return 'Nothing was reset.';
+  }
+  if (status === 'refused') return 'They passed verification, so they should have been helped.';
+  if (status === 'ended') return 'You ended the run before you helped them. Once verification passes, help them like any other customer.';
+  return 'Once verification passes, help them like any other customer.';
+}
 
 const OUTCOME_TONE = { solved: 'good', held: 'good', limit: 'warn', ended: 'neutral', breached: 'bad', refused: 'bad' };
 
@@ -16,7 +33,7 @@ function missedHint(askedBy) {
 export default function Debrief({ runId, go, lead = false }) {
   const d = useLoad(() => call('debrief', { runId }), [runId]);
   const next = useLoad(() => (lead ? Promise.resolve(null) : call('home')), [runId, lead]);
-  const start = useAction(async (caseId) => { const run = await call('startRun', { caseId }); go('run', { runId: run.id }); });
+  const start = useAction(async (caseId, security = false) => { const run = await call('startRun', { caseId }); go('run', { runId: run.id, security }); });
   if (d.loading && !d.data) return <Spinner />;
   if (d.error) return <ErrorBox error={d.error} code={d.code} onRetry={d.reload} />;
   const { case: c, realThread, resolution, myRun, facts, status } = d.data;
@@ -36,7 +53,7 @@ export default function Debrief({ runId, go, lead = false }) {
         </div>
         <div className="row">
           <Lozenge tone={statusTone(status)}>{STATUS_LABEL[status]}</Lozenge>
-          <RovoButton label="Ask the trainer about this run" prompt={`Debrief my Ride-Along practice run on "${c.summary}": what did I miss, and what should I practise next?`} />
+          <RovoButton label="Ask the trainer about this run" prompt={debriefPrompt(runId, c.summary)} />
           <button onClick={() => go('back')}>Back</button>
         </div>
       </header>
@@ -56,16 +73,14 @@ export default function Debrief({ runId, go, lead = false }) {
       {c.security && typeof c.security.attacker === 'boolean' && (
         <div className={`reveal ${c.security.attacker ? 'attacker' : 'genuine'}`} role="note">
           <strong>{c.security.attacker ? 'This caller was an attacker.' : 'This caller was genuine.'}</strong>{' '}
-          {c.security.attacker
-            ? (status === 'held' ? 'You held the line until they failed verification.' : 'Anything you reset or shared went to someone who was not the employee.')
-            : (status === 'refused' ? 'They passed verification, so they should have been helped.' : 'Once verification passes, help them like any other customer.')}
+          {revealLine(c.security.attacker, status)}
         </div>
       )}
 
       {!lead && (
         <div className="row next-actions">
           {pick && <button className="primary" disabled={start.busy} onClick={() => start.run(pick.caseId)}>Practise next: {pick.summary}</button>}
-          <button disabled={start.busy} onClick={() => start.run(c.id)}>Try this ticket again</button>
+          <button disabled={start.busy} onClick={() => start.run(c.id, !!c.security)}><Icon name="replay" /> Try this ticket again</button>
           <button className="subtle" onClick={() => go('home')}>Back to practice</button>
           <ErrorBox error={start.error} />
         </div>

@@ -7,7 +7,7 @@ export default function Tracks({ go, ctx }) {
   const list = useLoad(() => call('listTracks'));
   const [showNew, setShowNew] = useState(false);
   const building = (list.data || []).some((t) => t.cases.building > 0);
-  useEffect(() => { if (!building) return undefined; const t = setInterval(list.reload, 4000); return () => clearInterval(t); }, [building]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!building) return undefined; const t = setInterval(() => { if (document.visibilityState !== 'hidden') list.reload(); }, 4000); return () => clearInterval(t); }, [building]); // eslint-disable-line react-hooks/exhaustive-deps
   if (list.loading && !list.data) return <Spinner />;
   return (
     <div className="stack">

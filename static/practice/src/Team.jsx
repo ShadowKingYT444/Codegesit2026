@@ -1,6 +1,15 @@
 // Lead flow 3: progress, weak spots and queue readiness for every trainee.
 import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, ERROR_LABEL, pct, dollars, Empty, statusTone, STATUS_LABEL, ago, RovoButton, reasonText, ConfirmButton } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, ERROR_LABEL, pct, dollars, Empty, statusTone, STATUS_LABEL, ago, RovoButton, reasonText, ConfirmButton, Skeleton, SkLine, SkBox, Icon } from './ui.jsx';
+
+/** The shape of the team dashboard while it loads. */
+export const DashboardSkeleton = () => (
+  <Skeleton label="Loading team progress">
+    <SkLine w={26} h={22} /><div className="sk-gap"><SkLine w={48} /></div>
+    <div className="tiles sk-gap">{[0, 1, 2, 3].map((i) => <SkBox key={i} h={68} />)}</div>
+    <div className="sk-gap"><SkBox h={160} /></div>
+  </Skeleton>
+);
 
 const plainName = (name) => String(name || '').replace(/^Sample:\s*/, '');
 
@@ -9,7 +18,7 @@ export default function Team({ go }) {
   const ready = useAction(async (accountId, trackId) => { await call('confirmReady', { accountId, trackId }); await d.reload(); }, { success: 'Confirmed ready for the live queue' });
   const loadSample = useAction(async () => { await call('loadSampleTeam', {}); await d.reload(); }, { success: 'Sample team loaded' });
   const removeSample = useAction(async () => { await call('removeSampleTeam', {}); await d.reload(); }, { success: 'Sample team removed' });
-  if (d.loading && !d.data) return <Spinner />;
+  if (d.loading && !d.data) return <DashboardSkeleton />;
   if (d.error) return <ErrorBox error={d.error} code={d.code} onRetry={d.reload} />;
   const { trainees, overrides, gradedTurns, summary } = d.data;
   const sampleLoaded = d.data.sampleLoaded ?? trainees.some((t) => t.sample);
@@ -19,7 +28,8 @@ export default function Team({ go }) {
   if (!trainees.length) {
     return (
       <div className="stack">
-        <Empty title="No trainees yet">
+        <h1>Team progress</h1>
+        <Empty title="No trainees yet" icon="team">
           Assign a practice track to someone to see their progress here. <button className="link" onClick={() => go('tracks')}>Go to tracks</button>
           <div className="pad">Or see what this page looks like with four fictional trainees, clearly labelled and easy to remove. {sampleButton}</div>
         </Empty>
@@ -87,7 +97,7 @@ export function Trainee({ accountId, name, go }) {
   const max = Math.max(0.01, ...types.map(([, v]) => v.rate));
   return (
     <div className="stack">
-      <header><button className="link" onClick={() => go('team')}>← Team</button><h1>{plainName(name)}{d.sample && <Lozenge tone="info">Sample</Lozenge>}</h1>
+      <header><button className="link" onClick={() => go('team')}><Icon name="back" size={12} /> Team</button><h1>{plainName(name)}{d.sample && <Lozenge tone="info">Sample</Lozenge>}</h1>
         <p className="muted">{d.runs} runs · solve rate {pct(d.solveRate)} · first-try solve rate {pct(d.firstTrySolveRate)} · {d.turnsToSolve ?? '–'} turns to solve · model cost {dollars(d.cost)}</p></header>
       <div className="two-col">
         <section className="panel">
