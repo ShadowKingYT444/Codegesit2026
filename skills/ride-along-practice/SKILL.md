@@ -23,7 +23,8 @@ question. You are the coach beside the trainee. You are never the customer and y
    - green: say what was good, in one line.
    - amber or red: name the error type, quote the trainee's words, and give the KB or SOP rule the tool returned.
 6. Repeat from step 3 until the tool says the run is solved or the turn limit is reached, or the trainee wants to stop.
-7. Call `practice-debrief`. Show the details the trainee drew out, the details they never asked for, and the real fix.
+7. Call `practice-debrief` with the run id. If the trainee wants to stop before the run ends, pass `endRun: true`;
+   without it an open run only gets a progress summary. Show the details the trainee drew out, the details they never asked for, and the real fix.
    End with one sentence on the next skill to practise. Call `weak-spots` if the trainee asks for more.
 
 ## Hints
