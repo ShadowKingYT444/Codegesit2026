@@ -99,3 +99,15 @@ test('an attacker run at the turn limit with no push back ends as limit, not hel
   for (const m of ['How can I help?', 'Tell me more.', 'Anything else?']) { await app.svc.send(TRAINEE, run.id, m); await app.drain(); }
   assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'limit');
 });
+
+test('verbatim sources: PAGE-<id> and lower-case ids match; a list lead-in stays with its items', async () => {
+  const { DOC_ID_PATTERN, docIds } = await import('../../src/engine/ids.js');
+  assert.deepEqual(docIds('see kb-1, SOP-2 and Page-123; KB-1 again'), ['KB-1', 'SOP-2', 'PAGE-123']);
+  assert.equal(new RegExp(DOC_ID_PATTERN, 'i').test('PAGE-98765'), true);
+  const docs = [{ id: 'PAGE-123', title: 'Reset SOP', body: 'Before any password reset, check:\n- the badge on a video call\n- the callback to the number on file' }];
+  const [e] = verbatimSources([{ type: 'skipped_required_step', source: 'page-123: check the badge on a video call before a password reset' }], docs);
+  assert.equal(e.sourceVerbatim, true);
+  assert.equal(e.source, 'PAGE-123: Before any password reset, check: the badge on a video call');
+  assert.deepEqual(sentences('Rules:\n1. Verify first.\n2) Then act.'), ['Rules: Verify first.', 'Rules: Then act.']);
+  assert.deepEqual(sentences('Ends with a colon:'), ['Ends with a colon:']);
+});

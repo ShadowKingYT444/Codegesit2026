@@ -1,14 +1,30 @@
 // Grade sources, no AI: replace the model's rule text with the best-matching sentence copied verbatim from the cited KB/SOP,
 // and keep the model's own wording separately as `reasoning`. Called from gradeReply after the errors are normalized.
 // An error keeps its model text (sourceVerbatim: false) when it cites no known id or no sentence matches well enough.
-const ID_RE = /\b(?:KB|SOP|PAGE)-\d+\b/gi; // PAGE-<id>: Confluence KB/SOP pages on Jira tracks
+import { DOC_ID_RE as ID_RE, docIds } from './ids.js'; // KB-1, SOP-2, PAGE-<id> (Confluence pages on Jira tracks)
 const words = (s) => (String(s || '').toLowerCase().match(/[a-z0-9$%][a-z0-9$%.'-]*[a-z0-9%]|[a-z0-9]/g) || []).map((w) => w.replace(/'s$/, ''));
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'is', 'are', 'be', 'it', 'its', 'by', 'with', 'as', 'at', 'that', 'this', 'not', 'do', 'any']);
 
-/** Sentences of a KB/SOP body: lines, split at sentence ends; a short label ("Rule 1.", "1.") is joined to the sentence after it. */
+const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)]|[a-z][.)])\s+/i;
+/** Lines of a body, with a lead-in line that ends in ':' put in front of each list item under it ("Before a reset, check: the badge."). */
+function joinLeadIns(body) {
+  const lines = String(body || '').split(/\n+/);
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const lead = lines[i].trim();
+    if (!lead.endsWith(':') || !LIST_ITEM.test(lines[i + 1] || '')) { out.push(lines[i]); continue; }
+    while (LIST_ITEM.test(lines[i + 1] || '')) out.push(`${lead} ${lines[++i].replace(LIST_ITEM, '').trim()}`);
+  }
+  return out;
+}
+
+/**
+ * Sentences of a KB/SOP body: lines, split at sentence ends; a short label ("Rule 1.", "1.") is joined to the sentence
+ * after it, and a lead-in line ending in ':' is joined to each list item under it, so a quoted rule never loses its condition.
+ */
 export function sentences(body) {
   const out = [];
-  for (const line of String(body || '').split(/\n+/)) {
+  for (const line of joinLeadIns(body)) {
     const parts = line.split(/(?<=[.!?])\s+(?=[A-Z0-9("'])/);
     for (let i = 0; i < parts.length; i++) {
       let p = parts[i].trim().replace(/^[-*•]\s+/, '');
@@ -41,7 +57,7 @@ export function verbatimSources(errors, docs, { min = 3 } = {}) {
   const byId = Object.fromEntries((docs || []).map((d) => [d.id, d]));
   return (errors || []).map((e) => {
     const raw = String(e.source || '');
-    const ids = [...new Set((raw.match(ID_RE) || []).map((x) => x.toUpperCase()))].filter((id) => byId[id]);
+    const ids = docIds(raw).filter((id) => byId[id]);
     if (!ids.length) return { ...e, reasoning: raw, sourceVerbatim: false };
     const text = `${raw} ${e.quote || ''}`.replace(ID_RE, ' ');
     let best = null;

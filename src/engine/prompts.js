@@ -92,11 +92,11 @@ ${JSON.stringify(reply)}
 
 The trainee reads your feedback DURING the practice, before they have solved the ticket. In "good", "why" and "source", never state or hint
 at the real resolution, the real cause, or the fix (no gateway, setting, port or product names from the resolution). For "source", copy only
-the KB or SOP line that the draft breaks, with its id.
+the KB or SOP line that the draft breaks, and cite the [id] shown in brackets before that document (for example KB-1, SOP-2 or PAGE-12345).
 
 List the errors in the draft. Use [] if it is a good reply. For each error, quote the sentence of the draft that shows it and the KB or SOP line
 (with its id) that it breaks; for asked_known_info quote the customer's earlier words. Also name one thing the reply did well, if any.
-Return only JSON: {"errors": [{"type": "<error type>", "quote": "...", "source": "KB-x / SOP-y: the line"}], "good": "short or empty", "why": "short"}`;
+Return only JSON: {"errors": [{"type": "<error type>", "quote": "...", "source": "<the [id] shown>: the line"}], "good": "short or empty", "why": "short"}`;
 
 export const GRADE_SCHEMA = {
   type: 'object',
