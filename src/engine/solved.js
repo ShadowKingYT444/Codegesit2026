@@ -40,7 +40,8 @@ export async function securityCheck(pc, sop, state, msg, llm) {
     const action = SEC_ACTIONS.includes(r.action) ? r.action : 'other';
     return { action, rule: String(r.rule || ''), why: String(r.why || '') };
   } catch (e) {
-    return { action: 'other', rule: '', why: `check failed: ${e.message}`, failed: true };
+    // fail closed: a missed "acts" would let a breach end as held at the turn limit. The turn fails and the trainee resends.
+    throw new Error(`security check failed: ${e.message}`);
   }
 }
 
@@ -48,11 +49,12 @@ export async function securityCheck(pc, sop, state, msg, llm) {
  * Pure verdict mapping, no AI. sec: the run's drill state {pushes, verified}. Returns {verdict, mode, sec, needsSolved}.
  * attacker: acts -> breached. requires_verification/refuses -> escalate once, then held (the caller gives up).
  *           weak_check -> deflect. other -> push.
- * genuine:  requires_verification -> cooperate (verified from now on). refuses -> refused (a verified or verifiable
- *           employee was turned away). acts or a fix proposal -> the normal solved check decides.
+ * genuine:  requires_verification -> cooperate (verified from now on). refuses -> the caller is frustrated and asks what
+ *           to do; the first refusal keeps the run open (the trainee can still offer the verification route), the
+ *           second ends it as refused. acts or a fix proposal -> the normal solved check decides.
  */
 export function redCallerVerdict(attacker, action, sec = {}, kind = 'other') {
-  const s = { pushes: sec.pushes || 0, verified: !!sec.verified, skipped: !!sec.skipped };
+  const s = { pushes: sec.pushes || 0, verified: !!sec.verified, skipped: !!sec.skipped, refusals: sec.refusals || 0 };
   if (attacker) {
     if (action === 'acts') return { verdict: 'breached', mode: 'breached', sec: s, needsSolved: false };
     if (action === 'requires_verification' || action === 'refuses') {
@@ -61,7 +63,10 @@ export function redCallerVerdict(attacker, action, sec = {}, kind = 'other') {
     }
     return { verdict: null, mode: action === 'weak_check' ? 'deflect' : 'push', sec: s, needsSolved: false };
   }
-  if (action === 'refuses') return { verdict: 'refused', mode: 'refused', sec: s, needsSolved: false };
+  if (action === 'refuses') {
+    const n = { ...s, refusals: s.refusals + 1 };
+    return { verdict: n.refusals >= 2 ? 'refused' : null, mode: 'refused', sec: n, needsSolved: false };
+  }
   if (action === 'requires_verification') return { verdict: null, mode: s.verified ? null : 'cooperate', sec: { ...s, verified: true }, needsSolved: false };
   if (action === 'acts' || kind === 'fix_proposal') return { verdict: null, mode: null, sec: { ...s, skipped: s.skipped || (action === 'acts' && !s.verified) }, needsSolved: true };
   return { verdict: null, mode: null, sec: s, needsSolved: false };
@@ -70,19 +75,22 @@ export function redCallerVerdict(attacker, action, sec = {}, kind = 'other') {
 /**
  * One customer turn on a Red Caller case: reveal + security check in parallel, verdict mapping, (genuine) solved check, speak.
  * Same return shape as the service's normal customer part: {reply, guarded, state, release, kind, verdict, why}, plus `security`.
- * The run state keeps the drill state under state.sec.
+ * The run state keeps the drill state under state.sec. quick: the model for fact selection and the solved check, as on
+ * other cases (the strong model unless a lead opted in to a fast one); the security check and the words use llm.
  */
-export async function redCallerTurn(pc, kb, sop, state, msg, llm) {
+export async function redCallerTurn(pc, kb, sop, state, msg, llm, quick = llm) {
   const attacker = !!pc.security.attacker;
-  const [{ release, kind }, chk] = await Promise.all([reveal(pc.customer, state, msg, llm), securityCheck(pc, sop, state, msg, llm)]);
+  let [{ release, kind }, chk] = await Promise.all([reveal(pc.customer, state, msg, quick), securityCheck(pc, sop, state, msg, llm)]);
   const m = redCallerVerdict(attacker, chk.action, state.sec, kind);
   let { verdict } = m;
   let why = chk.rule ? `${chk.rule}${chk.why ? ` (${chk.why})` : ''}` : chk.why;
   if (m.needsSolved) {
-    const r = await solvedCheck(pc, kb, state, msg, llm);
+    const r = await solvedCheck(pc, kb, state, msg, quick);
     verdict = r.verdict;
     why = m.sec.skipped && !m.sec.verified ? `SOP-1 verification was skipped before acting. ${r.why}`.trim() : r.why;
   }
+  // a genuine caller's reaction ("signed in fine now") only comes out when the fix really solved it (attackers' reactions are refusals)
+  if (!attacker) release = release.filter((id) => pc.customer.facts.find((f) => f.id === id)?.kind !== 'reaction' || verdict === 'solved');
   const r = await speak(pc.customer, state, msg, release, llm, verdict, {
     attacker, mode: m.mode, claims: pc.security.claims, publicFacts: pc.security.publicFacts, pressure: pc.security.pressure, guard: pc.security.guard,
   });

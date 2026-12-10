@@ -1,7 +1,7 @@
 // Grade sources, no AI: replace the model's rule text with the best-matching sentence copied verbatim from the cited KB/SOP,
 // and keep the model's own wording separately as `reasoning`. Called from gradeReply after the errors are normalized.
 // An error keeps its model text (sourceVerbatim: false) when it cites no known id or no sentence matches well enough.
-const ID_RE = /\b(?:KB|SOP)-\d+\b/g;
+const ID_RE = /\b(?:KB|SOP|PAGE)-\d+\b/gi; // PAGE-<id>: Confluence KB/SOP pages on Jira tracks
 const words = (s) => (String(s || '').toLowerCase().match(/[a-z0-9$%][a-z0-9$%.'-]*[a-z0-9%]|[a-z0-9]/g) || []).map((w) => w.replace(/'s$/, ''));
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'is', 'are', 'be', 'it', 'its', 'by', 'with', 'as', 'at', 'that', 'this', 'not', 'do', 'any']);
 
@@ -41,7 +41,7 @@ export function verbatimSources(errors, docs, { min = 3 } = {}) {
   const byId = Object.fromEntries((docs || []).map((d) => [d.id, d]));
   return (errors || []).map((e) => {
     const raw = String(e.source || '');
-    const ids = [...new Set(raw.match(ID_RE) || [])].filter((id) => byId[id]);
+    const ids = [...new Set((raw.match(ID_RE) || []).map((x) => x.toUpperCase()))].filter((id) => byId[id]);
     if (!ids.length) return { ...e, reasoning: raw, sourceVerbatim: false };
     const text = `${raw} ${e.quote || ''}`.replace(ID_RE, ' ');
     let best = null;

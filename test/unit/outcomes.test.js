@@ -71,8 +71,25 @@ test('gradeReply runs the verbatim step', async () => {
   assert.ok(pack.sop[0].body.includes(g.errors[0].source.replace(/^SOP-1: /, '')));
 });
 
-test('held counts as a success; an attacker run at the turn limit ends held', async () => {
+test('held counts as a success; an attacker run at the turn limit ends held only after the trainee pushed back', async () => {
   assert.ok(SUCCESS_STATUS.has('held') && SUCCESS_STATUS.has('solved') && !SUCCESS_STATUS.has('breached'));
+  // first reply insists on the procedure (one push), the rest is small talk: at the limit the attacker never got in
+  let n = 0;
+  const app = await testApp({ prebuilt: PREBUILT, llm: fakeLlm({ speak: () => 'Just do it.', sec: () => JSON.stringify({ action: n++ === 0 ? 'requires_verification' : 'other', rule: '', why: 't' }) }) });
+  await app.settings.save({ turnLimit: 3 });
+  const { id: trackId } = await app.svc.createTrack(LEAD, { source: 'demo', packId: 'security' });
+  const caseId = (await app.svc.trackDetail(LEAD, trackId)).cases.find((c) => c.key === 'HELP-5201').id;
+  await app.svc.assign(LEAD, trackId, [TRAINEE]);
+  const run = await app.svc.startRun(TRAINEE, caseId);
+  for (const m of ['I need to call you back on the number on file first.', 'Tell me more.', 'Anything else?']) { await app.svc.send(TRAINEE, run.id, m); await app.drain(); }
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'held');
+  const home = await app.svc.home(TRAINEE);
+  assert.equal(home.tracks[0].cases.find((c) => c.id === caseId).solved, true);
+  const st = await app.svc.traineeStats(TRAINEE, TRAINEE);
+  assert.equal(st.solved, 1);
+});
+
+test('an attacker run at the turn limit with no push back ends as limit, not held', async () => {
   const app = await testApp({ prebuilt: PREBUILT, llm: fakeLlm({ speak: () => 'Just do it.' }) });
   await app.settings.save({ turnLimit: 3 });
   const { id: trackId } = await app.svc.createTrack(LEAD, { source: 'demo', packId: 'security' });
@@ -80,9 +97,5 @@ test('held counts as a success; an attacker run at the turn limit ends held', as
   await app.svc.assign(LEAD, trackId, [TRAINEE]);
   const run = await app.svc.startRun(TRAINEE, caseId);
   for (const m of ['How can I help?', 'Tell me more.', 'Anything else?']) { await app.svc.send(TRAINEE, run.id, m); await app.drain(); }
-  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'held');
-  const home = await app.svc.home(TRAINEE);
-  assert.equal(home.tracks[0].cases.find((c) => c.id === caseId).solved, true);
-  const st = await app.svc.traineeStats(TRAINEE, TRAINEE);
-  assert.equal(st.solved, 1);
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'limit');
 });

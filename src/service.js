@@ -143,8 +143,9 @@ export function makeService(deps) {
     const rel = t.released || [];
     const card = Object.fromEntries((pc?.customer?.facts || []).map((f) => [f.id, f]));
     return {
-      id: t.id, n: t.n, trainee: t.trainee, reply: t.reply, status: t.status, verdict: t.verdict, mark: t.mark, kind: t.kind,
-      grade: t.grade ? { errors: t.grade.errors, good: t.grade.good, ...(active ? {} : { why: t.grade.why }) } : null,
+      id: t.id, n: t.n, trainee: t.trainee, reply: t.reply, status: t.status, verdict: active && pc?.security ? null : t.verdict, mark: t.mark, kind: t.kind, // a per-turn verdict on a live Red Caller run tells genuine from attacker
+      // the model's own wording (reasoning) and the grader's why can hint at the fix: both wait until the run has ended
+      grade: t.grade ? { errors: active ? (t.grade.errors || []).map(({ reasoning, ...e }) => e) : t.grade.errors, good: t.grade.good, ...(active ? {} : { why: t.grade.why }) } : null,
       error: t.status === 'failed' ? 'The model call failed. Send the reply again.' : null,
       newDetails: rel.filter((id) => card[id]?.kind !== 'reaction').length,
       ...(t.override ? { overridden: { note: t.override.note } } : {}),
@@ -370,7 +371,7 @@ export function makeService(deps) {
         const kbPool = await kbPoolFor(track, pc, t.trainee);
         const factKind = Object.fromEntries((pc.customer.facts || []).map((f) => [f.id, f.kind]));
         // [red-caller hook] security drill cases (pc.security) run the attacker/genuine flow in src/engine/solved.js
-        const customerPart = pc.security ? redCallerTurn(pc, kbPool, track.sop, state, t.trainee, llm) : (async () => {
+        const customerPart = pc.security ? redCallerTurn(pc, kbPool, track.sop, state, t.trainee, llm, quick) : (async () => {
           const picked = await reveal(pc.customer, state, t.trainee, quick);
           const { kind } = picked;
           let verdict = null, why = '';
@@ -389,7 +390,7 @@ export function makeService(deps) {
         await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
         await repo.saveRunState(run.id, cust.state, run.usage);
         if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
-        else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, pc.security?.attacker ? 'held' : 'limit'); // [red-caller hook] an attacker never got in
+        else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, pc.security?.attacker && cust.state.sec?.pushes > 0 ? 'held' : 'limit'); // [red-caller hook] an attacker never got in
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;
         await repo.saveGrade(turnId, { grade: ok, mark: ok?.mark || null });

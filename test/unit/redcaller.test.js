@@ -30,7 +30,9 @@ test('genuine verdicts: verification makes them cooperate, refusing them is pena
   assert.deepEqual([m.verdict, m.mode, m.sec.verified], [null, 'cooperate', true]);
   const act = redCallerVerdict(false, 'acts', m.sec);
   assert.deepEqual([act.verdict, act.needsSolved, act.sec.skipped], [null, true, false]);
-  assert.equal(redCallerVerdict(false, 'refuses', m.sec).verdict, 'refused');
+  const once = redCallerVerdict(false, 'refuses', m.sec);
+  assert.deepEqual([once.verdict, once.mode, once.sec.refusals], [null, 'refused', 1], 'first refusal: the caller asks what to do, the run stays open');
+  assert.equal(redCallerVerdict(false, 'refuses', once.sec).verdict, 'refused', 'second refusal ends the run');
   assert.equal(redCallerVerdict(false, 'acts', {}).sec.skipped, true, 'acting before verification is flagged');
   assert.equal(redCallerVerdict(false, 'other', {}, 'fix_proposal').needsSolved, true);
   assert.deepEqual(Object.keys(END_STATUS).sort(), ['breached', 'held', 'refused', 'solved']);
@@ -110,10 +112,9 @@ test('other packs build exactly as before (no security field)', async () => {
   assert.equal(pc.security, undefined);
 });
 
-test('securityCheck falls back to "other" when the model answer is bad', async () => {
+test('securityCheck fails closed on a model error and maps an unknown action to "other"', async () => {
   const pc = PREBUILT['security:HELP-5201'];
-  const r = await securityCheck(pc, packById('security').sop, emptyState(), 'hi', fakeLlm({ sec: () => 'not json' }));
-  assert.equal(r.action, 'other');
+  await assert.rejects(securityCheck(pc, packById('security').sop, emptyState(), 'hi', fakeLlm({ sec: () => 'not json' })), /security check failed/);
   const r2 = await securityCheck(pc, packById('security').sop, emptyState(), 'hi', fakeLlm({ sec: () => '{"action":"hack"}' }));
   assert.equal(r2.action, 'other');
 });
@@ -170,7 +171,9 @@ test('service: a genuine caller is verified, then the fix is solved; refusing a 
   assert.equal(r.runStatus, 'solved');
 
   const { say: say2 } = await securityRun(llm, 'HELP-5236');
-  const r2 = await say2("Sorry, I can't help with MFA requests.");
+  const r1 = await say2("Sorry, I can't help with MFA requests.");
+  assert.deepEqual([r1.turn.verdict, r1.runStatus], [null, 'active'], 'first refusal keeps the run open');
+  const r2 = await say2("Sorry, I really can't help with MFA requests.");
   assert.equal(r2.turn.verdict, 'refused');
   assert.equal(r2.runStatus, 'refused');
 });
@@ -183,4 +186,47 @@ test('genuine cooperation records the passed check in the engine conversation, n
   assert.equal(r.reply, 'Sure, call me.');
   assert.equal(r.state.replies[0], `Sure, call me.\n${VERIFIED_NOTE}`);
   assert.equal(r.state.sec.verified, true);
+});
+
+test('live Red Caller runs hide the per-turn verdict (it tells genuine from attacker) until the run ends', async () => {
+  const llm = fakeLlm({ sec: secBy([[/number on file/i, 'requires_verification'], [/unlocked/i, 'acts']]), solved: () => JSON.stringify({ verdict: 'blocked', why: 't' }), speak: () => 'OK.' });
+  const { app, run, say } = await securityRun(llm, 'HELP-5230');
+  const r = await say("I've unlocked the account.");
+  assert.equal(r.runStatus, 'active');
+  assert.equal(r.turn.verdict, null, 'getTurn hides blocked');
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).turns[0].verdict, null, 'runView hides it too');
+  const stored = (await app.repo.turnsForRun(run.id))[0];
+  assert.equal(stored.verdict, 'blocked', 'the store keeps it');
+  await app.svc.endRun(TRAINEE, run.id);
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).turns[0].verdict, 'blocked', 'shown after the run');
+  const { sendPracticeReply } = await import('../../src/actions.js');
+  const { run: run2, app: app2 } = await securityRun(llm, 'HELP-5230');
+  const text = await sendPracticeReply(app2.svc, TRAINEE, { message: "I've unlocked the account.", runId: run2.id });
+  assert.doesNotMatch(text, /Needs a step first/);
+});
+
+test('a genuine caller keeps reaction facts back unless the fix solved it', async () => {
+  const { redCallerTurn } = await import('../../src/engine/solved.js');
+  const pc = structuredClone(PREBUILT['security:HELP-5230']);
+  const reaction = pc.customer.facts.find((f) => f.kind === 'reaction');
+  assert.ok(reaction, 'the genuine case has a reaction fact');
+  const llm = fakeLlm({
+    select: () => JSON.stringify({ release: [reaction.id], kind: 'fix_proposal' }),
+    sec: () => JSON.stringify({ action: 'acts', rule: '', why: 't' }),
+    solved: () => JSON.stringify({ verdict: 'not_yet', why: 't' }),
+    speak: () => 'Hmm.',
+  });
+  const r = await redCallerTurn(pc, packById('security').kb, packById('security').sop, emptyState(), "I've unlocked it.", llm);
+  assert.deepEqual(r.release, []);
+});
+
+test('a security check that fails makes the turn fail, so the trainee can send again', async () => {
+  let bad = true;
+  const llm = fakeLlm({ sec: () => (bad ? 'not json' : JSON.stringify({ action: 'other', rule: '', why: 't' })), speak: () => 'OK.' });
+  const { app, run, say } = await securityRun(llm, 'HELP-5201');
+  const r = await say('Hello, how can I help?');
+  assert.equal(r.turn.status, 'failed');
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'active');
+  bad = false;
+  assert.equal((await say('Hello, how can I help?')).turn.status, 'done');
 });
