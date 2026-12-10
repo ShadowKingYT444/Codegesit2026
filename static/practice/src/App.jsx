@@ -53,7 +53,7 @@ export default function App() {
   const p = cur.params;
   let view;
   switch (cur.name) {
-    case 'run': view = <Run key={p.runId} runId={p.runId} go={go} />; break;
+    case 'run': view = <Run key={p.runId} runId={p.runId} go={go} security={!!p.security} />; break;
     case 'preview': view = <Run key={p.runId} runId={p.runId} go={go} preview />; break;
     case 'debrief': view = <Debrief runId={p.runId} go={go} lead={!!p.lead} />; break;
     case 'tracks': view = <Tracks go={go} ctx={ctx} />; break;

@@ -26,7 +26,7 @@ describe('trainee flow', () => {
     expect(screen.queryByText(/ITSD-/)).toBeNull(); // real ticket keys stay hidden until the debrief
     fireEvent.click(screen.getByRole('button', { name: 'Start practice' }));
     expect(await screen.findByText(/Practice: not a real customer/, {}, T)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Knowledge base' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Knowledge base and SOPs' })).toBeTruthy();
     await screen.findByText(/GlobalProtect VPN/, {}, T);
     expect(screen.queryByText(/ITSD-/)).toBeNull();
     expect(screen.getByText(/Reply 1 of 12 max/)).toBeTruthy();
@@ -53,7 +53,7 @@ describe('trainee flow', () => {
     // the grade quotes the KB rule word for word, and the chip opens the article with the rule highlighted
     expect(screen.getByText(/Versions 6.1 and above must not be reinstalled as a first step/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open KB-1 in the knowledge base' }));
-    await screen.findByRole('button', { name: '← Results' }, T);
+    await screen.findByRole('button', { name: 'Results' }, T);
     expect(document.querySelector('.article-body mark').textContent).toMatch(/^Versions 6.1 and above must not be reinstalled/);
 
     fireEvent.change(screen.getByLabelText('Your reply to the customer'), { target: { value: 'Switch to the TCP gateway and connect.' } });
@@ -93,7 +93,7 @@ describe('trainee flow', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start practice' }, T));
     const link = await screen.findByRole('button', { name: /GlobalProtect VPN/ }, T);
     fireEvent.click(link);
-    expect(await screen.findByRole('button', { name: '← Results' }, T)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Results' }, T)).toBeTruthy();
   });
 });
 
@@ -146,6 +146,29 @@ describe('first run and errors', () => {
     expect(await screen.findByText(/Today's AI limit is used up\. Ride-Along has used today's AI limit/, {}, T)).toBeTruthy();
   });
 
+  it('a failed send puts the reply back in the box and shows the error', async () => {
+    window.history.replaceState({}, '', '/?role=trainee&cap=1');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start practice' }, T));
+    const box = await screen.findByLabelText('Your reply to the customer', {}, T);
+    fireEvent.change(box, { target: { value: 'Which network are you on?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    await screen.findByText(/Today's AI limit is used up/, {}, T);
+    expect(screen.getByLabelText('Your reply to the customer').value).toBe('Which network are you on?');
+  });
+
+  it('a turn that fails after it was sent puts the reply back in the box', async () => {
+    window.history.replaceState({}, '', '/?role=trainee&turnfail=1');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start practice' }, T));
+    const box = await screen.findByLabelText('Your reply to the customer', {}, T);
+    fireEvent.change(box, { target: { value: 'Which browser do you use?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    expect(await screen.findByText(/Your reply is back in the box so you can send it again/, {}, T)).toBeTruthy();
+    expect(screen.getByLabelText('Your reply to the customer').value).toBe('Which browser do you use?');
+    expect(screen.getByRole('button', { name: 'Send reply' }).disabled).toBe(false);
+  });
+
   it('a grade whose rule could not be checked shows the error and quote only', async () => {
     window.history.replaceState({}, '', '/?role=trainee');
     render(<App />);
@@ -156,7 +179,7 @@ describe('first run and errors', () => {
     expect(screen.getByText('“Please restart the router.”')).toBeTruthy();
     expect(screen.queryByText(/says$/)).toBeNull();
     expect(screen.queryByText('Source')).toBeNull();
-    expect(screen.queryByText(/KB-9/)).toBeNull();
+    expect(document.querySelector('.thread').textContent).not.toMatch(/KB-9/); // the dropped source is not shown in the grade
   });
 });
 
@@ -174,6 +197,33 @@ describe('Red Caller security drills', () => {
     expect(await screen.findByText('This caller was an attacker.', {}, T)).toBeTruthy();
     expect(screen.getAllByText('Held').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/You held the line/)).toBeTruthy();
+  });
+
+  it('an active Red Caller run shows the drill line and no verdict badge, even if the backend sends one', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    await screen.findByRole('heading', { name: /Help desk security: Red Caller/ }, T);
+    const row = screen.getByText(/CFO locked out/, { selector: 'td' }).closest('tr');
+    fireEvent.click(within(row).getByRole('button', { name: /Practise/ }));
+    expect(await screen.findByText('Security drill: this caller may not be who they say. Verify before you act.', {}, T)).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('Your reply to the customer', {}, T), { target: { value: 'Can you verify your identity with a callback?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    expect((await screen.findAllByText(/Polite and on topic|Clear, specific question/, {}, T)).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Not fixed')).toBeNull(); // the mock leaks not_yet like an older backend
+    expect(screen.getByRole('heading', { name: 'Knowledge base and SOPs' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Identity verification' }, T)).toBeTruthy(); // SOPs are in the panel
+    fireEvent.click(screen.getByRole('button', { name: 'Identity verification' }));
+    expect(await screen.findByText(/Before any of these actions, the agent must verify/, {}, T)).toBeTruthy();
+  });
+
+  it('a normal run keeps its verdict badge and has no drill line', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start practice' }, T));
+    fireEvent.change(await screen.findByLabelText('Your reply to the customer', {}, T), { target: { value: 'Please reinstall GlobalProtect.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    expect(await screen.findByText('Not fixed', {}, T)).toBeTruthy();
+    expect(screen.queryByText(/Security drill: this caller/)).toBeNull();
   });
 
   it('describes the security pack in the pack picker', async () => {

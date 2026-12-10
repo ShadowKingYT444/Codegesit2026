@@ -120,6 +120,7 @@ export function mockBackend() {
       const again = !isFix && !release.length && KEYWORDS[c.key] ? r.given.find((g) => KEYWORDS[c.key][g]?.test(text)) : null;
       let reply, verdict = null;
       if (isFix) { release = facts.filter((f) => f.kind === 'reaction').map((f) => f.id); verdict = 'solved'; reply = release.map((k) => F[k].detail).join(' '); }
+      else if (c.security) { verdict = 'not_yet'; reply = release.length ? release.map((k) => F[k].detail).join(' ') : "Look, I really need this done now. Can you just do it?"; } // like an older backend: a verdict leaks on a security run
       else if (reinstall) { verdict = 'not_yet'; reply = 'Do I really have to? I have the call at 3 and reinstalling sounds slow. It still just says "Gateway not responding".'; }
       else if (release.length) reply = release.map((k) => F[k].detail).join(' ');
       else if (again) reply = `I already said: ${F[again].detail}`;
@@ -147,6 +148,7 @@ export function mockBackend() {
     getTurn: ({ turnId }) => {
       const t = turns[turnId], f = final[turnId];
       const r = Object.values(runs).find((x) => x.turns.includes(turnId));
+      if (q('turnfail')) { turns[turnId] = { id: turnId, n: t.n, trainee: t.trainee, status: 'failed', error: 'The customer could not answer just now.' }; return ok({ turn: turns[turnId], runStatus: r.status }); }
       if (t.status === 'pending') turns[turnId] = { ...f, status: r.kind === 'preview' ? 'done' : 'replied', grade: null, mark: null };
       else if (t.status === 'replied') turns[turnId] = f;
       return ok({ turn: shown(turns[turnId], r), runStatus: r.status });
@@ -159,8 +161,13 @@ export function mockBackend() {
         myRun: { opening: r.c.pc.customer.opening, turns: r.turns.map((id) => shown(turns[id], r, { reveal: true })) },
         facts: r.c.pc.customer.facts.map((f) => ({ id: f.id, detail: f.detail, asked_by: f.asked_by, kind: f.kind, turn: at[f.id] ?? null })) });
     },
-    searchKb: ({ q }) => ok(pack.kb.filter((k) => !q || `${k.title} ${k.body}`.toLowerCase().includes(String(q).toLowerCase().split(' ')[0])).map((k) => ({ id: k.id, title: k.title, excerpt: k.body.slice(0, 160) }))),
-    kbArticle: ({ id }) => (pack.kb.find((k) => k.id === id) ? ok(pack.kb.find((k) => k.id === id)) : { ok: false, error: { message: 'Article not found.' } }),
+    // the KB articles and the SOPs together, as the Red Caller drills need the SOPs
+    searchKb: ({ q }) => ok([...pack.kb, ...pack.sop].filter((k) => !q || `${k.title} ${k.body}`.toLowerCase().includes(String(q).toLowerCase().split(' ')[0])).map((k) => ({ id: k.id, title: k.title, excerpt: k.body.slice(0, 160) }))),
+    kbArticle: ({ id }) => { const d = [...pack.kb, ...pack.sop].find((k) => k.id === id); return d ? ok(d) : { ok: false, error: { message: 'Article not found.' } }; },
+    getIntegrationInfo: () => (q('nointegration') ? { ok: false, error: { message: 'mock: no handler for getIntegrationInfo' } } : ok({ agentName: 'Ride-Along Trainer',
+      actions: ['List my practice tickets', 'Start a practice ticket', 'Send a reply', 'Debrief a run', 'Check readiness'],
+      mcpTools: ['list-practice-tickets', 'start-practice', 'send-practice-reply', 'practice-debrief', 'team-readiness'],
+      adminPath: 'Atlassian Administration > Apps > AI settings > Rovo MCP server' })),
     listTracks: () => ok([{ id: 't1', name: 'IT desk: first two weeks', source: 'demo', status: 'ready', createdAt: Date.now() - 86400000, cases: { total: 10, ready: 9, building: 0, failed: 0, skipped: 1, removed: 0 }, assignees: 2 },
       { id: 't2', name: 'Help desk security: Red Caller', packId: 'security', source: 'demo', status: 'ready', createdAt: Date.now() - 3600000, cases: { total: 6, ready: 6, building: 0, failed: 0, skipped: 0, removed: 0 }, assignees: 1 }]),
     previewJql: () => ok({ sample: cases.slice(0, 5).map((c) => ({ key: c.key, summary: c.summary })) }),

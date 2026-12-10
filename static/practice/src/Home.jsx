@@ -1,16 +1,19 @@
 // Trainee home: a first-run demo ticket, suggested tickets, runs to continue, assigned tracks and weak spots.
 // Leads also see the site's other tracks (not assigned to them) in their own group.
+import { useRef } from 'react';
 import { call } from './api.js';
 import { useLoad, useAction, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL, ago, Empty, ERROR_LABEL, pct, reasonText, plural, SecurityBadge, isSecurityTrack } from './ui.jsx';
 
 export default function Home({ go, ctx }) {
+  const secIds = useRef(new Set()); // Red Caller case ids, so the run screen hides verdicts even on older run views
   const home = useLoad(() => call('home'));
-  const starter = useAction(async (caseId) => { const run = await call('startRun', { caseId }); go('run', { runId: run.id }); });
+  const starter = useAction(async (caseId) => { const run = await call('startRun', { caseId }); go('run', { runId: run.id, security: secIds.current.has(caseId) }); });
   const demo = useAction(async () => { const r = await call('startDemo', {}); go('run', { runId: r.runId }); });
   const start = starter.run;
   if (home.loading && !home.data) return <Spinner />;
   if (home.error) return <ErrorBox error={home.error} code={home.code} onRetry={home.reload} />;
   const { tracks, runs, picks, weakSpots } = home.data;
+  secIds.current = new Set(tracks.filter(isSecurityTrack).flatMap((t) => t.cases.map((c) => c.id)));
   const canDemo = home.data.canStartDemo ?? ctx.canStartDemo;
   const mine = tracks.filter((t) => t.assigned !== false);
   const others = tracks.filter((t) => t.assigned === false);
