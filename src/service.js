@@ -16,7 +16,7 @@
 // }
 import { reveal, speak } from './engine/customer.js';
 import { gradeReply } from './engine/grader.js';
-import { solvedCheck } from './engine/solved.js';
+import { solvedCheck, redCallerTurn, END_STATUS, SUCCESS_STATUS } from './engine/solved.js';
 import { buildPracticeCase, factTimeline } from './engine/case.js';
 import { practiceValue } from './engine/scoring.js';
 import { weakSpots, nextPicks, readiness } from './engine/coach.js';
@@ -153,7 +153,7 @@ export function makeService(deps) {
       const all = lead ? await repo.listTracks() : [];
       const trackIds = [...new Set([...mine, ...all.map((t) => t.id)])];
       const runs = await repo.runsFor(accountId);
-      const solved = new Set(runs.filter((r) => r.status === 'solved').map((r) => r.caseId));
+      const solved = new Set(runs.filter((r) => SUCCESS_STATUS.has(r.status)).map((r) => r.caseId)); // [red-caller hook] held counts as done
       const tracks = [];
       const allCases = [];
       const labels = {}; // caseId -> "Practice case N"; real ticket keys stay hidden until the debrief
@@ -326,7 +326,8 @@ export function makeService(deps) {
         const state = run.state;
         const kbPool = await kbPoolFor(track, pc, t.trainee);
         const factKind = Object.fromEntries((pc.customer.facts || []).map((f) => [f.id, f.kind]));
-        const customerPart = (async () => {
+        // [red-caller hook] security drill cases (pc.security) run the attacker/genuine flow in src/engine/solved.js
+        const customerPart = pc.security ? redCallerTurn(pc, kbPool, track.sop, state, t.trainee, llm) : (async () => {
           const picked = await reveal(pc.customer, state, t.trainee, quick);
           const { kind } = picked;
           let verdict = null, why = '';
@@ -342,8 +343,8 @@ export function makeService(deps) {
         const cust = await customerPart;
         await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
         await repo.saveRunState(run.id, cust.state, run.usage);
-        if (cust.verdict === 'solved') await repo.endRun(run.id, 'solved');
-        else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, 'limit');
+        if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
+        else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, pc.security?.attacker ? 'held' : 'limit'); // [red-caller hook] an attacker never got in
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;
         await repo.saveGrade(turnId, { grade: ok, mark: ok?.mark || null });
@@ -502,7 +503,7 @@ export function makeService(deps) {
       const lead = viewerId !== traineeId ? (await requireLead(viewerId), true) : await users.isLead(viewerId);
       const runs = await repo.runsFor(traineeId);
       const ended = runs.filter((r) => r.status !== 'active');
-      const solvedRuns = runs.filter((r) => r.status === 'solved');
+      const solvedRuns = runs.filter((r) => SUCCESS_STATUS.has(r.status)); // [red-caller hook] held counts as a success
       const allGraded = await repo.gradedTurns(traineeId);
       const graded = allGraded.filter((t) => !t.override);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
@@ -517,7 +518,7 @@ export function makeService(deps) {
         if (!cur || (r.attempt === 1 && cur.attempt !== 1)) firstByCase.set(r.caseId, r);
       }
       const firsts = [...firstByCase.values()].filter((r) => r.status !== 'active');
-      const firstTrySolved = firsts.filter((r) => r.status === 'solved').length;
+      const firstTrySolved = firsts.filter((r) => SUCCESS_STATUS.has(r.status)).length;
       const tracks = [];
       const marksConfirmed = (await repo.readyMarks()).filter((m) => m.accountId === traineeId);
       const pool = [];
