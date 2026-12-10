@@ -42,6 +42,8 @@ export const MIGRATIONS = [
     PRIMARY KEY (account_id, case_id))`],
   // case number inside its track: trainees see "Case 3", never the real ticket key, until the debrief
   ['v015_cases_no', 'ALTER TABLE cases ADD COLUMN IF NOT EXISTS case_no INT'],
+  // claim token of the worker that runs a turn (time in ms * 1000 + a random part): one worker per turn, never two
+  ['v016_turns_claim', 'ALTER TABLE turns ADD COLUMN IF NOT EXISTS claimed_at BIGINT'],
 ];
 
 /** The schema version a fully migrated site has (stored in KVS by store/schema.js). */

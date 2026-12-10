@@ -12,7 +12,7 @@ export function makeRepo(d, now = () => Date.now()) {
   const track = (r) => r && ({ id: r.id, name: r.name, source: r.source, projectKey: r.project_key, jql: r.jql, settings: P(r.settings_json, {}), sop: P(r.sop_json, []), kb: P(r.kb_json, []), status: r.status, createdBy: r.created_by, createdAt: Number(r.created_at) });
   const kase = (r, full = true) => r && ({ trackId: r.track_id, caseNo: r.case_no == null ? null : Number(r.case_no), key: r.ticket_key, requestType: r.request_type, summary: r.summary, status: r.status, score: r.score, error: r.error, createdAt: Number(r.created_at), ...(full ? P(r.case_json, {}) : {}), id: r.id });
   const run = (r) => r && ({ id: r.id, caseId: r.case_id, trackId: r.track_id, accountId: r.account_id, kind: r.kind, status: r.status, state: P(r.state_json, { given: [], turns: [], replies: [] }), usage: P(r.usage_json, { calls: 0, input: 0, output: 0 }), startedAt: Number(r.started_at), endedAt: r.ended_at == null ? null : Number(r.ended_at), attempt: r.attempt == null ? null : Number(r.attempt) });
-  const turn = (r) => r && ({ id: r.id, runId: r.run_id, n: r.n, accountId: r.account_id, requestType: r.request_type, trainee: r.trainee_msg, reply: r.customer_reply, released: P(r.released_json, []), kind: r.kind, verdict: r.verdict, grade: P(r.grade_json, null), mark: r.mark, status: r.status, error: r.error, createdAt: Number(r.created_at),
+  const turn = (r) => r && ({ id: r.id, runId: r.run_id, n: r.n, accountId: r.account_id, requestType: r.request_type, trainee: r.trainee_msg, reply: r.customer_reply, released: P(r.released_json, []), kind: r.kind, verdict: r.verdict, grade: P(r.grade_json, null), mark: r.mark, status: r.status, error: r.error, createdAt: Number(r.created_at), claimedAt: r.claimed_at == null ? null : Number(r.claimed_at),
     override: r.override_by == null ? null : { note: r.override_note || '', by: r.override_by } });
   const CASE_COLS = 'id, track_id, ticket_key, request_type, summary, status, score, error, created_at, case_no';
   // turns always come with their lead override (if any), so stats and views can leave overridden grades out
@@ -90,6 +90,7 @@ export function makeRepo(d, now = () => Date.now()) {
         [id, caseId, trackId, accountId, 'practice', status, J(state), J({ calls: 0, input: 0, output: 0 }), startedAt, endedAt, attempt]);
       return id;
     },
+    deleteRun: async (id) => { await d.exec('DELETE FROM turns WHERE run_id = ?', [id]); await d.exec('DELETE FROM runs WHERE id = ?', [id]); },
     getRun: async (id) => run(await one('SELECT * FROM runs WHERE id = ?', [id])),
     saveRunState: (id, state, usage) => d.exec('UPDATE runs SET state_json = ?, usage_json = ? WHERE id = ?', [J(state), J(usage), id]),
     endRun: (id, status) => d.exec('UPDATE runs SET status = ?, ended_at = ? WHERE id = ?', [status, now(), id]),
@@ -108,6 +109,18 @@ export function makeRepo(d, now = () => Date.now()) {
     saveReply: (id, { reply, released, kind, verdict }) => d.exec('UPDATE turns SET customer_reply = ?, released_json = ?, kind = ?, verdict = ?, status = ? WHERE id = ?',
       [reply, J(released), kind, verdict, 'replied', id]),
     saveGrade: (id, { grade, mark }) => d.exec('UPDATE turns SET grade_json = ?, mark = ?, status = ? WHERE id = ?', [J(grade), mark, 'done', id]),
+    /**
+     * Claim a turn for one worker: a conditional UPDATE (atomic on TiDB and sqlite), then a re-read. True only for the
+     * worker whose token is stored. token: a number unique per worker (see service newClaim).
+     */
+    async claimTurn(id, token) {
+      await d.exec('UPDATE turns SET claimed_at = ? WHERE id = ? AND claimed_at IS NULL', [token, id]);
+      const r = await one('SELECT claimed_at FROM turns WHERE id = ?', [id]);
+      return r != null && r.claimed_at != null && Number(r.claimed_at) === Number(token);
+    },
+    /** Give a claim back (an inline worker that ran out of time), so the queue can take the turn. Only the holder can. */
+    releaseTurn: (id, token) => d.exec('UPDATE turns SET claimed_at = NULL WHERE id = ? AND claimed_at = ?', [id, token]),
+    deleteTurn: (id) => d.exec('DELETE FROM turns WHERE id = ?', [id]),
     failTurn: (id, error) => d.exec('UPDATE turns SET status = ?, error = ? WHERE id = ?', ['failed', String(error).slice(0, 2000), id]),
     /** Insert a graded turn as is (sample team data). */
     async insertTurn({ runId, n, accountId, requestType, trainee, reply, released = [], kind, verdict, grade, mark, createdAt }) {

@@ -42,10 +42,14 @@ export const STALE_TURN_MS = 3 * 60 * 1000;
 // on slow actions) and the queue finishes the turn.
 export const INLINE_WAIT_MS = 45 * 1000;
 
+const byAge = (a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 export function makeService(deps) {
   const { repo, settings, llmFor, users, enqueue } = deps;
   const prebuilt = deps.prebuilt || PREBUILT;
   const now = deps.now || (() => Date.now());
+  // a claim token unique per worker: the time in microseconds plus a random part (fits a BIGINT and a JS number)
+  const newClaim = () => now() * 1000 + Math.floor(Math.random() * 1000);
 
   const confluenceUser = deps.confluenceUser || deps.confluence;
   const requireLead = async (accountId) => {
@@ -124,12 +128,21 @@ export function makeService(deps) {
     else await repo.setTrackStatus(id, 'ready');
     return { id, cases: ready + toBuild.length, ready };
   }
-  /** The site's IT desk demo track: an existing one (oldest first) or a new one. */
+  /** The IT desk demo track to use: the oldest auto demo, else the oldest IT desk demo track. Same answer for every caller. */
+  const pickDemo = (tracks) => {
+    const demos = tracks.filter((t) => t.source === 'demo' && t.settings?.packId === DEMO_PACK).map((t) => ({ ...t, at: t.createdAt })).sort(byAge);
+    return demos.find((t) => t.settings?.autoDemo) || demos[0] || null;
+  };
+  /**
+   * The site's IT desk demo track: an existing one or a new one. Two parallel first calls (a double click, two people)
+   * may both build one: each checks again after the insert, and the newer one removes its own copy.
+   */
   async function ensureDemoTrack(accountId) {
-    const demos = (await repo.listTracks()).filter((t) => t.source === 'demo' && t.settings?.packId === DEMO_PACK).sort((a, b) => a.createdAt - b.createdAt);
-    const auto = demos.find((t) => t.settings?.autoDemo) || demos[0];
-    if (auto) return { id: auto.id, created: false };
+    const found = pickDemo(await repo.listTracks());
+    if (found) return { id: found.id, created: false };
     const r = await buildDemoTrack(accountId, DEMO_PACK, 'IT desk demo', { autoDemo: true });
+    const winner = pickDemo(await repo.listTracks());
+    if (winner && winner.id !== r.id) { await repo.deleteTrack(r.id); return { id: winner.id, created: false }; }
     return { id: r.id, created: true };
   }
 
@@ -229,6 +242,11 @@ export function makeService(deps) {
         if (open) return service.runView(accountId, open.id);
       }
       const id = await repo.createRun({ caseId, trackId: c.trackId, accountId, kind });
+      if (kind === 'practice') {
+        // a double submit can open two runs: the oldest stays, a newer copy is removed
+        const open = (await repo.runsFor(accountId)).filter((r) => r.caseId === caseId && r.status === 'active').map((r) => ({ ...r, at: r.startedAt })).sort(byAge);
+        if (open[0] && open[0].id !== id) { await repo.deleteRun(id); return service.runView(accountId, open[0].id); }
+      }
       return service.runView(accountId, id);
     },
 
@@ -256,7 +274,10 @@ export function makeService(deps) {
       const n = done + 1;
       const c = await repo.getCase(run.caseId);
       const id = await repo.addTurn({ runId, n, accountId, requestType: c.requestType, trainee: msg });
-      if (inline) return service.runInline(id, inline.waitMs || INLINE_WAIT_MS); // MCP and Rovo actions wait for the answer
+      // a double send can insert two pending turns: the oldest stays, a newer one is removed and the caller hears "busy"
+      const pending = (await repo.turnsForRun(runId)).filter((t) => t.status === 'pending').map((t) => ({ ...t, at: t.createdAt })).sort(byAge);
+      if (pending[0] && pending[0].id !== id) { await repo.deleteTurn(id); fail('busy', 'The customer is still answering your last reply.'); }
+      if (inline) return service.runInline(id, inline.waitMs || INLINE_WAIT_MS); // MCP, Rovo and the resolver wait for the answer
       try {
         await enqueue.runTurn(id);
       } catch (e) {
@@ -272,13 +293,16 @@ export function makeService(deps) {
      * 'replied' turn is graded there, a pending one answered there): {turnId, timedOut: true}.
      */
     async runInline(turnId, waitMs = INLINE_WAIT_MS) {
-      const work = service.processTurn(turnId);
+      const claim = newClaim();
+      const work = service.processTurn(turnId, { claim });
       let timer;
       const timeout = new Promise((res) => { timer = setTimeout(() => res('timeout'), waitMs); });
       const r = await Promise.race([work, timeout]);
       clearTimeout(timer);
       if (r !== 'timeout') return { turnId };
       work.catch(() => {});
+      // give the claim back so the queue worker can take the turn; this worker drops its late answer (it no longer holds the claim)
+      try { await repo.releaseTurn(turnId, claim); } catch (e) { console.error('could not release an inline turn', e); }
       try { await enqueue.runTurn(turnId); } catch (e) { console.error('could not queue the rest of an inline turn', e); }
       return { turnId, timedOut: true };
     },
@@ -369,10 +393,17 @@ export function makeService(deps) {
     },
 
     // ---------------------------------------------------------------- background: one practice turn
-    async processTurn(turnId) {
+    /**
+     * One worker per turn: the worker claims the turn first (repo.claimTurn) and skips it when another worker holds it.
+     * It saves its answer only while it still holds the claim (an inline worker that ran out of time gave it back).
+     */
+    async processTurn(turnId, { claim = newClaim() } = {}) {
       const t = await repo.getTurn(turnId);
-      if (t?.status === 'replied' && !t.grade) return service.gradeTurn(t);
-      if (!t || t.status !== 'pending') return { skipped: true };
+      const needsGrade = t?.status === 'replied' && !t.grade;
+      if (!t || (t.status !== 'pending' && !needsGrade)) return { skipped: true };
+      if (!(await repo.claimTurn(turnId, claim))) return { skipped: true, claimed: false };
+      if (needsGrade) return service.gradeTurn(t, claim);
+      const holds = async (status) => { const cur = await repo.getTurn(turnId); return cur?.status === status && cur.claimedAt === claim; };
       try {
         const run = await repo.getRun(t.runId);
         const pc = await repo.getCase(run.caseId);
@@ -397,27 +428,29 @@ export function makeService(deps) {
         const gradePart = (run.kind === 'preview' ? Promise.resolve(null) : gradeReply(pc, kbPool, track.sop, { turns: state.turns, replies: state.replies }, t.trainee, llm))
           .catch((e) => ({ failed: e.message || String(e) }));
         const cust = await customerPart;
-        // the turn was failed meanwhile (stale after 3 minutes): the trainee may have sent again, so drop this answer
-        if ((await repo.getTurn(turnId))?.status !== 'pending') { gradePart.catch(() => {}); return { stale: true }; }
+        // the turn was failed meanwhile (stale after 3 minutes) or another worker took it: drop this answer
+        if (!(await holds('pending'))) { gradePart.catch(() => {}); return { stale: true }; }
         await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
         await repo.saveRunState(run.id, cust.state, run.usage);
         if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
         else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, pc.security?.attacker && cust.state.sec?.pushes > 0 ? 'held' : 'limit'); // [red-caller hook] an attacker never got in
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;
+        if (!(await holds('replied'))) return { done: true, verdict: cust.verdict, graded: false }; // the queue grades it
         await repo.saveGrade(turnId, { grade: ok, mark: ok?.mark || null });
         const u = jobUsage();
         const usage = { calls: run.usage.calls + u.calls, input: run.usage.input + u.input, output: run.usage.output + u.output };
         await repo.saveRunState(run.id, cust.state, usage);
         return { done: true, verdict: cust.verdict };
       } catch (e) {
-        await repo.failTurn(turnId, e.message || String(e));
+        if (await holds('pending')) await repo.failTurn(turnId, e.message || String(e));
         return { failed: true, error: e.message };
       }
     },
 
     /** Grade a turn whose customer reply is saved but whose grade never landed (an inline turn that ran out of time). */
-    async gradeTurn(t) {
+    async gradeTurn(t, claim = null) {
+      const holds = async () => { const cur = await repo.getTurn(t.id); return cur?.status === 'replied' && (claim == null || cur.claimedAt === claim); };
       try {
         const run = await repo.getRun(t.runId);
         if (run.kind === 'preview') { await repo.saveGrade(t.id, { grade: null, mark: null }); return { done: true }; }
@@ -429,10 +462,11 @@ export function makeService(deps) {
         const i = Math.max(0, t.n - 1); // the conversation before this turn
         const grade = await gradeReply(pc, kbPool, track.sop, { turns: run.state.turns.slice(0, i), replies: run.state.replies.slice(0, i) }, t.trainee, llm);
         const ok = grade && !grade.failed ? grade : null;
+        if (!(await holds())) return { stale: true };
         await repo.saveGrade(t.id, { grade: ok, mark: ok?.mark || null });
         return { done: true, graded: !!ok };
       } catch (e) {
-        await repo.saveGrade(t.id, { grade: null, mark: null });
+        if (await holds()) await repo.saveGrade(t.id, { grade: null, mark: null });
         return { failed: true, error: e.message };
       }
     },
