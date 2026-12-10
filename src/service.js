@@ -14,7 +14,7 @@
 // }
 import { reveal, speak } from './engine/customer.js';
 import { gradeReply } from './engine/grader.js';
-import { solvedCheck } from './engine/solved.js';
+import { solvedCheck, redCallerTurn, END_STATUS } from './engine/solved.js';
 import { buildPracticeCase, factTimeline } from './engine/case.js';
 import { practiceValue } from './engine/scoring.js';
 import { weakSpots, nextPicks, readiness } from './engine/coach.js';
@@ -196,7 +196,8 @@ export function makeService(deps) {
         const llm = llmFor(s.model);
         const state = run.state;
         const kbPool = await kbPoolFor(track, pc, t.trainee);
-        const customerPart = (async () => {
+        // [red-caller hook] security drill cases (pc.security) run the attacker/genuine flow in src/engine/solved.js
+        const customerPart = pc.security ? redCallerTurn(pc, kbPool, track.sop, state, t.trainee, llm) : (async () => {
           const { release, kind } = await reveal(pc.customer, state, t.trainee, llm);
           let verdict = null, why = '';
           if (kind === 'fix_proposal') ({ verdict, why } = await solvedCheck(pc, kbPool, state, t.trainee, llm));
@@ -209,7 +210,7 @@ export function makeService(deps) {
         const cust = await customerPart;
         await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
         await repo.saveRunState(run.id, cust.state, run.usage);
-        if (cust.verdict === 'solved') await repo.endRun(run.id, 'solved');
+        if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
         else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, 'limit');
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;

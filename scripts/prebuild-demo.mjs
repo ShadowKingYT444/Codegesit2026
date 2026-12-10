@@ -1,19 +1,26 @@
 // Prebuild the practice cases of the demo packs, so a demo track is ready at once (no model calls on install).
 // Runs the same buildPracticeCase pipeline as the app. Output: src/demo/prebuilt.js (cleaned cases only, no PII map:
-// the demo tickets are fictional). Run with the local claude CLI adapter:  node scripts/prebuild-demo.mjs
+// the demo tickets are fictional). Run with the local claude CLI adapter:  node scripts/prebuild-demo.mjs [packId ...] [--rebuild]
+// Cases already in prebuilt.js are kept as they are (byte for byte) unless --rebuild is given; only missing cases are built.
+// With pack ids, only those packs are built (e.g. `node scripts/prebuild-demo.mjs security`).
 import fs from 'node:fs';
 import { PACKS } from '../src/demo/packs.js';
+import { PREBUILT } from '../src/demo/prebuilt.js';
 import { buildPracticeCase } from '../src/engine/case.js';
 import { practiceValue } from '../src/engine/scoring.js';
 import { cliLlm } from '../test/claude-cli.mjs';
 
-const out = {};
+const args = process.argv.slice(2);
+const rebuild = args.includes('--rebuild');
+const only = args.filter((a) => !a.startsWith('--'));
+const out = { ...PREBUILT };
 const jobs = [];
-for (const pack of PACKS) {
+for (const pack of PACKS.filter((p) => !only.length || only.includes(p.id))) {
   const shared = [...pack.kb, ...pack.sop].map((d) => `${d.id} ${d.title || ''}\n${d.body || ''}`).join('\n');
   for (const t of pack.tickets) {
     jobs.push((async () => {
       if (!practiceValue(t, {}).usable) { console.log('skip', t.key); return; }
+      if (!rebuild && out[`${pack.id}:${t.key}`]) return;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           const { pc } = await buildPracticeCase(t, cliLlm(), { shared });

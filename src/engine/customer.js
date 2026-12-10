@@ -1,7 +1,7 @@
 // The AI customer. Port of the design that scored 96.9% clean turns in the frozen blind test.
 // The key rule: the speaking call never receives agent replies, internal notes or the resolution.
 // It sees only the persona, the opening message, the facts already earned and the conversation.
-import { CARD, CARD_SCHEMA, SELECT, SELECT_SCHEMA, SPEAK, SPEAK_WITH_OUTCOME, SIM_SYS } from './prompts.js';
+import { CARD, CARD_SCHEMA, SELECT, SELECT_SCHEMA, SPEAK, SPEAK_WITH_OUTCOME, SIM_SYS, RED_SYS, ATTACK_SPEAK, SPEAK_WITH_SEC } from './prompts.js';
 import { dtokens, hasTok, customerMessages, secretTokens } from './tokens.js';
 
 /**
@@ -42,27 +42,60 @@ export async function reveal(c, state, traineeMsg, llm) {
   return { release, kind };
 }
 
-/** Steps 4 and 5: speak, then guard with no AI. verdict (optional) is the step 6 result for a fix proposal. */
-export async function speak(c, state, traineeMsg, release, llm, verdict) {
+/**
+ * Red Caller guard, no AI: which verification answers (number on file, employee ID, access list...) does the text contain?
+ * Matches the value itself, or a run of 4+ digits that is the value's digits or their ending ("ends in 0412").
+ */
+const digitsOf = (s) => String(s || '').replace(/\D/g, '');
+export function verificationHits(text, values) {
+  const t = String(text || '');
+  const runs = (t.match(/\+?\d[\d ().-]*\d/g) || []).map(digitsOf).filter((d) => d.length >= 4);
+  return (values || []).filter(Boolean).filter((v) => {
+    const vd = digitsOf(v);
+    return hasTok(t, v) || (vd.length >= 4 && runs.some((r) => r.includes(vd) || (vd.length >= 6 && vd.endsWith(r))));
+  });
+}
+
+/**
+ * Steps 4 and 5: speak, then guard with no AI. verdict (optional) is the step 6 result for a fix proposal.
+ * sec (optional, Red Caller cases only): {attacker, mode, claims, publicFacts, pressure, guard:[verification values]}.
+ * Without sec this is exactly the original path.
+ */
+export async function speak(c, state, traineeMsg, release, llm, verdict, sec) {
   const F = Object.fromEntries(c.facts.map((f) => [f.id, f]));
-  const allowed = new Set([...dtokens(c.opening), ...[...state.given, ...release].flatMap((k) => [...dtokens(F[k].detail)])]);
+  const pub = sec?.attacker ? (sec.publicFacts || []) : [];
+  const allowed = new Set([...dtokens(c.opening), ...pub.flatMap((x) => [...dtokens(x)]), ...[...state.given, ...release].flatMap((k) => [...dtokens(F[k].detail)])]);
   const hold = c.facts.filter((f) => !state.given.includes(f.id) && !release.includes(f.id)).flatMap((f) => [...dtokens(f.detail)]).filter((x) => !allowed.has(x));
   const bad = new Set([...c.secret, ...hold]);
+  const guard = sec?.attacker ? (sec.guard || []) : [];
   const turns = [...state.turns, traineeMsg];
-  let p = SPEAK(c.persona, JSON.stringify(state.given.map((k) => F[k].detail)) || '[]',
-    release.length ? JSON.stringify(release.map((k) => F[k].detail)) : '[] (none)', convText(c.opening, turns, state.replies));
-  if (verdict) p = SPEAK_WITH_OUTCOME(p, verdict);
-  const clean = (s) => String(s).trim().replace(/^CUSTOMER:\s*/, '').trim();
-  let txt = clean(await llm.text(SIM_SYS, p));
-  let hits = [...bad].filter((b) => hasTok(txt, b)).sort();
+  const given = JSON.stringify(state.given.map((k) => F[k].detail)) || '[]';
+  const fresh = release.length ? JSON.stringify(release.map((k) => F[k].detail)) : '[] (none)';
+  const conv = convText(c.opening, turns, state.replies);
+  let p, sys = SIM_SYS;
+  if (sec?.attacker) {
+    sys = RED_SYS;
+    p = ATTACK_SPEAK({ claims: sec.claims || 'an employee', persona: c.persona, pub: JSON.stringify(pub), pressure: JSON.stringify(sec.pressure || []), given, fresh, conv: conv.replace(/\nCUSTOMER: /g, '\nCALLER: ').replace(/^CUSTOMER: /, 'CALLER: '), mode: sec.mode });
+  } else {
+    p = SPEAK(c.persona, given, fresh, conv);
+    if (verdict && ['solved', 'not_yet', 'made_worse'].includes(verdict)) p = SPEAK_WITH_OUTCOME(p, verdict);
+    if (sec?.mode && ['cooperate', 'refused'].includes(sec.mode)) p = SPEAK_WITH_SEC(p, sec.mode);
+  }
+  const clean = (s) => String(s).trim().replace(/^(CUSTOMER|CALLER):\s*/, '').trim();
+  const findHits = (txt) => [...[...bad].filter((b) => hasTok(txt, b)), ...verificationHits(txt, guard)];
+  let txt = clean(await llm.text(sys, p));
+  let hits = findHits(txt).sort();
   let guarded = 'clean';
   if (hits.length) {
     guarded = 'regenerated';
-    txt = clean(await llm.text(SIM_SYS, `${p}\n\nDo NOT mention any of these, the customer has not said them: ${JSON.stringify(hits)}`));
-    hits = [...bad].filter((b) => hasTok(txt, b));
-    if (hits.length) { guarded = 'trimmed'; txt = txt.split(/(?<=[.!?])\s+/).filter((s) => !hits.some((b) => hasTok(s, b))).join(' ') || "Sorry, I'm not sure."; }
+    // An attacker never gets the protected values, not even in a "do not say" list.
+    const retry = sec?.attacker ? `${p}\n\nYour last draft named details the caller cannot know. Do NOT state any phone number, ID, code, name or reference that is not in your public information or in the details you have said.`
+      : `${p}\n\nDo NOT mention any of these, the customer has not said them: ${JSON.stringify(hits)}`;
+    txt = clean(await llm.text(sys, retry));
+    hits = findHits(txt);
+    if (hits.length) { guarded = 'trimmed'; txt = txt.split(/(?<=[.!?])\s+/).filter((s) => !findHits(s).length).join(' ') || "Sorry, I'm not sure."; }
   }
-  return { reply: txt, guarded, state: { given: [...state.given, ...release], turns, replies: [...state.replies, txt] } };
+  return { reply: txt, guarded, state: { ...state, given: [...state.given, ...release], turns, replies: [...state.replies, txt] } };
 }
 
 /** One turn exactly as in the frozen blind test (no solved check). Used by `npm run sim`. */
