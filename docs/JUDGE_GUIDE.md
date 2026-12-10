@@ -23,6 +23,7 @@ tickets that ship with the app, so you need no data of your own.
 
 1. Open any service project. In the left sidebar, under Queues, click **Ride-Along practice**.
    (The same app is in the project sidebar as **Ride-Along**, and leads have a global page, **Ride-Along leads**.)
+   **No service project?** Open **Apps**, **Ride-Along leads**, then the **Practice** tab.
 2. On the **Try a practice ticket now** card, click **Start the practice ticket**. The app builds the IT desk demo
    track from prebuilt cases (no wait) and opens a VPN ticket.
 3. Try these replies:
@@ -36,8 +37,10 @@ tickets that ship with the app, so you need no data of your own.
    beside your run.
 
 **Expected wait per turn:** in our offline tests a customer reply took about 5 seconds (95% within about 9 seconds),
-and the grade arrived a moment later (about 7 seconds, 95% within about 10). On Forge the queue adds some time that we
-have not measured. The reply shows first; the grade follows.
+and the grade arrived a moment later (about 7 seconds, 95% within about 10). The reply shows first; the grade follows.
+
+**Measured on the live site:** _to be filled after deploy: median and slowest of 20 turns, reply and grade, with the
+date and the model in use._
 
 ## 3. See the lead view
 
@@ -51,6 +54,9 @@ have not measured. The reply shows first; the grade follows.
    question that earns each) and click **Test the AI customer**.
 
 ## 4. Try the Red Caller security drill
+
+Red Caller is practice before a real attacker or a vishing test calls. It is not a phishing-test product. During a
+run, no verdict badge shows on a turn, so the badge cannot tell you whether the caller is an attacker (round 3).
 
 1. **Tracks**, **New track**, choose **Demo pack**, then **Help desk security: Red Caller (6 tickets) · security
    drill**, and create it. It is ready at once.
@@ -75,6 +81,10 @@ A practice turn in chat waits for the reply and the grade together, so expect se
 3. Ask "List my practice tickets", "Start a practice ticket", then send replies. As a lead: "Who is ready for the live
    queue?". The tools act with your own Ride-Along permissions.
 
+Over MCP, our demo uses `list-practice-tickets`, `start-practice`, `send-practice-reply` and `queue-readiness`.
+`build-track` reads Jira and Confluence as you, and from a third-party client that may need extra user consent; build
+tracks in the app if it fails.
+
 When these tools are on, the results you ask for (practice text, grades, readiness) go to that client. Nothing else
 leaves Atlassian.
 
@@ -83,7 +93,7 @@ leaves Atlassian.
 | You see | What it means |
 | --- | --- |
 | "Setting up Ride-Along… this takes about a minute." | The app is creating its database tables on first use. It retries by itself |
-| "Today's AI limit is used up..." | The site reached its daily model call limit (default 2000, resets at 00:00 UTC). A lead can raise it in **Settings** |
+| "Today's AI limit is used up..." | The site reached its daily model call limit (default 400 from round 3, resets at 00:00 UTC). A lead can raise it in **Settings** |
 | "The model call failed. Send the reply again." | A model call failed. Send the same reply again |
 | "Only Ride-Along leads can do this." with a reason | You are not the installer, a Jira admin or in the `ride-along-leads` group. If the reason says the permission check failed, reload and try again |
 | "The customer is still answering your last reply." | Wait for the reply before you send the next one |

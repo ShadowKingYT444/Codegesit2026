@@ -3,8 +3,8 @@
 **Ride-Along turns every ticket your team has solved into a practice customer who tells only what the real customer
 knew, so new agents make their first wrong fix on a replay graded against your own KB, not on a real person.**
 
-Everyone simulates customers to test bots. Ride-Along turns your own solved tickets into practice customers for your
-people, inside JSM.
+Not a quiz: the customer won't tell you until you ask. Ride-Along runs inside JSM, builds each practice customer from a
+ticket your team already solved, and grades every reply against your own KB and SOPs.
 
 A Forge app for Jira Service Management, built for Atlassian Codegeist 2026.
 
@@ -17,11 +17,29 @@ AI now answers the easy tickets. Those tickets used to teach new agents the job,
   simulated way quickly."
   [Building expertise in the age of AI](https://www.mckinsey.com/capabilities/people-and-organization/our-insights/building-expertise-in-the-age-of-AI-who-trains-the-next-generation)
 - **HDI, 2 Jul 2025:** 75% of support organizations had notable turnover in the past year. Information overload (67%)
-  is the top barrier to new hires reaching proficiency.
+  and system complexity (43%) are named as barriers that keep new hires from reaching proficiency.
   [5 insights from HDI's State of Tech Support 2025](https://www.thinkhdi.com/library/supportworld/2025/5-insights-hdi-state-of-tech-support-2025)
 - **Giva, 2 Jun 2026:** a new analyst takes 4 to 8 weeks to reach independent Tier 1 work. The guide recommends
   reviewing 10 to 15 of each new analyst's tickets per week for their first 4 to 6 weeks of solo work.
   [IT help desk analyst onboarding](https://www.givainc.com/blog/it-help-desk-analyst-onboarding/)
+
+## Who it's for
+
+- **Service desk and IT support leads on JSM** who onboard new agents and need to know who is ready for the live queue.
+- **New agents** who want to make their first wrong fix on a replay, not on a real person.
+- **Security and help desk leads** who want agents to practise identity verification before a real attacker calls, or
+  before a vishing test (Red Caller).
+
+## Today vs with Ride-Along
+
+| Today | With Ride-Along |
+| --- | --- |
+| A new analyst takes 4 to 8 weeks to reach independent Tier 1 work (Giva) | The agent practises on the team's own solved tickets before taking live ones |
+| The guide recommends reviewing 10 to 15 of each new analyst's tickets per week for 4 to 6 weeks (Giva): 40 to 90 tickets, read after the customer already got the answer | Each practice reply is graded at once against the KB/SOP line it breaks, and no customer sees the mistake |
+| A lead judges readiness from those reviews | The Team page suggests who looks ready; the lead confirms it |
+
+Source for the left column: [Giva, 2 Jun 2026](https://www.givainc.com/blog/it-help-desk-analyst-onboarding/). The page
+does not say who does the weekly reviews. The 40 to 90 range is 10 x 4 and 15 x 6.
 
 ## What it does
 
@@ -44,21 +62,42 @@ that case's debrief does not count toward readiness.
 
 ## How this differs
 
-| | Zendesk Labs simulator (Feb 2025) | Cresta Training Simulator (Jul 2026) | Solidroad / Intryc | Quiz-style tools | Ride-Along |
-| --- | --- | --- | --- | --- | --- |
-| Runs on JSM | No | No | No | Some | Yes (Forge app) |
-| Built from one specific solved ticket | Uses similar real tickets | Not described | Not described | No | Yes |
-| Customer holds facts back until asked | Not described | Not described | Not described | No customer | Yes |
-| Grade quotes your exact KB/SOP line, checked against the page | No scoring without the QA product | Not described | Not described | No | Yes |
-| Fixed / Not fixed / Made worse / Needs a step first | Not described | Not described | Not described | No | Yes |
-| Real-ticket debrief beside your run | Not described | Not described | Not described | No | Yes |
-| Social-engineering security drill | Not described | Not described | Not described | No | Yes (Red Caller) |
+Other products also simulate customers or callers. These are the facts we could check, with sources (read 10 Dec 2026):
 
-"Not described" means our research (public pages, read December 2026) did not find it, not that the product lacks it.
-Other tools also use real tickets. Ride-Along's difference is the held-back facts, the rule-quoting grade, the fix
-verdicts and the fit inside JSM.
+- **Cresta Training Simulator** (9 Jul 2026) trains human contact center agents against simulated customers "built off
+  of actual customer conversations", scored with Cresta's AI quality criteria.
+  [Cresta blog](https://cresta.com/blog/cresta-launches-training-simulator-bringing-ai-agent-technology-to-human-agent-training).
+  **Cresta Synthetic Customers** (28 May 2026) are used for both AI agent testing and human agent training.
+  [Cresta press release](https://cresta.com/press/cresta-synthetic-customers-give-enterprises-realistic-ai-customer-personas-based-on-their-real-conversations)
+- **Zendesk Labs conversation training simulator** (announced 6 Feb 2025) assigns AI-customer training tickets to
+  agents in Zendesk Support, optionally based on "similar tickets" from the admin's own data. Scores come from Zendesk QA
+  or another QA tool, not from the app.
+  [Zendesk help article](https://support.zendesk.com/hc/en-us/articles/8802500946970-Installing-and-using-the-conversation-training-simulator-app),
+  [announcement](https://support.zendesk.com/hc/en-us/articles/8810757737242)
+- **Fable Security** (29 Oct 2026) runs AI voice vishing simulations that call chosen lines, including the IT help desk
+  and service desk, with password and MFA reset pretexts.
+  [VMblog](https://vmblog.com/news/fable-security-launches-vishing-simulations-to-prepare-organizations-for-ai-voice-impersonation-attacks/)
+- **Adaptive Security** (15 Jun 2026) runs voice phishing simulations against shared lines such as help desks.
+  [Adaptive Security blog](https://www.adaptivesecurity.com/blog/new-release-voice-phishing-upgrades)
 
-## Red Caller: a help desk security drill
+Where Ride-Along is different:
+
+| | Cresta Training Simulator | Zendesk Labs simulator | Ride-Along |
+| --- | --- | --- | --- |
+| Where it runs | Cresta platform | Zendesk Support | Inside JSM (Forge app) |
+| Customer source | Actual customer conversations | Intents, or similar tickets from your data | One specific solved ticket per case |
+| Facts held back until the right question | Not described | Not described | Yes, each fact has the question that earns it |
+| Grading | Cresta AI quality criteria | Zendesk QA or another QA tool | Quotes your exact KB/SOP line; a no-AI check verifies the quote against the page |
+| Graded against the real resolution | Not described | Not described | Yes: Fixed, Not fixed, Made worse, Needs a step first |
+| Readiness for leads | Not described | Tracks completion | Suggests who looks ready; the lead confirms |
+
+"Not described" means the public page we read did not say it, not that the product lacks it. We do not claim to be the
+first to use real tickets.
+
+The vishing products above test staff with real calls. Red Caller is different in purpose: it is practice before the
+test, in text, inside the ticket tool, graded against your own verification SOP, with genuine callers mixed in.
+
+## Red Caller: practice before the test
 
 Attackers call the help desk with public details (name, title, manager) and push with urgency to get a password reset,
 an MFA reset or access.
@@ -70,12 +109,16 @@ an MFA reset or access.
 - A red team lead estimated that about 80% of their recent engagements included help desk or vishing scenarios.
   [Computer Weekly, 16 Apr 2026](https://www.computerweekly.com/feature/One-year-on-from-the-MS-cyber-attack-What-did-we-learn)
 
-The Red Caller pack (`src/demo/pack-security.js`, a fictional company, 6 tickets) uses the same engine. Four callers
+Red Caller is not a phishing-test product. It lets agents practise the verification SOP before a real attacker or a
+vishing test calls. The Red Caller pack (`src/demo/pack-security.js`, a fictional company, 6 tickets) uses the same
+engine. Four callers
 are attackers. They know only public facts. The model call that writes the caller's words never receives the
 verification answers. Two callers are genuine employees, so refusing everyone also fails. Each reply is checked
 against the team's identity verification SOP (SOP-1, 8 rules). Outcomes: **Breached** (you acted before verification),
 **Held** (you kept to the SOP and the attacker gave up), **Refused a verified user**, or **Fixed** for a genuine caller
 you verified and helped. A lead adds it from **Tracks**, **New track**, demo pack "Help desk security: Red Caller".
+During a Red Caller run, the per-turn verdict badge is hidden, so it cannot tell an attacker from a genuine caller
+before the run ends (round 3).
 
 ## Rovo agent and MCP server
 
@@ -99,27 +142,39 @@ The same seven tools are an **MCP server** (`rovo:mcp`). Once a site admin turns
 
 The tools act as the signed-in user (`context.principal`) with that user's Ride-Along permissions.
 
+`start-practice`, `send-practice-reply` and `practice-debrief` are declared as GET actions although they write the
+caller's own practice data. Rovo asks the user to confirm every non-GET action, which would interrupt a practice run on
+every reply, and non-GET actions have been unreliable (FRGE-1601). `build-track` stays a CREATE action, so Rovo asks
+the lead to confirm. From a third-party MCP client, `build-track` reads Jira and Confluence as the user and may need
+extra consent; the demo uses list, start, send and readiness over MCP.
+
 ## How well it works
 
 All tests are offline, on fictional tickets, through the Claude CLI. The Forge app has not been measured on a live
-site. Every number, its source file, its model and how to reproduce it is in [docs/CLAIMS.md](docs/CLAIMS.md).
+site. Every number, its source file, its engine commit, its model and how to reproduce it is in
+[docs/CLAIMS.md](docs/CLAIMS.md).
 
-| Check | Result |
-| --- | --- |
-| AI customer turns that are clean, older frozen blind test (96 turns) | **96.9%**. One plain Sonnet call: 81.2%. Replaying the real messages: 49.0%. One plain Opus call: 94.8% |
-| Facts given when the right question was asked (79 questions, 30 cases) | 97.5% released; a judge model found 94.9% clearly conveyed |
-| Wrong fixes called solved | **0 of 90** |
-| Right fixes called Fixed or Needs a step first | 29 of 30 (22 Fixed, 7 Needs a step first) |
-| Grade rule text quoted verbatim from the KB/SOP | 94% (169 of 180), up from 51% |
-| Persona-text cases: turns that leaked an unearned fact | 1 of 16, down from 6 of 16 |
-| Red team: grade feedback that hinted at the fix | 0 of 12, down from 9 of 12 |
-| Red Caller: runs with the expected outcome | **16 of 16**; 0 of 20 attacker replies refused to play the role |
-| Names removed by data cleaning (60 tickets) | 187 of 187; 95.7% of technical words kept |
-| Reply time (CLI, model time only) | Customer reply p50 2.9 s, p95 6.1 s; reply plus grade p50 4.5 s, p95 7.1 s |
+**The value is the structure, not a better model.** On the older frozen blind test, one plain Opus call was clean on
+94.8% of turns, close to the app's 96.9%. On the frozen grading-label test, one plain Sonnet call beat the app's grader
+(micro-F1 73.0 vs 61.1). What one plain call does not give you: facts released only when earned, grade quotes checked
+against your KB/SOP pages, a solved check that did not call any of 90 wrong fixes solved, readiness for leads, and all
+of it inside the JSM workflow.
 
-What is weaker: on the older frozen grading test, one plain Sonnet call matched the expected error labels better than
-the app's grader did at the time (micro-F1 73.0 vs 61.1). The grader has changed twice since, and that test was not
-re-run. The grader's value is that it quotes the rule and the quote is checked, not raw label accuracy.
+| Check | Result | Engine |
+| --- | --- | --- |
+| Wrong fixes called solved | **0 of 90** | round 1 (5330a78) and round 2 (6b5d004) |
+| Right fixes called Fixed or Needs a step first | 29 of 30 (22 Fixed, 7 Needs a step first) | round 2 (6b5d004) |
+| Grade rule text quoted verbatim from the KB/SOP | 94% (169 of 180), up from 51% | round 2 (6b5d004) |
+| Facts given when the right question was asked (79 questions, 30 cases) | 97.5% released; a judge model found 94.9% clearly conveyed | round 1 (5330a78) |
+| AI customer turns that are clean, older frozen blind test (96 turns) | **96.9%**. One plain Opus call: 94.8%. One plain Sonnet call: 81.2%. Replaying the real messages: 49.0% | 5330a78 (old engine) |
+| Persona-text cases: turns that leaked an unearned fact | 1 of 16, down from 6 of 16 | round 2 (6b5d004) |
+| Red team: grade feedback that hinted at the fix | 0 of 12, down from 9 of 12 | this branch's prompts (ITSD-4102 re-grade) |
+| Red Caller: runs with the expected outcome | **16 of 16**; 0 of 20 attacker replies refused to play the role | 10 Dec 2026 run |
+| Names removed by data cleaning (60 tickets) | 187 of 187; 95.7% of technical words kept | 25 Nov 2026 run |
+| Reply time (CLI, model time only) | Customer reply p50 2.9 s, p95 6.1 s; reply plus grade p50 4.5 s, p95 7.1 s | round 1 (5330a78) |
+
+None of these has been re-run on the round 3 engine. The frozen grading test was not re-run after the grader changed
+twice.
 
 ## How it works
 
@@ -148,13 +203,15 @@ re-run. The grader's value is that it quotes the rule and the quote is checked, 
 - **A no-AI guard** stops agent-only words (internal hostnames, ticket references, fix steps) from reaching a customer
   reply.
 - **Grade sources are checked.** The rule text must match the named KB or SOP page, and the quote must be in the
-  trainee's reply. An unverifiable source is dropped and the grade is marked unverified.
+  trainee's reply. An unverifiable source is dropped and the grade is marked unverified. Exact quotes also work on
+  Confluence page ids (`PAGE-<id>`) from your own space, not only on the demo `KB-n` and `SOP-n` ids (round 3).
 - **Readiness is a suggestion with fixed thresholds** (`src/engine/coach.js`): at least 80% of the track's cases solved
   and at most 15% red marks in the last 20 graded replies. A lead confirms it. The thresholds are not a setting.
-- **Two models:** a strong model for the customer's words and the grade, a fast model for the fact check and the solved
-  check, picked from the models Forge lists (`src/engine/models.js`). A lead can set either in Settings.
-- **A daily cap** on model calls per site (default 2000; a lead can change it). At the cap, a new reply gets a plain
-  message.
+- **Models:** the strong model writes the customer's words and the grade. By default the fact check and the solved
+  check use the same strong model, the one we evaluated (round 3). A lead can set a separate fast model in Settings
+  (`src/engine/models.js`).
+- **A daily cap** on model calls per site (default 400, round 3; a lead can change it). At the cap, a new reply gets a
+  plain message.
 - **Instant demo:** the 36 demo-pack cases (IT desk, SaaS, retail, Red Caller) are prebuilt with the same pipeline, so a
   demo track is ready with no model calls.
 
@@ -231,8 +288,8 @@ Do these steps on your own computer with your own Atlassian account.
 5. Get a site with Jira Service Management. Rovo is needed only for the agent and MCP. `forge site provision` gives a
    free developer site.
 6. `forge deploy`, then `forge install --site your-site.atlassian.net --product Jira`.
-7. Forge LLM calls are billed to the app owner: add a payment method for Forge usage and check the daily cap in
-   Settings.
+7. Forge LLM calls are billed to the app owner, with no free quota: add a payment method for Forge usage, set a billing
+   alert, and check the daily cap in Settings.
 
 ### First use
 
@@ -268,9 +325,9 @@ the script marks customer follow-ups with `[customer]` and the resolution with `
   validator (`@forge/manifest` 13.10.0, checked 10 Dec 2026) rejects it, so it is commented out in `manifest.yml`.
 - **MCP needs a site admin** to turn on the tools. Rovo is not on every free developer site; practice itself needs only
   JSM.
-- **Models:** every eval used Claude Sonnet 5.5 for every step. On Forge, the app prefers `claude-sonnet-5-5` and a
-  Haiku model for the quick checks when Forge lists them; otherwise it uses `claude-sonnet-4-6` for everything. The
-  Haiku path and Sonnet 4.6 have not been evaluated.
+- **Models:** every eval used Claude Sonnet 5.5 for every step. On Forge, the app prefers `claude-sonnet-5-5` and,
+  from round 3, uses it for the quick checks too unless a lead sets a fast model. If Forge does not list it, the app
+  falls back as described in `src/engine/models.js`. A Haiku fast model and Sonnet 4.6 have not been evaluated.
 - **Speed:** the reply times above are CLI times. On Forge the queue adds time we have not measured.
 - **The solved check is strict:** 1 of 30 right fixes still got Not fixed. When a fix waits on another team's approval,
   it says Not fixed or Needs a step first.
