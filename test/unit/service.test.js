@@ -50,6 +50,8 @@ test('full practice run: question earns a fact, wrong fix is graded, right fix s
   assert.ok(run.case.opening.includes('GlobalProtect'));
   assert.ok(!JSON.stringify(run).includes('gp-portal-eu-01'), 'trainee view must not hold secrets');
   assert.ok(!('facts' in run.case) && !('resolution' in run.case));
+  assert.ok(!JSON.stringify(run).includes('ITSD-4102') && /^Practice case \d+$/.test(run.case.label), 'the real ticket key is hidden during practice');
+  assert.ok(!JSON.stringify(home).includes('ITSD-'), 'home lists and picks hide real ticket keys');
   assert.equal((await app.svc.startRun(TRAINEE, caseId)).id, run.id, 'an open run is reused');
 
   // other trainees cannot read or write this run
@@ -64,6 +66,9 @@ test('full practice run: question earns a fact, wrong fix is graded, right fix s
   assert.match(turn.reply, /hotel guest wifi/);
   assert.equal(turn.mark, 'green');
   assert.equal(turn.released, undefined, 'released fact ids are hidden from trainees');
+  assert.equal(turn.newDetails, 1, 'trainees see how many details came out this turn');
+  assert.equal(turn.releasedFacts, undefined, 'trainees never see the detail text');
+  assert.ok(!('why' in turn.grade), 'the grader reasoning is held back while the run is active');
 
   const t2 = await app.svc.send(TRAINEE, run.id, 'Please reinstall GlobalProtect.');
   await app.drain();
@@ -82,6 +87,8 @@ test('full practice run: question earns a fact, wrong fix is graded, right fix s
 
   const d = await app.svc.debrief(TRAINEE, run.id);
   assert.equal(d.status, 'solved');
+  assert.equal(d.case.key, 'ITSD-4102', 'the debrief reveals the real ticket key');
+  assert.ok('why' in d.myRun.turns[0].grade, 'the debrief shows the grader reasoning');
   assert.ok(d.realThread.some((m) => !m.public), 'debrief shows internal notes labelled');
   assert.equal(d.facts.find((f) => f.id === 'h1').turn, 1);
   assert.equal(d.facts.find((f) => f.id === 'h2').turn, null);
@@ -113,6 +120,9 @@ test('lead preview runs do not grade and do not count', async () => {
   const t = (await app.svc.getTurn(LEAD, turnId)).turn;
   assert.equal(t.grade, null);
   assert.ok(Array.isArray(t.released), 'leads see released fact ids in preview');
+  const card = (await app.svc.caseDetail(LEAD, caseId)).customer.facts;
+  assert.equal(t.releasedFacts.length, t.released.length);
+  for (const f of t.releasedFacts) assert.equal(f.detail, card.find((x) => x.id === f.id).detail, 'preview maps fact ids to the card text');
   assert.equal((await app.svc.traineeStats(LEAD, LEAD)).runs, 0);
 });
 

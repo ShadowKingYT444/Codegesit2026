@@ -20,6 +20,21 @@ export async function moduleKey() {
   return (await view.getContext()).moduleKey;
 }
 
+/** A Jira flag (toast) for a finished action. Outside Forge (dev server, UI tests) it does nothing. */
+export async function flag(title, { type = 'success', description } = {}) {
+  if (!inForge) return;
+  try { (await getBridge()).showFlag({ id: `ra-${Date.now()}`, title, description, type, isAutoDismiss: true }); } catch { /* a flag is a nicety */ }
+}
+
+// The Rovo agent the app ships (manifest rovo:agent). Keep agentKey and agentName in step with manifest.yml.
+export const ROVO_AGENT = { type: 'forge', agentKey: 'ride-along-coach', agentName: 'Ride-Along Trainer' };
+/** True only inside Forge on a site with Rovo turned on. */
+export async function rovoEnabled() {
+  if (!inForge) return false;
+  try { return !!(await (await getBridge()).rovo.isEnabled()); } catch { return false; }
+}
+export async function openRovo(prompt) { await (await getBridge()).rovo.open({ ...ROVO_AGENT, prompt }); }
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Poll a practice turn until the customer has answered (or the call failed). With grade: true, also wait for the grade. */

@@ -1,22 +1,22 @@
 // Case preview for leads: the cleaned ticket, the customer card and a test chat with the AI customer.
 import { call } from './api.js';
-import { useLoad, Spinner, ErrorBox, Lozenge } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge } from './ui.jsx';
 
 export default function Case({ caseId, go }) {
   const c = useLoad(() => call('caseDetail', { caseId }), [caseId]);
+  const test = useAction(async () => { const run = await call('previewCase', { caseId }); go('preview', { runId: run.id }); });
   if (c.loading && !c.data) return <Spinner />;
   if (c.error) return <ErrorBox error={c.error} onRetry={c.reload} />;
   const d = c.data;
-  const test = async () => { const run = await call('previewCase', { caseId }); go('preview', { runId: run.id }); };
   return (
     <div className="stack">
       <header className="row space">
         <div>
           <button className="link" onClick={() => go('back')}>← Track</button>
           <h1>{d.summary}</h1>
-          <div className="muted small">{d.requestType} · {d.key} · practice value {d.value?.score ?? '–'}</div>
+          <div className="muted small">{d.requestType} · {d.key} · <span title="How much a trainee can learn from this ticket: enough customer messages, details to draw out and a clear fix (0 to 100).">Practice value {d.value?.score ?? '–'} of 100</span></div>
         </div>
-        <button className="primary" onClick={test}>Test the AI customer</button>
+        <div className="stack-right"><button className="primary" onClick={test.run} disabled={test.busy} aria-busy={test.busy}>{test.busy ? 'Starting…' : 'Test the AI customer'}</button><ErrorBox error={test.error} /></div>
       </header>
       <div className="two-col">
         <section className="stack">

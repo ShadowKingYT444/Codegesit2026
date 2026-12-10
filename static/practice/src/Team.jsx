@@ -1,17 +1,21 @@
 // Lead flow 3: progress, weak spots and queue readiness for every trainee.
 import { call } from './api.js';
-import { useLoad, Spinner, ErrorBox, Lozenge, ERROR_LABEL, pct, dollars, Empty, statusTone, STATUS_LABEL, ago } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, ERROR_LABEL, pct, dollars, Empty, statusTone, STATUS_LABEL, ago, RovoButton, reasonText } from './ui.jsx';
 
 export default function Team({ go }) {
   const d = useLoad(() => call('dashboard'));
+  const ready = useAction(async (accountId, trackId) => { await call('confirmReady', { accountId, trackId }); await d.reload(); }, { success: 'Confirmed ready for the live queue' });
   if (d.loading && !d.data) return <Spinner />;
   if (d.error) return <ErrorBox error={d.error} onRetry={d.reload} />;
   const { trainees, overrides, gradedTurns, summary } = d.data;
   if (!trainees.length) return <Empty title="No trainees yet">Assign a practice track to someone to see their progress here. <button className="link" onClick={() => go('tracks')}>Go to tracks</button></Empty>;
-  const confirm = async (accountId, trackId) => { await call('confirmReady', { accountId, trackId }); d.reload(); };
   return (
     <div className="stack">
-      <header><h1>Team progress</h1><p className="muted">Solve rate, turns to solution and errors from each trainee's last 20 graded replies.</p></header>
+      <header className="row space">
+        <div><h1>Team progress</h1><p className="muted">Solve rate, turns to solution and errors from each trainee's last 20 graded replies.</p></div>
+        <RovoButton label="Who is ready?" prompt="Which of my Ride-Along trainees are ready for the live queue, and what should the others practise next?" />
+      </header>
+      <ErrorBox error={ready.error} />
       {summary && (
         <div className="tiles" role="list" aria-label="Team summary">
           <div className="tile" role="listitem"><div className="tile-n">{summary.repsWeek}</div><div className="tile-l">practice reps this week</div></div>
@@ -36,7 +40,7 @@ export default function Team({ go }) {
                   {t.tracks.map((tr) => (
                     <div key={tr.id} className="small">
                       {tr.name}: {tr.solved}/{tr.total}{' '}
-                      {tr.confirmed ? <Lozenge tone="good">Ready for queue</Lozenge> : tr.ready ? <button className="primary small" onClick={() => confirm(t.accountId, tr.id)}>Confirm ready</button> : <span className="muted">not yet</span>}
+                      {tr.confirmed ? <Lozenge tone="good">Ready for queue</Lozenge> : tr.ready ? <button className="primary small" disabled={ready.busy} onClick={() => ready.run(t.accountId, tr.id)}>Confirm ready</button> : <span className="muted">not yet</span>}
                     </div>
                   ))}
                 </td>
@@ -76,7 +80,7 @@ export function Trainee({ accountId, name, go }) {
         <aside className="stack">
           <div className="panel">
             <h3>Next practice tickets</h3>
-            <ol className="plain">{d.picks.map((p) => <li key={p.caseId}><strong>{p.key}</strong> {p.summary}<div className="muted small">{p.reasons.join(' · ') || p.requestType}</div></li>)}</ol>
+            <ol className="plain">{d.picks.map((p) => <li key={p.caseId}><strong>{p.key}</strong> {p.summary}<div className="muted small">{p.reasons.map(reasonText).join(' · ') || p.requestType}</div></li>)}</ol>
           </div>
           <div className="panel">
             <h3>Recent runs</h3>

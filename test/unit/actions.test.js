@@ -20,7 +20,8 @@ test('MCP flow: list, start, reply (customer answer and grade come back in one c
 
   const list = await A.listPracticeTickets(app.svc, TRAINEE, {});
   assert.match(list, /IT desk:/);
-  assert.match(list, /ITSD-4102/);
+  assert.match(list, /Practice case 1 \[VPN/);
+  assert.ok(!list.includes('ITSD-'), 'real ticket keys stay hidden until the debrief');
   assert.match(await A.listPracticeTickets(app.svc, TRAINEE, { track: 'nothing' }), /No practice track matches/);
 
   assert.match(await A.sendPracticeReply(app.svc, TRAINEE, { message: 'hi' }), /no active practice run/);

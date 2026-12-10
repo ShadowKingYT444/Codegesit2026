@@ -1,12 +1,15 @@
 // Small shared pieces.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flag, rovoEnabled, openRovo } from './api.js';
 
 export const ERROR_LABEL = {
   wrong_fix: 'Wrong fix', skipped_required_step: 'Skipped required step', asked_known_info: 'Asked for known information',
   unauthorized_promise: 'Promise above the limit', missing_needed_question: 'Missing needed question', leaked_internal: 'Internal leak', tone: 'Tone',
 };
 const MINOR = ['tone', 'asked_known_info', 'missing_needed_question'];
+export const errorMark = (type) => (MINOR.includes(type) ? 'amber' : 'red');
 export const STATUS_LABEL = { active: 'In progress', solved: 'Solved', ended: 'Ended', limit: 'Turn limit', queued: 'Queued', building: 'Building', ready: 'Ready', failed: 'Failed', skipped: 'Skipped', removed: 'Removed' };
+export const MARK_LABEL = { green: 'Good reply', amber: 'One minor issue', red: 'Needs work' };
 
 export function useLoad(fn, deps = []) {
   const [state, set] = useState({ loading: true, data: null, error: null });
@@ -18,14 +21,59 @@ export function useLoad(fn, deps = []) {
   return { ...state, reload, setData: (d) => set((s) => ({ ...s, data: d })) };
 }
 
+/**
+ * One button action: busy while it runs, its error kept for display, and a second click while it runs is ignored.
+ * success: a flag title shown in Jira when the action finishes (no-op outside Forge).
+ */
+export function useAction(fn, { success } = {}) {
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const run = async (...args) => {
+    if (running.current) return undefined;
+    running.current = true; setBusy(true); setError(null);
+    try {
+      const r = await fnRef.current(...args);
+      if (success) flag(typeof success === 'function' ? success(r, ...args) : success);
+      return r;
+    } catch (e) { setError(e.message || String(e)); return undefined; } finally { running.current = false; setBusy(false); }
+  };
+  return { run, busy, error, clearError: () => setError(null) };
+}
+
+/** A button that asks inline before it acts (in place of window.confirm). */
+export function ConfirmButton({ children, question, confirmLabel, onConfirm, className = '', disabled = false, busy = false }) {
+  const [asking, setAsking] = useState(false);
+  const yes = useRef(null);
+  useEffect(() => { if (asking) yes.current?.focus(); }, [asking]);
+  if (!asking) return <button className={className} disabled={disabled || busy} onClick={() => setAsking(true)}>{children}</button>;
+  return (
+    <span className="confirm-inline" role="group" aria-label={question}>
+      <span className="confirm-q">{question}</span>
+      <button ref={yes} className={className.includes('danger') ? 'danger' : 'primary'} disabled={busy} aria-busy={busy}
+        onClick={async () => { await onConfirm(); setAsking(false); }}>{busy ? 'Working…' : confirmLabel}</button>
+      <button className="subtle" disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
+    </span>
+  );
+}
+
 export const Spinner = ({ label = 'Loading' }) => <div className="muted pad" role="status"><span className="spin" aria-hidden /> {label}…</div>;
 export const ErrorBox = ({ error, onRetry }) => (error ? <div className="error-box" role="alert">{error}{onRetry && <button className="link" onClick={onRetry}>Try again</button>}</div> : null);
 export const Lozenge = ({ tone = 'neutral', children }) => <span className={`lozenge ${tone}`}>{children}</span>;
 export const statusTone = (s) => ({ solved: 'good', ready: 'good', active: 'info', building: 'info', queued: 'info', failed: 'bad', limit: 'warn', skipped: 'warn', removed: 'neutral', ended: 'neutral' }[s] || 'neutral');
-export const Mark = ({ mark }) => (mark && mark !== 'none' ? <span className={`mark ${mark}`} title={{ green: 'Good reply', amber: 'One minor issue', red: 'Needs work' }[mark]} aria-label={mark} /> : null);
+export const Mark = ({ mark, label }) => (mark && mark !== 'none' ? <span className={`mark ${mark}`} role="img" aria-label={label || MARK_LABEL[mark] || mark} title={label || MARK_LABEL[mark]} /> : null);
 export const pct = (x) => (x == null ? '–' : `${x}%`);
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const ago = (ms) => { const s = Math.round((Date.now() - ms) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.round(s / 60)} min ago`; if (s < 86400) return `${Math.round(s / 3600)} h ago`; return `${Math.round(s / 86400)} d ago`; };
 export const dollars = (u) => `$${((u.input * 3 + u.output * 15) / 1e6).toFixed(2)}`;
+
+/** Turn a coach reason such as `trains "wrong fix"` into plain words. */
+export const reasonText = (r) => {
+  const m = /^trains "(.+)"$/.exec(r);
+  return m ? `a mistake you repeat: ${m[1]}` : r;
+};
 
 export function Clock({ since, stopped }) {
   const [now, setNow] = useState(Date.now());
@@ -35,20 +83,60 @@ export function Clock({ since, stopped }) {
   return <span className="clock" title="Time since the customer wrote">{hh}:{mm}:{ss}</span>;
 }
 
-export function GradeLines({ grade, mark }) {
+/** Split a grade source such as `KB-1: Do not reinstall…` into the article id and the rule text. */
+export function parseSource(source) {
+  const m = /^((?:KB|SOP)-\d+)\s*[:–-]\s*(.*)$/s.exec(String(source || '').trim());
+  if (!m) return null;
+  return { id: m[1], text: m[2].trim().replace(/^["“](.*)["”]$/s, '$1') };
+}
+
+/**
+ * The grade under a reply: for each error, what the trainee wrote beside the rule it broke.
+ * onOpenSource(id, text): open a KB article with the rule highlighted (only on the practice screen).
+ */
+export function GradeLines({ grade, mark, onOpenSource }) {
   if (!grade) return null;
   return (
     <div className={`grade ${mark || ''}`}>
       {grade.errors.length === 0 && <div className="grade-line good"><Mark mark="green" /> <span>{grade.good || 'Good reply.'}</span></div>}
-      {grade.errors.map((e) => (
-        <div key={e.type} className="grade-line">
-          <Mark mark={MINOR.includes(e.type) ? 'amber' : 'red'} />
-          <div><strong>{ERROR_LABEL[e.type] || e.type}</strong>{e.quote && <> · “{e.quote}”</>}{e.source && <div className="source">{e.source}</div>}</div>
-        </div>
-      ))}
+      {grade.errors.map((e) => {
+        const src = parseSource(e.source);
+        return (
+          <div key={e.type} className="grade-line">
+            <Mark mark={errorMark(e.type)} label={errorMark(e.type) === 'red' ? 'Serious issue' : 'Minor issue'} />
+            <div className="grade-body">
+              <strong>{ERROR_LABEL[e.type] || e.type}</strong>
+              {e.quote && <div className="grade-pair"><span className="grade-k">You wrote</span><span>“{e.quote}”</span></div>}
+              {src ? (
+                <div className="grade-pair">
+                  <span className="grade-k">
+                    {onOpenSource && src.id.startsWith('KB-')
+                      ? <button className="chip" onClick={() => onOpenSource(src.id, src.text)} aria-label={`Open ${src.id} in the knowledge base`}>{src.id}</button>
+                      : <span className="chip static">{src.id}</span>} says
+                  </span>
+                  <span>“{src.text}”</span>
+                </div>
+              ) : e.source && <div className="grade-pair"><span className="grade-k">Source</span><span>{e.source}</span></div>}
+            </div>
+          </div>
+        );
+      })}
       {grade.errors.length > 0 && grade.good && <div className="grade-line muted">Good: {grade.good}</div>}
     </div>
   );
+}
+
+/** A finished reply in a graded run whose grade could not be made (the grade call failed). Neutral, never green. */
+export const gradeMissing = (t) => t.status === 'done' && !t.grade;
+export const GradeMissing = () => <div className="grade missing"><div className="grade-line muted">Grade not available for this reply.</div></div>;
+
+/** Opens the Ride-Along Trainer agent in Rovo chat with a starter prompt. Hidden when Rovo is off and outside Forge. */
+export function RovoButton({ label, prompt }) {
+  const [on, setOn] = useState(false);
+  const [err, setErr] = useState(null);
+  useEffect(() => { let live = true; rovoEnabled().then((x) => live && setOn(x)); return () => { live = false; }; }, []);
+  if (!on) return null;
+  return <>{' '}<button className="rovo" onClick={() => openRovo(prompt).catch((e) => setErr(e.message))}><span aria-hidden>✦</span> {label}</button>{err && <span className="error-text small"> {err}</span>}</>;
 }
 
 export function Empty({ title, children }) {

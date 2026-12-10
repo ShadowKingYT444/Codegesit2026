@@ -52,13 +52,24 @@ export function makeService(deps) {
   };
 
   // ------------------------------------------------------------------ views (what the UI may see)
-  const traineeCaseView = (pc) => ({ id: pc.id, key: pc.key, requestType: pc.requestType, summary: pc.summary, opening: pc.customer?.opening || '', customerName: pc.debrief?.[0]?.author || 'Customer' });
-  const turnView = (t, { lead = false } = {}) => ({
-    id: t.id, n: t.n, trainee: t.trainee, reply: t.reply, status: t.status, verdict: t.verdict, mark: t.mark, kind: t.kind,
-    grade: t.grade ? { errors: t.grade.errors, good: t.grade.good, why: t.grade.why } : null,
-    error: t.status === 'failed' ? 'The model call failed. Send the reply again.' : null,
-    ...(lead ? { released: t.released } : {}),
-  });
+  // During practice the real ticket key stays hidden: the trainee sees "Practice case N" (its place in the track). The debrief reveals the key.
+  const practiceLabels = (cases) => Object.fromEntries(cases.map((c, i) => [c.id, `Practice case ${i + 1}`]));
+  const labelFor = async (pc) => practiceLabels((await repo.listCases(pc.trackId)).filter((c) => c.status === 'ready'))[pc.id] || 'Practice case';
+  const traineeCaseView = (pc, { label = 'Practice case', reveal = false } = {}) => ({ id: pc.id, key: reveal ? pc.key : label, label, requestType: pc.requestType, summary: pc.summary, opening: pc.customer?.opening || '', customerName: pc.debrief?.[0]?.author || 'Customer' });
+  // newDetails: how many customer details this turn drew out (a count only; reactions such as "Connected!" do not count).
+  // Leads in a preview also see which details came out, as text from the customer card.
+  // The grader's reasoning (why) can hint at the fix, so it is held back until the run has ended.
+  const turnView = (t, { lead = false, pc = null, active = false } = {}) => {
+    const rel = t.released || [];
+    const card = Object.fromEntries((pc?.customer?.facts || []).map((f) => [f.id, f]));
+    return {
+      id: t.id, n: t.n, trainee: t.trainee, reply: t.reply, status: t.status, verdict: t.verdict, mark: t.mark, kind: t.kind,
+      grade: t.grade ? { errors: t.grade.errors, good: t.grade.good, ...(active ? {} : { why: t.grade.why }) } : null,
+      error: t.status === 'failed' ? 'The model call failed. Send the reply again.' : null,
+      newDetails: rel.filter((id) => card[id]?.kind !== 'reaction').length,
+      ...(lead ? { released: t.released, releasedFacts: rel.map((id) => ({ id, detail: card[id]?.detail || id, kind: card[id]?.kind || 'fact' })) } : {}),
+    };
+  };
 
   const service = {
     // ---------------------------------------------------------------- context
@@ -74,20 +85,22 @@ export function makeService(deps) {
       const solved = new Set(runs.filter((r) => r.status === 'solved').map((r) => r.caseId));
       const tracks = [];
       const allCases = [];
+      const labels = {}; // caseId -> "Practice case N"; real ticket keys stay hidden until the debrief
       for (const id of trackIds) {
         const tr = await repo.getTrack(id); if (!tr) continue;
         const cases = (await repo.listCases(id, { full: true })).filter((c) => c.status === 'ready');
+        Object.assign(labels, practiceLabels(cases));
         allCases.push(...cases);
-        tracks.push({ id, name: tr.name, cases: cases.map((c) => ({ id: c.id, key: c.key, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
+        tracks.push({ id, name: tr.name, cases: cases.map((c) => ({ id: c.id, key: labels[c.id], label: labels[c.id], requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
       }
       const graded = await repo.gradedTurns(accountId);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
       const caseById = Object.fromEntries(allCases.map((c) => [c.id, c]));
       return {
         tracks,
-        runs: runs.slice(0, 30).map((r) => ({ id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt, endedAt: r.endedAt, key: caseById[r.caseId]?.key, summary: caseById[r.caseId]?.summary })),
+        runs: runs.slice(0, 30).map((r) => ({ id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt, endedAt: r.endedAt, key: labels[r.caseId], label: labels[r.caseId], summary: caseById[r.caseId]?.summary })),
         weakSpots: spots,
-        picks: nextPicks(allCases, spots, solved),
+        picks: nextPicks(allCases, spots, solved).map((p) => ({ ...p, key: labels[p.caseId], label: labels[p.caseId] })),
       };
     },
 
@@ -110,7 +123,7 @@ export function makeService(deps) {
       const c = await repo.getCase(run.caseId);
       const s = await settings.get();
       const lead = await users.isLead(accountId);
-      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, case: traineeCaseView(c), turns: (await repo.turnsForRun(runId)).map((t) => turnView(t, { lead: lead && run.kind === 'preview' })) };
+      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, case: traineeCaseView(c, { label: await labelFor(c) }), turns: (await repo.turnsForRun(runId)).map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active' })) };
     },
 
     async send(accountId, runId, text, { inline = false } = {}) {
@@ -137,7 +150,8 @@ export function makeService(deps) {
       const t = await repo.getTurn(turnId);
       if (!t) fail('not_found', 'Turn not found.');
       const run = await loadRunFor(accountId, t.runId);
-      return { turn: turnView(t, { lead: run.kind === 'preview' }), runStatus: run.status };
+      const pc = await repo.getCase(run.caseId);
+      return { turn: turnView(t, { lead: run.kind === 'preview', pc, active: run.status === 'active' }), runStatus: run.status };
     },
 
     /** The caller's newest practice run (optionally only an active or only an ended one). For chat and MCP clients. */
@@ -158,9 +172,9 @@ export function makeService(deps) {
       const c = await repo.getCase(run.caseId);
       const turns = (await repo.turnsForRun(runId)).filter(answered);
       return {
-        case: traineeCaseView(c), status: run.status,
+        case: traineeCaseView(c, { label: await labelFor(c), reveal: true }), status: run.status,
         realThread: c.debrief, resolution: c.resolution,
-        myRun: { opening: c.customer.opening, turns: turns.map((t) => turnView(t)) },
+        myRun: { opening: c.customer.opening, turns: turns.map((t) => turnView(t, { pc: c })) },
         facts: factTimeline(c, turns.map((t) => t.released)),
       };
     },

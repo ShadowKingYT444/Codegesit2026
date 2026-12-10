@@ -59,11 +59,11 @@ export default function App() {
     <div className="app">
       <nav className="topbar" aria-label="Ride-Along">
         <div className="brand"><span className="logo" aria-hidden>◐</span> Ride-Along</div>
-        <div className="tabs" role="tablist">
+        <ul className="tabs">
           {TABS.filter((t) => !t.lead || ctx.isLead).map((t) => (
-            <button key={t.id} role="tab" aria-selected={TAB_OF[cur.name] === t.id} className={`tab ${TAB_OF[cur.name] === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>{t.label}</button>
+            <li key={t.id}><button aria-current={TAB_OF[cur.name] === t.id ? 'page' : undefined} className={`tab ${TAB_OF[cur.name] === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>{t.label}</button></li>
           ))}
-        </div>
+        </ul>
       </nav>
       <div className="content">{view}</div>
     </div>

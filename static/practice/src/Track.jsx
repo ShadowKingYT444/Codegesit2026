@@ -1,17 +1,18 @@
 // Track detail: preview and curate cases, assign trainees.
 import { useEffect, useState } from 'react';
 import { call } from './api.js';
-import { useLoad, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, ConfirmButton, statusTone, STATUS_LABEL } from './ui.jsx';
 
 export default function Track({ trackId, go }) {
   const t = useLoad(() => call('trackDetail', { trackId }), [trackId]);
+  const action = useAction(async (fn, args) => { await call(fn, args); await t.reload(); });
+  const remove = useAction(async () => { await call('deleteTrack', { trackId }); go('tracks'); }, { success: 'Track deleted' });
   const building = (t.data?.cases || []).some((c) => ['queued', 'building'].includes(c.status));
   useEffect(() => { if (!building) return undefined; const x = setInterval(t.reload, 4000); return () => clearInterval(x); }, [building]); // eslint-disable-line react-hooks/exhaustive-deps
   if (t.loading && !t.data) return <Spinner />;
   if (t.error) return <ErrorBox error={t.error} onRetry={t.reload} />;
   const d = t.data;
-  const act = async (fn, args) => { await call(fn, args); t.reload(); };
-  const del = async () => { if (confirm(`Delete "${d.name}" with all its cases and practice runs?`)) { await call('deleteTrack', { trackId }); go('tracks'); } };
+  const act = action.run;
   return (
     <div className="stack">
       <header className="row space">
@@ -20,13 +21,14 @@ export default function Track({ trackId, go }) {
           <h1>{d.name}</h1>
           <div className="muted small">{d.source === 'demo' ? 'Demo pack' : d.jql} · {d.sops} SOP pages</div>
         </div>
-        <button className="danger" onClick={del}>Delete track</button>
+        <ConfirmButton className="danger" question={`Delete "${d.name}" with all its cases and practice runs?`} confirmLabel="Delete track" onConfirm={remove.run} busy={remove.busy}>Delete track</ConfirmButton>
       </header>
+      <ErrorBox error={action.error || remove.error} />
       <div className="two-col">
         <section className="panel">
           <h3>Cases</h3>
           <table className="table">
-            <thead><tr><th>Ticket</th><th>Request type</th><th>Summary</th><th>Value</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+            <thead><tr><th>Ticket</th><th>Request type</th><th>Summary</th><th title="How much a trainee can learn from this ticket (0 to 100)">Practice value</th><th>Status</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {d.cases.map((c) => (
                 <tr key={c.id} className={c.status === 'removed' ? 'dim' : ''}>
