@@ -197,9 +197,15 @@ Node.js 22.23.4 or newer.
 
 ```bash
 npm install
-npm test                                              # 81 backend tests: scripted model, sqlite
+npm test                                              # 94 backend tests: scripted model, sqlite
+npm run smoke                                         # bundle like the Forge CLI, run on a fake Forge runtime
 cd static/practice && npm install && npx vitest run   # 28 UI tests (jsdom)
 ```
+
+`npm run smoke` bundles `src/index.js` the way `@forge/bundler` 7.4.0 does (installed once into `test/.cache/bundler`),
+then runs the install trigger, schema setup, context, startDemo, a practice turn through the queue consumer, the 7 Rovo
+actions, the dashboard and a cold start on fake Forge SQL, KVS, LLM and queues. It fails if the bundle cannot load, if a
+request runs DDL, or if SQL binds a `LIMIT` parameter (TiDB rejects it).
 
 To see the screens without Jira, run the dev server. It uses a fixture backend with the real prebuilt demo cases and
 makes no model calls:
@@ -271,6 +277,11 @@ the script marks customer follow-ups with `[customer]` and the resolution with `
 - **Cleaning:** a ticket with a card number, IBAN or SSN is skipped; emails, phones, IPs and MAC addresses are replaced.
   There is no pattern for dates of birth.
 - Forge SQL, `rovo:mcp` and `rovo:skill` are Preview features.
+- **Confluence from a Jira-only install** is unverified. If KB or SOP reads answer 401/403 on a live site, the app may
+  need `app.compatibility` (`jira: required: true`, `confluence: required: false`). It is not set because it cannot be
+  removed after the first deploy and limits a Marketplace listing to paid apps.
+- **First install:** a queue consumer runs the database setup (about 17 DDL statements). Until then Ride-Along shows
+  "Setting up... about a minute". Requests never run DDL.
 
 ## Licence
 

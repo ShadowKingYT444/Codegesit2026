@@ -35,6 +35,12 @@ const DEMO_PACK = 'it';
 const DEMO_FIRST_TICKET = 'ITSD-4102';
 const caseLabel = (c) => `Practice case ${c?.caseNo ?? '?'}`;
 const today = (ms) => new Date(ms).toISOString().slice(0, 10);
+// A turn still pending after this long lost its consumer (crash, timeout, lost event): it counts as failed, so the
+// trainee can send again. A turn whose grade never landed is closed without a grade after the same time.
+export const STALE_TURN_MS = 3 * 60 * 1000;
+// Rovo and MCP wait for the answer in the action itself. Past this, the action returns what it has (Rovo gives up
+// on slow actions) and the queue finishes the turn.
+export const INLINE_WAIT_MS = 45 * 1000;
 
 export function makeService(deps) {
   const { repo, settings, llmFor, users, enqueue } = deps;
@@ -69,6 +75,20 @@ export function makeService(deps) {
     const usage = () => bases.reduce((a, b) => ({ calls: a.calls + b.usage.calls, input: a.input + b.usage.input, output: a.output + b.usage.output }), { calls: 0, input: 0, output: 0 });
     return { llm, quick, usage };
   };
+  /** Fail turns stuck in 'pending' and close turns stuck in 'replied' (grade lost), older than STALE_TURN_MS. */
+  const settle = async (t) => {
+    if (!t || now() - t.createdAt <= STALE_TURN_MS) return t;
+    if (t.status === 'pending') {
+      await repo.failTurn(t.id, 'No answer within 3 minutes.');
+      return { ...t, status: 'failed', error: 'No answer within 3 minutes.' };
+    }
+    if (t.status === 'replied') {
+      await repo.saveGrade(t.id, { grade: null, mark: null });
+      return { ...t, status: 'done', grade: null, mark: null };
+    }
+    return t;
+  };
+  const settleAll = async (turns) => { const out = []; for (const t of turns) out.push(await settle(t)); return out; };
   const loadRunFor = async (accountId, runId) => {
     const run = await repo.getRun(runId);
     if (!run) fail('not_found', 'Practice run not found.');
@@ -216,7 +236,7 @@ export function makeService(deps) {
       const c = await repo.getCase(run.caseId);
       const s = await settings.get();
       const lead = await users.isLead(accountId);
-      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, caseLabel: caseLabel(c), case: traineeCaseView({ ...c, key: shownKey(c, lead) }, { label: caseLabel(c), reveal: true }), turns: (await repo.turnsForRun(runId)).map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active' })) };
+      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, caseLabel: caseLabel(c), case: traineeCaseView({ ...c, key: shownKey(c, lead) }, { label: caseLabel(c), reveal: true }), turns: (await settleAll(await repo.turnsForRun(runId))).map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active' })) };
     },
 
     async send(accountId, runId, text, { inline = false } = {}) {
@@ -225,7 +245,7 @@ export function makeService(deps) {
       if (run.status !== 'active') fail('closed', 'This run has ended.');
       const msg = String(text || '').trim().slice(0, MAX_MSG);
       if (!msg) fail('bad_request', 'Write a reply first.');
-      const turns = await repo.turnsForRun(runId);
+      const turns = await settleAll(await repo.turnsForRun(runId));
       if (turns.some((t) => t.status === 'pending')) fail('busy', 'The customer is still answering your last reply.');
       const s = await settings.get();
       if (run.kind === 'practice' || run.kind === 'preview') await checkCap(s);
@@ -235,13 +255,35 @@ export function makeService(deps) {
       const n = done + 1;
       const c = await repo.getCase(run.caseId);
       const id = await repo.addTurn({ runId, n, accountId, requestType: c.requestType, trainee: msg });
-      if (inline) { await service.processTurn(id); return { turnId: id }; } // MCP and Rovo actions wait for the answer
-      await enqueue.runTurn(id);
+      if (inline) return service.runInline(id, inline.waitMs || INLINE_WAIT_MS); // MCP and Rovo actions wait for the answer
+      try {
+        await enqueue.runTurn(id);
+      } catch (e) {
+        // never leave a turn pending that no consumer will pick up
+        await repo.failTurn(id, `Could not queue the turn: ${e?.message || e}`);
+        fail('queue_failed', 'Ride-Along could not pass your reply to the customer just now. Send it again.');
+      }
       return { turnId: id };
     },
 
+    /**
+     * Run a turn in this invocation, but return after waitMs at most. On timeout the queue finishes the turn (a
+     * 'replied' turn is graded there, a pending one answered there): {turnId, timedOut: true}.
+     */
+    async runInline(turnId, waitMs = INLINE_WAIT_MS) {
+      const work = service.processTurn(turnId);
+      let timer;
+      const timeout = new Promise((res) => { timer = setTimeout(() => res('timeout'), waitMs); });
+      const r = await Promise.race([work, timeout]);
+      clearTimeout(timer);
+      if (r !== 'timeout') return { turnId };
+      work.catch(() => {});
+      try { await enqueue.runTurn(turnId); } catch (e) { console.error('could not queue the rest of an inline turn', e); }
+      return { turnId, timedOut: true };
+    },
+
     async getTurn(accountId, turnId) {
-      const t = await repo.getTurn(turnId);
+      const t = await settle(await repo.getTurn(turnId));
       if (!t) fail('not_found', 'Turn not found.');
       const run = await loadRunFor(accountId, t.runId);
       const pc = await repo.getCase(run.caseId);
@@ -316,6 +358,7 @@ export function makeService(deps) {
     // ---------------------------------------------------------------- background: one practice turn
     async processTurn(turnId) {
       const t = await repo.getTurn(turnId);
+      if (t?.status === 'replied' && !t.grade) return service.gradeTurn(t);
       if (!t || t.status !== 'pending') return { skipped: true };
       try {
         const run = await repo.getRun(t.runId);
@@ -341,6 +384,8 @@ export function makeService(deps) {
         const gradePart = (run.kind === 'preview' ? Promise.resolve(null) : gradeReply(pc, kbPool, track.sop, { turns: state.turns, replies: state.replies }, t.trainee, llm))
           .catch((e) => ({ failed: e.message || String(e) }));
         const cust = await customerPart;
+        // the turn was failed meanwhile (stale after 3 minutes): the trainee may have sent again, so drop this answer
+        if ((await repo.getTurn(turnId))?.status !== 'pending') { gradePart.catch(() => {}); return { stale: true }; }
         await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
         await repo.saveRunState(run.id, cust.state, run.usage);
         if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
@@ -354,6 +399,27 @@ export function makeService(deps) {
         return { done: true, verdict: cust.verdict };
       } catch (e) {
         await repo.failTurn(turnId, e.message || String(e));
+        return { failed: true, error: e.message };
+      }
+    },
+
+    /** Grade a turn whose customer reply is saved but whose grade never landed (an inline turn that ran out of time). */
+    async gradeTurn(t) {
+      try {
+        const run = await repo.getRun(t.runId);
+        if (run.kind === 'preview') { await repo.saveGrade(t.id, { grade: null, mark: null }); return { done: true }; }
+        const pc = await repo.getCase(run.caseId);
+        const track = await repo.getTrack(run.trackId);
+        const s = await settings.get();
+        const { llm } = await modelsForJob(s);
+        const kbPool = await kbPoolFor(track, pc, t.trainee);
+        const i = Math.max(0, t.n - 1); // the conversation before this turn
+        const grade = await gradeReply(pc, kbPool, track.sop, { turns: run.state.turns.slice(0, i), replies: run.state.replies.slice(0, i) }, t.trainee, llm);
+        const ok = grade && !grade.failed ? grade : null;
+        await repo.saveGrade(t.id, { grade: ok, mark: ok?.mark || null });
+        return { done: true, graded: !!ok };
+      } catch (e) {
+        await repo.saveGrade(t.id, { grade: null, mark: null });
         return { failed: true, error: e.message };
       }
     },

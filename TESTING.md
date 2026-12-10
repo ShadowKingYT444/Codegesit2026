@@ -16,11 +16,12 @@ npm test                                   # backend
 npm --prefix static/practice run build
 ```
 
-Expect **81 backend tests** and **28 UI tests** to pass (counted at this commit; re-run before quoting a number).
+Expect **94 backend tests** and **28 UI tests** to pass (counted at this commit; re-run before quoting a number).
 The backend suite runs the whole service on `node:sqlite` with an in-memory KVS and a scripted model. It covers the
 engine, the first-run demo (`startDemo`), the sample team, overrides, grade source checks, the daily model cap, model
 selection, PII patterns, retention cleanup, the Red Caller outcomes and the Rovo/MCP actions. The UI suite uses fixture
 data in jsdom. No test calls a real model or Atlassian.
+`npm run smoke` bundles the backend like the Forge CLI and runs it on a fake Forge runtime (install trigger, schema setup, a practice turn, the Rovo actions, a cold start with no DDL).
 
 With the Forge CLI installed, `npm run validate` checks the manifest offline with the CLI's own validator, and
 `forge lint` checks the code.
