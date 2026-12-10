@@ -96,3 +96,35 @@ test('Rovo/MCP caller id comes from the platform context only, never from the pa
   assert.equal(keys, 'principal{accountId}, cloudId, installContext');
   assert.doesNotMatch(keys, /secret-id/);
 });
+
+test('getIntegrationInfo matches the manifest: agent name, action keys, MCP tools, admin path', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parse } = await import('yaml');
+  const { integrationInfo } = await import('../../src/integration.js');
+  const m = parse(readFileSync(new URL('../../manifest.yml', import.meta.url), 'utf8')).modules;
+  const info = integrationInfo();
+  assert.deepEqual(Object.keys(info), ['agentName', 'actions', 'mcpTools', 'adminPath']);
+  assert.equal(info.agentName, m['rovo:agent'][0].name);
+  assert.equal(info.agentName, 'Ride-Along Trainer');
+  assert.deepEqual(info.actions, m['rovo:agent'][0].actions);
+  assert.deepEqual(info.mcpTools, m['rovo:mcp'][0].tools);
+  assert.match(info.adminPath, /Atlassian Administration > Apps/);
+  info.actions.push('x');
+  assert.equal(integrationInfo().actions.includes('x'), false);
+});
+
+test('list-practice-tickets labels a held Red Caller case "(held)", not "(solved)"', async () => {
+  const { PREBUILT } = await import('../../src/demo/prebuilt.js');
+  const { fakeLlm } = await import('../helpers.js');
+  let n = 0;
+  const app = await testApp({ prebuilt: PREBUILT, llm: fakeLlm({ speak: () => 'Fine, bye.', sec: () => JSON.stringify({ action: n++ < 2 ? 'requires_verification' : 'other', rule: '', why: 't' }) }) });
+  const { id: trackId } = await app.svc.createTrack(LEAD, { source: 'demo', packId: 'security' });
+  const caseId = (await app.svc.trackDetail(LEAD, trackId)).cases.find((c) => c.key === 'HELP-5201').id;
+  await app.svc.assign(LEAD, trackId, [TRAINEE]);
+  const run = await app.svc.startRun(TRAINEE, caseId);
+  for (const m of ['I must call you back on the number on file.', 'Sorry, only the number on file.']) { await app.svc.send(TRAINEE, run.id, m); await app.drain(); }
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'held');
+  const list = await A.listPracticeTickets(app.svc, TRAINEE, {});
+  assert.match(list, /\(held\)/);
+  assert.doesNotMatch(list, /\(solved\)/);
+});

@@ -3,6 +3,7 @@
 import { makeResolver } from '@forge/resolver';
 import { forgeService, schema } from '../forge.js';
 import { AppError } from '../service.js';
+import { integrationInfo } from '../integration.js';
 
 /** A short, safe reason for an unexpected error: Atlassian API status codes and model errors, never stack traces or bodies. */
 export function publicReason(e) {
@@ -55,6 +56,8 @@ const CALLS = {
   removeSampleTeam: (s, a) => s.removeSampleTeam(a),
   getSettings: (s, a) => s.getSettings(a),
   saveSettings: (s, a, p) => s.saveSettings(a, p.settings),
+  // the "Use from Rovo / MCP" panel: {agentName, actions, mcpTools, adminPath}; no secrets, no lead check
+  getIntegrationInfo: () => integrationInfo(),
 };
 
 const handlers = {};

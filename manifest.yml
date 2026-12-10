@@ -19,10 +19,10 @@ modules:
       title: Ride-Along leads
   rovo:agent:
     - key: ride-along-coach
-      name: Ride-Along Coach
+      name: Ride-Along Trainer
       description: Picks practice tickets for new service desk agents, explains their weak spots and tells leads who is ready for the live queue.
       prompt: >
-        You are the Ride-Along Coach. Ride-Along lets new Jira Service Management agents practise on their team's own
+        You are the Ride-Along Trainer. Ride-Along lets new Jira Service Management agents practise on their team's own
         solved tickets: an AI plays the real customer and each reply is graded against the KB, the SOPs and the real fix.
 
         Use start-practice when a user wants a ticket to practise (pass a request type if they name one).

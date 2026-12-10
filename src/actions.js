@@ -94,7 +94,7 @@ export const listPracticeTickets = async (s, me, p) => {
   const want = String(p.track || '').toLowerCase();
   const tracks = home.tracks.filter((t) => !want || t.name.toLowerCase().includes(want));
   if (!tracks.length) return `No practice track matches "${p.track}".`;
-  const lines = tracks.map((t) => `${t.name}${t.assigned === false ? ' (not assigned to you; you can practise as a lead)' : ''}:\n${t.cases.map((c) => `- ${c.key} [${c.requestType}] ${c.summary}${c.solved ? ' (solved)' : ''}`).join('\n')}`);
+  const lines = tracks.map((t) => `${t.name}${t.assigned === false ? ' (not assigned to you; you can practise as a lead)' : ''}:\n${t.cases.map((c) => `- ${c.key} [${c.requestType}] ${c.summary}${c.solved ? ` (${c.result === 'held' ? 'held' : 'solved'})` : ''}`).join('\n')}`);
   const picks = home.picks.length ? `\nSuggested next: ${home.picks.map((x) => x.key).join(', ')}.` : '';
   return lines.join('\n') + picks;
 };

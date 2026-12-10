@@ -207,6 +207,8 @@ export function makeService(deps) {
       const trackById = Object.fromEntries(all.map((t) => [t.id, t]));
       const trackIds = [...new Set([...mine, ...(lead ? all.map((t) => t.id) : [])])].filter((id) => trackById[id]);
       const solved = new Set(runs.filter((r) => SUCCESS_STATUS.has(r.status)).map((r) => r.caseId)); // [red-caller hook] held counts as done
+      const result = {}; // caseId -> 'solved' | 'held' (a solve wins over a hold)
+      for (const r of runs) if (SUCCESS_STATUS.has(r.status) && result[r.caseId] !== 'solved') result[r.caseId] = r.status;
       // one query for the case metadata of every track; full cases only for the pick candidates, in one more query
       const byTrack = {};
       for (const c of await repo.casesForTracks(trackIds)) if (c.status === 'ready') (byTrack[c.trackId] ||= []).push(c);
@@ -217,7 +219,7 @@ export function makeService(deps) {
         const cases = byTrack[id] || [];
         if (!mine.includes(id) && !cases.length) continue;
         allCases.push(...cases);
-        tracks.push({ id, name: tr.name, assigned: mine.includes(id), source: tr.source, packId: tr.settings?.packId, cases: cases.map((c) => ({ id: c.id, key: shownKey(c, lead), label: caseLabel(c), caseNo: c.caseNo, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
+        tracks.push({ id, name: tr.name, assigned: mine.includes(id), source: tr.source, packId: tr.settings?.packId, cases: cases.map((c) => ({ id: c.id, key: shownKey(c, lead), label: caseLabel(c), caseNo: c.caseNo, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id), result: result[c.id] || null })) });
       }
       const graded = (await repo.gradedTurns(accountId)).filter((t) => !t.override);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
