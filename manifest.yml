@@ -75,7 +75,7 @@ modules:
   action:
     - key: list-practice-tickets
       name: List practice tickets
-      function: action-list-practice-tickets
+      function: act-list-tickets
       actionVerb: GET
       description: List the caller's Ride-Along practice tickets by track, which ones are solved, and the suggested next tickets.
       inputs:
@@ -86,7 +86,7 @@ modules:
           description: Optional track name filter. Leave empty for all tracks.
     - key: send-practice-reply
       name: Send practice reply
-      function: action-send-practice-reply
+      function: act-send-reply
       actionVerb: UPDATE
       description: Send the trainee's reply to the AI customer in their active Ride-Along practice run. Returns the customer's answer and the grade of the reply against the team's KB and SOPs.
       inputs:
@@ -102,7 +102,7 @@ modules:
           description: Optional practice run id. Leave empty for the caller's active run.
     - key: practice-debrief
       name: Practice debrief
-      function: action-practice-debrief
+      function: act-debrief
       actionVerb: GET
       description: Debrief of the caller's practice run. Ends the active run first. Shows the details the trainee drew out, the details never asked for, and the real fix.
       inputs:
@@ -194,12 +194,12 @@ modules:
       handler: index.queueReadiness
     - key: action-build-track
       handler: index.buildTrack
-    - key: action-list-practice-tickets
+    - key: act-list-tickets
       handler: index.listPracticeTickets
-    - key: action-send-practice-reply
+    - key: act-send-reply
       handler: index.sendPracticeReply
       timeoutSeconds: 55
-    - key: action-practice-debrief
+    - key: act-debrief
       handler: index.practiceDebrief
   sql:
     - key: main
