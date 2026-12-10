@@ -1,6 +1,6 @@
 // Case preview for leads: the cleaned ticket, the customer card and a test chat with the AI customer.
 import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, Icon } from './ui.jsx';
 
 export default function Case({ caseId, go }) {
   const c = useLoad(() => call('caseDetail', { caseId }), [caseId]);
@@ -12,7 +12,7 @@ export default function Case({ caseId, go }) {
     <div className="stack">
       <header className="row space">
         <div>
-          <button className="link" onClick={() => go('back')}>← Track</button>
+          <button className="link" onClick={() => go('back')}><Icon name="back" size={12} /> Track</button>
           <h1>{d.summary}</h1>
           <div className="muted small">{d.requestType} · {d.key} · <span title="How much a trainee can learn from this ticket: enough customer messages, details to draw out and a clear fix (0 to 100).">Practice value {d.value?.score ?? '–'} of 100</span></div>
         </div>

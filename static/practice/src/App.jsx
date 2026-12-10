@@ -1,7 +1,7 @@
 // Ride-Along shell: tabs, a small navigation stack and the practice banner.
 import { useEffect, useState } from 'react';
 import { call, moduleKey } from './api.js';
-import { Spinner, ErrorBox, RETRY } from './ui.jsx';
+import { Spinner, ErrorBox, RETRY, Icon } from './ui.jsx';
 import Home from './Home.jsx';
 import Run from './Run.jsx';
 import Debrief from './Debrief.jsx';
@@ -67,7 +67,7 @@ export default function App() {
   return (
     <div className="app">
       <nav className="topbar" aria-label="Ride-Along">
-        <div className="brand"><span className="logo" aria-hidden>◐</span> Ride-Along</div>
+        <div className="brand"><Icon name="logo" size={18} className="logo" /> Ride-Along</div>
         <ul className="tabs">
           {TABS.filter((t) => !t.lead || ctx.isLead).map((t) => (
             <li key={t.id}><button aria-current={TAB_OF[cur.name] === t.id ? 'page' : undefined} className={`tab ${TAB_OF[cur.name] === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>{t.label}</button></li>
