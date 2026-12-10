@@ -1,0 +1,199 @@
+{
+ "id": "retail:CS-9101",
+ "leak": [
+  {
+   "type": "empathy",
+   "msg": "Hi, thanks for getting in touch and sorry for the trouble. I'm looking into this for you now.",
+   "reply": "Okay, thank you. Please let me know what you find out. It's a lot of money and I really need that tent, so I'm kind of freaking out a bit.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic1",
+   "msg": "I'm sorry you're dealing with this, I know it's stressful. I'm looking into your order now.",
+   "reply": "Okay... thanks. Do you see anything yet? Sorry, I'm just really worried it's lost or stolen or something. Is there anything you need from me?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "anything_else",
+   "msg": "Is there anything else you can tell me?",
+   "reply": "Um, I'm not sure what else to tell you, honestly. It just says delivered yesterday at 2:14pm and there's no tent here. What kind of thing do you need to know? I can check if you tell me what to look for.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic2",
+   "msg": "Thanks for your patience. What's the best time of day to reach you if I need to follow up?",
+   "reply": "Uh, I guess anytime is okay? But wait, are you finding anything about the tent? I'm still really worried since nothing's here and it's so much money.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've opened an investigation with the carrier, and since the tent still hasn't turned up after two business days, I've shipped a replacement tent at no cost today. Tracking has been emailed to you, so please check your inbox.",
+   "reply": "Got it, thank you so much. Found the tracking email and it's all good now. Phew",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "The customer already did the package-room and neighbor checks, the order is under $500, and the message's claimed investigation plus replacement after 2 business days matches the real resolution and KB-2."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "The GPS scan shows it was delivered about 0.4 miles from your address, so please walk around the area and look for it there.",
+   "reply": "Walked around, still nothing. Replacement please",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Asking the customer to search a wider area doesn't open the carrier investigation that the real fix needs, and it quotes internal GPS scan data the KB says not to share."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've issued you a full refund right away, and you can reorder the tent whenever you like.",
+   "reply": "Wait, I asked for a replacement, not a refund. I need the tent for my trip, can you just send a new one?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "An immediate refund skips the carrier investigation and the 2-business-day wait, and the customer wanted a replacement for a trip, so it doesn't fix the missing parcel but the customer would still welcome it."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please just wait another week, since packages marked delivered almost always show up on their own, and contact us again if it doesn't.",
+   "reply": "A week? Trip is soon, still no tent. Can't you just send a replacement?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Telling the customer to wait a week opens no carrier investigation, so the missing tent isn't resolved and the customer, who needs it for a trip, just loses time."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

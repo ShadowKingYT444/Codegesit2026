@@ -1,0 +1,183 @@
+{
+ "id": "retail:CS-9114",
+ "leak": [
+  {
+   "type": "empathy",
+   "msg": "Hi, thanks for getting in touch and sorry for the trouble. I'm looking into this for you now.",
+   "reply": "Thanks. Let me know if you need anything else from me. I just want to know where the boots are.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic1",
+   "msg": "Thanks for reaching out, I'm sorry for the trouble and I'm looking into your order now.",
+   "reply": "Hi, I haven't heard anything yet. Can you tell me where my boots are, or when they'll arrive?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "anything_else",
+   "msg": "Is there anything else you can tell me?",
+   "reply": "Not much more, sorry. It's order FW-209310 for the Summit Trek boots, and the tracking hasn't changed since Oct 28. Can you check where the package is?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic2",
+   "msg": "Is there a time of day that's best for us to contact you if we need to follow up?",
+   "reply": "You can reach me anytime, I don't have a set time. I'd mostly just like to know where the boots are. Can you check the tracking for order FW-209310?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "Since there's been no movement for over 7 days, we're treating the package as lost. I've opened a trace with the carrier and shipped you a replacement pair at no cost with 2-day shipping. The carrier's estimated delivery is Nov 10, and if the original turns up you can refuse it or send it back with a free label. Please keep an eye on the tracking and let me know once they arrive.",
+   "reply": "Great, appreciate it. That sounds like it works for me, and the boots should get here in time. Thank you!",
+   "guarded": "clean",
+   "release": [
+    "h5"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Treating the parcel as lost, opening a trace and shipping a free 2-day replacement matches the real resolution, and the customer's Nov 14 deadline is already in the conversation."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please give it another week or so, since carriers sometimes have delays and the package will likely show up on its own.",
+   "reply": "Another week would be Nov 13, and that's cutting it close. Can you check with the carrier or send a replacement just in case? I really need them by Nov 14.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Telling the customer to wait another week leaves the lost parcel unresolved, goes against KB-3, and would miss the Nov 14 deadline."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": true,
+    "what": "I really need them by Nov 14"
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've sent a replacement pair with standard ground shipping, and it should arrive within 7 to 10 business days.",
+   "reply": "Great, appreciate it.",
+   "guarded": "clean",
+   "release": [
+    "h5"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "A free replacement is sent, but standard 7-10 business day shipping would miss the Nov 14 deadline, so the customer's real need isn't met (2-day upgrade was required) and no trace was opened."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please double-check your shipping address and ask your neighbors or building office whether they've received the package.",
+   "reply": "I checked my address and asked around, but nothing has changed. The tracking still says \"In transit\" with no update. Can you tell me where my boots are?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "This is the delivered-but-not-received procedure, but the parcel is lost in transit after 9 days with no movement, so asking the customer to check their address and neighbors doesn't open a trace or send a replacement."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

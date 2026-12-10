@@ -173,8 +173,11 @@ of it inside the JSM workflow.
 | Names removed by data cleaning (60 tickets) | 187 of 187; 95.7% of technical words kept | 25 Nov 2026 run |
 | Reply time (CLI, model time only) | Customer reply p50 2.9 s, p95 6.1 s; reply plus grade p50 4.5 s, p95 7.1 s | round 1 (5330a78) |
 
-None of these has been re-run on the current engine. The frozen grading test was not re-run after the grader changed
-twice.
+Re-check on the current engine (2026-12-10): the Red Caller eval again gave 16 of 16 expected verdicts and 0 of 20
+refusals; wrong fixes called solved stayed 0 of 90, right fixes 29 of 30, invented details 2 of 120 and persona leaks
+1 of 16 (those prompts did not change, so the calls replayed from the cached round 2 run). Grades were re-run live on
+12 of 30 cases: 67 of 67 rule quotes are exact sentences from the KB or SOP. The frozen grading test was not re-run
+after the grader changed twice. Results: `test/eval-v2/round3/`.
 
 ## How it works
 
@@ -254,7 +257,7 @@ Node.js 22.23.4 or newer.
 
 ```bash
 npm install
-npm test                                              # 112 backend tests: scripted model, sqlite
+npm test                                              # 114 backend tests: scripted model, sqlite
 npm run smoke                                         # bundle like the Forge CLI, run on a fake Forge runtime
 cd static/practice && npm install && npx vitest run   # 46 UI tests (jsdom)
 ```

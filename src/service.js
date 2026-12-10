@@ -26,6 +26,7 @@ import { PREBUILT } from './demo/prebuilt.js';
 import { pickModels } from './engine/models.js';
 import { withBudget } from './engine/llm.js';
 import { SAMPLE_PREFIX, isSample, sampleName, sampleTeamPlan, SAMPLE_PEOPLE } from './demo/sample-team.js';
+import { docIds } from './engine/ids.js';
 
 export class AppError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const fail = (code, msg) => { throw new AppError(code, msg); };
@@ -154,13 +155,29 @@ export function makeService(deps) {
   // newDetails: how many customer details this turn drew out (a count only; reactions such as "Connected!" do not count).
   // Leads in a preview also see which details came out, as text from the customer card.
   // The grader's reasoning (why) can hint at the fix, so it is held back until the run has ended.
-  const turnView = (t, { lead = false, pc = null, active = false } = {}) => {
+  /**
+   * Confluence pages (PAGE-<id>) cited in these turns' grades that the viewer cannot open. The grader reads pages as the
+   * app, so a grade could quote a sentence from a page the trainee may not read: the viewer's own Confluence access
+   * decides (checked as the user, one CQL call; when the check fails, every cited page counts as hidden).
+   */
+  const hiddenPages = async (turns) => {
+    const ids = [...new Set(turns.flatMap((t) => (t.grade?.errors || []).flatMap((e) => docIds(e.source))))].filter((id) => id.startsWith('PAGE-'));
+    if (!ids.length) return new Set();
+    let visible = new Set();
+    try { visible = await confluenceUser.visibleIds(ids); } catch { visible = new Set(); }
+    return new Set(ids.filter((id) => !visible.has(id)));
+  };
+  /** A grade error with its source text and the model's wording removed when it cites a page the viewer cannot open. */
+  const hideSource = (hidden) => (e) => (hidden.size && docIds(e.source).some((id) => hidden.has(id))
+    ? { ...e, source: '', reasoning: '', sourceVerbatim: false, sourceHidden: true } : e);
+  const turnView = (t, { lead = false, pc = null, active = false, hidden = new Set() } = {}) => {
     const rel = t.released || [];
     const card = Object.fromEntries((pc?.customer?.facts || []).map((f) => [f.id, f]));
+    const errors = (t.grade?.errors || []).map(hideSource(hidden));
     return {
       id: t.id, n: t.n, trainee: t.trainee, reply: t.reply, status: t.status, verdict: active && pc?.security ? null : t.verdict, mark: t.mark, kind: t.kind, // a per-turn verdict on a live Red Caller run tells genuine from attacker
       // the model's own wording (reasoning) and the grader's why can hint at the fix: both wait until the run has ended
-      grade: t.grade ? { errors: active ? (t.grade.errors || []).map(({ reasoning, ...e }) => e) : t.grade.errors, good: t.grade.good, ...(active ? {} : { why: t.grade.why }) } : null,
+      grade: t.grade ? { errors: active ? errors.map(({ reasoning, ...e }) => e) : errors, good: t.grade.good, ...(active ? {} : { why: t.grade.why }) } : null,
       error: t.status === 'failed' ? 'The model call failed. Send the reply again.' : null,
       newDetails: rel.filter((id) => card[id]?.kind !== 'reaction').length,
       ...(t.override ? { overridden: { note: t.override.note } } : {}),
@@ -279,7 +296,9 @@ export function makeService(deps) {
       const c = await repo.getCase(run.caseId);
       const s = await settings.get();
       const lead = await users.isLead(accountId);
-      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, caseLabel: caseLabel(c), case: traineeCaseView({ ...c, key: shownKey(c, lead) }, { label: caseLabel(c), reveal: true }), turns: (await settleAll(await repo.turnsForRun(runId))).map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active' })) };
+      const turns = await settleAll(await repo.turnsForRun(runId));
+      const hidden = await hiddenPages(turns);
+      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, caseLabel: caseLabel(c), case: traineeCaseView({ ...c, key: shownKey(c, lead) }, { label: caseLabel(c), reveal: true }), turns: turns.map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active', hidden })) };
     },
 
     async send(accountId, runId, text, { inline = false } = {}) {
@@ -336,7 +355,7 @@ export function makeService(deps) {
       if (!t) fail('not_found', 'Turn not found.');
       const run = await loadRunFor(accountId, t.runId);
       const pc = await repo.getCase(run.caseId);
-      return { turn: turnView(t, { lead: run.kind === 'preview', pc, active: run.status === 'active' }), runStatus: run.status };
+      return { turn: turnView(t, { lead: run.kind === 'preview', pc, active: run.status === 'active', hidden: await hiddenPages([t]) }), runStatus: run.status };
     },
 
     /** The caller's newest practice run (optionally only an active or only an ended one). For chat and MCP clients. */
@@ -370,10 +389,11 @@ export function makeService(deps) {
       if (run.kind === 'practice' && run.accountId === accountId) await repo.markDebriefSeen(accountId, run.caseId);
       const c = await repo.getCase(run.caseId);
       const turns = (await repo.turnsForRun(runId)).filter(answered);
+      const hidden = await hiddenPages(turns);
       return {
         case: { ...traineeCaseView(c, { label: caseLabel(c), reveal: true }), ...(c.security ? { security: { attacker: !!c.security.attacker } } : {}) }, status: run.status,
         realThread: c.debrief, resolution: c.resolution,
-        myRun: { opening: c.customer.opening, turns: turns.map((t) => turnView(t, { pc: c })) },
+        myRun: { opening: c.customer.opening, turns: turns.map((t) => turnView(t, { pc: c, hidden })) },
         facts: factTimeline(c, turns.map((t) => t.released)),
       };
     },
@@ -451,7 +471,6 @@ export function makeService(deps) {
       if (!t || (t.status !== 'pending' && !needsGrade)) return { skipped: true };
       if (!(await repo.claimTurn(turnId, claim))) return { skipped: true, claimed: false };
       if (needsGrade) return service.gradeTurn(t, claim);
-      const holds = async (status) => { const cur = await repo.getTurn(turnId); return cur?.status === status && cur.claimedAt === claim; };
       try {
         const run = await repo.getRun(t.runId);
         const pc = await repo.getCase(run.caseId);
@@ -476,22 +495,21 @@ export function makeService(deps) {
         const gradePart = (run.kind === 'preview' ? Promise.resolve(null) : gradeReply(pc, kbPool, track.sop, { turns: state.turns, replies: state.replies }, t.trainee, llm))
           .catch((e) => ({ failed: e.message || String(e) }));
         const cust = await customerPart;
-        // the turn was failed meanwhile (stale after 3 minutes) or another worker took it: drop this answer
-        if (!(await holds('pending'))) { gradePart.catch(() => {}); return { stale: true }; }
-        await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
+        // the turn was failed meanwhile (stale after 3 minutes) or another worker took it: drop this answer. The write itself
+        // checks the claim, so a worker that lost it between a check and the write cannot overwrite the other worker's answer.
+        if (!(await repo.saveReplyIfClaimed(turnId, claim, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict }))) { gradePart.catch(() => {}); return { stale: true }; }
         await repo.saveRunState(run.id, cust.state, run.usage);
         if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
         else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, pc.security?.attacker && cust.state.sec?.pushes > 0 ? 'held' : 'limit'); // [red-caller hook] an attacker never got in
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;
-        if (!(await holds('replied'))) return { done: true, verdict: cust.verdict, graded: false }; // the queue grades it
-        await repo.saveGrade(turnId, { grade: ok, mark: ok?.mark || null });
+        if (!(await repo.saveGradeIfClaimed(turnId, claim, { grade: ok, mark: ok?.mark || null }))) return { done: true, verdict: cust.verdict, graded: false }; // the queue grades it
         const u = jobUsage();
         const usage = { calls: run.usage.calls + u.calls, input: run.usage.input + u.input, output: run.usage.output + u.output };
         await repo.saveRunState(run.id, cust.state, usage);
         return { done: true, verdict: cust.verdict };
       } catch (e) {
-        if (await holds('pending')) await repo.failTurn(turnId, e.message || String(e));
+        await repo.failTurnIfClaimed(turnId, claim, e.message || String(e));
         return { failed: true, error: e.message };
       }
     },
@@ -510,11 +528,12 @@ export function makeService(deps) {
         const i = Math.max(0, t.n - 1); // the conversation before this turn
         const grade = await gradeReply(pc, kbPool, track.sop, { turns: run.state.turns.slice(0, i), replies: run.state.replies.slice(0, i) }, t.trainee, llm);
         const ok = grade && !grade.failed ? grade : null;
-        if (!(await holds())) return { stale: true };
-        await repo.saveGrade(t.id, { grade: ok, mark: ok?.mark || null });
+        if (claim != null) { if (!(await repo.saveGradeIfClaimed(t.id, claim, { grade: ok, mark: ok?.mark || null }))) return { stale: true }; }
+        else { if (!(await holds())) return { stale: true }; await repo.saveGrade(t.id, { grade: ok, mark: ok?.mark || null }); }
         return { done: true, graded: !!ok };
       } catch (e) {
-        if (await holds()) await repo.saveGrade(t.id, { grade: null, mark: null });
+        if (claim != null) await repo.saveGradeIfClaimed(t.id, claim, { grade: null, mark: null });
+        else if (await holds()) await repo.saveGrade(t.id, { grade: null, mark: null });
         return { failed: true, error: e.message };
       }
     },

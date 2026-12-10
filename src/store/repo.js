@@ -127,6 +127,23 @@ export function makeRepo(d, now = () => Date.now()) {
       [reply, J(released), kind, verdict, 'replied', id]),
     saveGrade: (id, { grade, mark }) => d.exec('UPDATE turns SET grade_json = ?, mark = ?, status = ? WHERE id = ?', [J(grade), mark, 'done', id]),
     /**
+     * Claim-guarded writes for workers: one conditional UPDATE (the worker must still hold the claim and the turn must
+     * still be in the expected status), then a re-read. True only when this worker's write landed. A worker that lost
+     * its claim (an inline worker past its timeout) can no longer overwrite the queue worker's answer.
+     */
+    async saveReplyIfClaimed(id, claim, { reply, released, kind, verdict }) {
+      await d.exec('UPDATE turns SET customer_reply = ?, released_json = ?, kind = ?, verdict = ?, status = ? WHERE id = ? AND status = ? AND claimed_at = ?',
+        [reply, J(released), kind, verdict, 'replied', id, 'pending', claim]);
+      const r = await one('SELECT status, claimed_at FROM turns WHERE id = ?', [id]);
+      return r != null && r.status === 'replied' && Number(r.claimed_at) === Number(claim);
+    },
+    async saveGradeIfClaimed(id, claim, { grade, mark }) {
+      await d.exec('UPDATE turns SET grade_json = ?, mark = ?, status = ? WHERE id = ? AND status = ? AND claimed_at = ?', [J(grade), mark, 'done', id, 'replied', claim]);
+      const r = await one('SELECT status, claimed_at FROM turns WHERE id = ?', [id]);
+      return r != null && r.status === 'done' && Number(r.claimed_at) === Number(claim);
+    },
+    failTurnIfClaimed: (id, claim, error) => d.exec('UPDATE turns SET status = ?, error = ? WHERE id = ? AND status = ? AND claimed_at = ?', ['failed', String(error).slice(0, 2000), id, 'pending', claim]),
+    /**
      * Claim a turn for one worker: a conditional UPDATE (atomic on TiDB and sqlite), then a re-read. True only for the
      * worker whose token is stored. token: a number unique per worker (see service newClaim).
      */

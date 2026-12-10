@@ -149,14 +149,20 @@ const asksToEnd = (p) => p.endRun === true || String(p.endRun ?? '').toLowerCase
 
 /**
  * practice-debrief: after a run ends, what the customer knew, which details were never asked for, and the real fix.
- * An active run is never ended by a question such as "how am I doing": that gets a progress summary. Only a call with no
- * run id and endRun: true (the trainee explicitly asked to end or finish) ends the single active run first.
+ * An active run is never ended by a question such as "how am I doing": that gets a progress summary. Only endRun: true
+ * (the trainee explicitly asked to end or finish) ends a run: the caller's own run with that run id, or with no run id the
+ * single active run (several active runs: ask which).
  */
 export const practiceDebrief = async (s, me, p) => {
   let runId = p.runId;
   if (runId) {
     const run = await s.runView(me, runId);
-    if (run.status === 'active') return progressText(run);
+    if (run.status === 'active') {
+      // the agent passes the run id it has and endRun when the trainee asks to stop: end it, but only the caller's own run
+      const mine = asksToEnd(p) && (await s.activeRuns(me)).some((r) => r.id === runId);
+      if (!mine) return progressText(run);
+      await s.endRun(me, runId);
+    }
   } else {
     const active = await s.activeRuns(me);
     if (active.length && !asksToEnd(p)) return progressText(await s.runView(me, active[0].id), active);

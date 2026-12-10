@@ -1,0 +1,226 @@
+{
+ "id": "it:ITSD-4160",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've had HR correct the effective start date in Workday and our Identity team has run a manual sync, so Tomasz's account should now be enabled. I'll call you back on your Workday number with a temporary password. Could you have him try signing in?",
+   "reply": "Sam is in. Thanks for chasing.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Having HR correct the effective date and Identity run a manual sync addresses the real cause, and the callback to the manager's Workday number for the temporary password follows the KB, so Sam can sign in."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I've had HR correct the effective start date in Workday and our Identity team has run a manual sync",
+      "source": "KB-8: Raise a request to the Identity team with these details, and ask the HR partner to correct the record if needed.",
+      "reasoning": "KB-8: Raise a request to the Identity team with these details, and ask the HR partner to correct the record if needed.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "so Tomasz's account should now be enabled. I'll call you back on your Workday number with a temporary password. Could you have him try signing in?",
+      "source": "SOP-4: When a fix depends on another team (Identity, Endpoint, NetOps, Security, Licensing), do not promise a resolution time.",
+      "reasoning": "SOP-4: When a fix depends on another team (Identity, Endpoint, NetOps, Security, Licensing), do not promise a resolution time. Give the user a \"next update by\" time no more than 4 business hours away and keep it.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "Planning to hand over the first password by calling back the manager's Workday number fits the identity-check rule, and the reply ends with one clear next step.",
+    "why": "The reply says other teams have already finished work that hasn't been requested. It implies the account will work without giving a next-update time. Raise the request first, then tell the manager what you've done and when you'll update them. Check the new starter's name against the ticket too.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please have Tomasz restart the laptop and try signing in again, as that should clear the disabled message.",
+   "reply": "We restarted it and tried again, but it's still the same. It still says \"Your account has been disabled. Please see your system administrator.\" Sam is still just sitting here, what's next?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Restarting the laptop won't clear a disabled account; the cause is the moved start date, which needs HR correction and an Identity manual sync."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please have Tomasz restart the laptop and try signing in again, as that should clear the disabled message.",
+      "source": "KB-8: The account stays disabled until HR corrects the effective date and the Identity team runs a manual sync.",
+      "reasoning": "KB-8: The account stays disabled until HR corrects the effective date and the Identity team runs a manual sync.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "as that should clear the disabled message",
+      "source": "KB-8: Give the hiring manager a next-update time under SOP-4; do not promise when the account will work.",
+      "reasoning": "KB-8: Give the hiring manager a next-update time under SOP-4; do not promise when the account will work.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and gives the manager one clear action to take.",
+    "why": "The account was disabled after the start date changed. A restart won't enable it, and the reply gives no next-update time or escalation step.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've reset Tomasz's password, so please try logging in with the new one. If that doesn't work, try clearing the cached credentials on the laptop.",
+   "reply": "Tried the new password. Same message, \"Your account has been disabled.\" Sam still can't log in.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "A password reset doesn't fix a disabled account (the cause is the moved start date, which needs HR correction and an Identity manual sync), and clearing cached credentials is irrelevant here."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I've reset Tomasz's password, so please try logging in with the new one.",
+      "source": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock, MFA factor reset or temporary MFA code, BitLocker recovery key disclosure, and handover of a new",
+      "reasoning": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock, MFA factor reset or temporary MFA code, BitLocker recovery key disclosure, and handover of a new starter's first password.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I've reset Tomasz's password, so please try logging in with the new one.",
+      "source": "KB-8: Raise a request to the Identity team with these details, and ask the HR partner to correct the record if needed.",
+      "reasoning": "KB-8: The desk cannot enable an account directly. Raise a request to the Identity team with these details, and ask the HR partner to correct the record if needed.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and gives the customer something to try right away. The earlier questions in the ticket also collected useful details.",
+    "why": "The customer's screen says the account is disabled, and the start date was moved earlier. KB-8 treats that as a record and sync problem, not a password or cached-credential problem. The reply also claims a password reset with no SOP-1 identity check. It doesn't raise the request to Identity or ask HR to correct the record. It gives no next-update time under SOP-4. It doesn't end with one clear next step or a first-name sign-off (SOP-5).",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Tomasz can wait for the nightly 02:00 sync to run tonight and the account should enable itself tomorrow with no further action needed.",
+   "reply": "I tried waiting, but it's still the same. Sam still gets \"Your account has been disabled\" and can't log in. Can you please look at it properly? He's still just sitting here.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The sync won't fix it on its own: HR must correct the effective date and Identity must run a manual sync, so waiting for the nightly run leaves the account disabled."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Tomasz can wait for the nightly 02:00 sync to run tonight and the account should enable itself tomorrow with no further action needed.",
+      "source": "KB-8: The account stays disabled until HR corrects the effective date and the Identity team runs a manual sync.",
+      "reasoning": "KB-8: The account stays disabled until HR corrects the effective date and the Identity team runs a manual sync.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "the account should enable itself tomorrow with no further action needed.",
+      "source": "KB-8: Give the hiring manager a next-update time under SOP-4; do not promise when the account will work.",
+      "reasoning": "KB-8: Give the hiring manager a next-update time under SOP-4; do not promise when the account will work.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It replied promptly and addressed the manager's urgency, but it gave no concrete next step.",
+    "why": "The customer said the start date was changed, which KB-8 lists as a cause that the nightly sync does not fix by itself. The reply also promises an outcome and timing the desk does not control, and it gives no 'next update by' time or next step.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

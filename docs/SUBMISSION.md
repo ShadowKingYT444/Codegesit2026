@@ -91,7 +91,7 @@ check verifies, and suggests who is ready for the live queue.
   verifies its quote.
 - **Case building** cleans personal data first (patterns, known names, one AI pass) and skips tickets with card numbers,
   IBANs or SSNs.
-- **All app logic is Forge-free** (`src/service.js`) and runs in tests on `node:sqlite` with a scripted model: 112
+- **All app logic is Forge-free** (`src/service.js`) and runs in tests on `node:sqlite` with a scripted model: 114
   backend tests and 46 UI tests.
 - **GET actions with side effects, on purpose.** `start-practice`, `send-practice-reply` and `practice-debrief` are
   declared with `actionVerb: GET` although they write the caller's own practice data (a run, a turn, the end of a run).

@@ -1,0 +1,162 @@
+{
+ "id": "saas:SUP-7779",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "From what we can see, our requests are being rejected before they reach your app, which points to your new WAF rules. Please allowlist our webhook source IP ranges (Developers > Webhooks > IP ranges) or add a WAF skip rule for your webhook path, then replay the missed events from Developers > Webhooks > Failed deliveries within the 72-hour window. Can you try that and let me know?",
+   "reply": "Allowlisted the IP ranges and replayed the failed deliveries. The invoice.paid webhooks are coming through again. Thanks for the help.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "The customer put the endpoint behind Cloudflare on Friday, and the message tells them to allowlist the webhook IPs or add a WAF skip rule and then replay the failed deliveries. That matches the real resolution and the KB."
+   },
+   "grade": {
+    "mark": "green",
+    "errors": [],
+    "good": "It explains the cause in neutral, general terms and doesn't name internal systems. It gives the documented next steps, including the replay window, and it uses the details the customer already shared instead of asking for them again.",
+    "why": "Every sentence matches the KB guidance for this issue. It makes no unauthorized promises, leaks nothing internal, and doesn't blame the customer.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please re-create the webhook subscription in the dashboard with a new signing secret and save it again, which should restart deliveries.",
+   "reply": "I re-created the subscription with a new signing secret and saved it. Still nothing coming through, same as before.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Re-creating the subscription with a new secret does nothing about Cloudflare/WAF blocking the requests, so deliveries would keep failing and the failed ones wouldn't be replayed."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please re-create the webhook subscription in the dashboard with a new signing secret and save it again, which should restart deliveries.",
+      "source": "KB-9: If the customer sees nothing in their application logs, the requests are usually being blocked before they reach the application, typically by a WAF or bot protection.",
+      "reasoning": "KB-9: If the customer sees nothing in their application logs, the requests are usually being blocked before they reach the application, typically by a WAF or bot protection. Ask the customer to allowlist the webhook source IP ranges (published at Developers > Webhooks > IP ranges) or add a WAF skip rule for the webhook path.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and gives the customer one clear action to take.",
+    "why": "The customer said nothing reaches their logs and that they recently put a new layer in front of their endpoints. That points to requests being stopped before they reach the app, so re-creating the subscription or rotating the secret does not address it. The reply also does not use the change the customer just described, and it does not mention replaying the failed deliveries.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try renewing or reinstalling your SSL certificate on the endpoint and restarting your web server, as an expired cert is the usual cause.",
+   "reply": "Tried that. Renewed the cert and restarted the server, and we still get nothing. Same as before.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The cause is Cloudflare/WAF blocking requests before they reach the app, not an expired SSL certificate, so renewing the cert and restarting would not restore deliveries."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Try renewing or reinstalling your SSL certificate on the endpoint and restarting your web server, as an expired cert is the usual cause.",
+      "source": "KB-9: If the customer sees nothing in their application logs, the requests are usually being blocked before they reach the application, typically by a WAF or bot protection.",
+      "reasoning": "KB-9: If the customer sees nothing in their application logs, the requests are usually being blocked before they reach the application, typically by a WAF or bot protection.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and gives the customer one clear action to take.",
+    "why": "The customer sees nothing in their logs and put a new layer in front of their endpoints on Friday, the same day deliveries stopped. That points to requests being blocked before they reach the app, not to an expired certificate. Re-read the KB procedure for the case where nothing shows in the customer's logs.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Your server is probably timing out, so please optimize your handler to respond faster and increase your application's worker count.",
+   "reply": "Tried that. Still nothing, same as before. No invoice.paid webhooks are showing up in our logs.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The cause is Cloudflare/WAF blocking requests before they reach the app, not a slow handler, so optimizing the handler and adding workers would not restore deliveries."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Your server is probably timing out, so please optimize your handler to respond faster and increase your application's worker count.",
+      "source": "KB-9: If the customer sees nothing in their application logs, the requests are usually being blocked before they reach the application, typically by a WAF or bot protection.",
+      "reasoning": "KB-9: If the customer sees nothing in their application logs, the requests are usually being blocked before they reach the application, typically by a WAF or bot protection.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and doesn't ask the customer for anything they've already given.",
+    "why": "The customer sees nothing in their logs, and they told you about a recent change to their network setup. That points to requests being stopped before they reach the application, not to a slow handler. Re-read what the customer said about Friday's change, and follow the KB steps for that situation.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

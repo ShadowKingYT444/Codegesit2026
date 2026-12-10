@@ -78,3 +78,30 @@ test('double start: two parallel startRun calls on one case give one run; two fi
   assert.equal(r1.id, r2.id);
   assert.equal((await app.repo.runsFor(LEAD)).filter((r) => r.status === 'active').length, 1);
 });
+
+test('inline timeout: a reply write that lands after the claim was given back cannot overwrite the queue answer', async () => {
+  let n = 0;
+  const llm = fakeLlm({ speak: () => `reply ${++n}` });
+  const { app, runId } = await demoRun({ llm });
+  // the inline worker's reply write is slow (it passed every check, then its SQL call took a while): the 20 ms timeout
+  // gives the turn back and the queue answers it before that write lands
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let delayed = false;
+  for (const name of ['saveReply', 'saveReplyIfClaimed']) {
+    const orig = app.repo[name];
+    if (orig) app.repo[name] = async (...a) => { if (!delayed) { delayed = true; await gate; } return orig(...a); };
+  }
+  const r = await app.svc.send(LEAD, runId, 'Which network are you on?', { inline: { waitMs: 20 } });
+  assert.equal(r.timedOut, true);
+  await app.drain(); // the queue worker answers and grades
+  const shown = await app.repo.getTurn(r.turnId);
+  assert.equal(shown.status, 'done');
+  release(); // the inline write lands late
+  await new Promise((s) => setTimeout(s, 50));
+  const t = await app.repo.getTurn(r.turnId);
+  assert.equal(t.status, 'done', 'not set back to replied');
+  assert.equal(t.reply, shown.reply, 'the reply the trainee saw stays');
+  const run = await app.repo.getRun(runId);
+  assert.deepEqual(run.state.replies, [t.reply], 'the conversation holds that reply once');
+});

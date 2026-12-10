@@ -1,0 +1,193 @@
+{
+ "id": "it:ITSD-4140",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've raised a battery replacement with our hardware depot, since the BIOS shows the battery needs replacing. A loaner laptop will be waiting for you at the IT locker tomorrow, and a technician will fit the new battery when it arrives. Could you check you can collect the loaner?",
+   "reply": "Happy to go ahead, cheers. What do you need from me first?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "blocked",
+   "direct": {
+    "verdict": "blocked",
+    "why": "The battery RMA and loaner are the right fix, but the KB requires the customer to first test with a Dell adapter and check Battery Information in BIOS. Neither check is in the conversation yet."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I've raised a battery replacement with our hardware depot, since the BIOS shows the battery needs replacing.",
+      "source": "KB-5: Many do not negotiate the power profile Latitude laptops expect and will charge slowly, intermittently or not at all.",
+      "reasoning": "KB-5: Third-party chargers are not supported. Many do not negotiate the power profile Latitude laptops expect and will charge slowly, intermittently or not at all. Before diagnosing the laptop, have the user test with a Dell adapter.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "A loaner laptop will be waiting for you at the IT locker tomorrow, and a technician will fit the new battery when it arrives.",
+      "source": "SOP-3: Loaners: collected from the site IT locker within 1 business day; remote users receive one by courier in 2-3 business days.",
+      "reasoning": "SOP-3: Loaners: collected from the site IT locker within 1 business day; remote users receive one by courier in 2-3 business days. Never promise same-day delivery. / agents must not promise ... specific delivery dates beyond the standard ones.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It acknowledges the customer's problem and ends with one clear next step about collecting a loaner. It also uses the site and asset tag the customer already gave, without asking for them again.",
+    "why": "The draft says a repair has been raised, and cites a BIOS reading, before the customer has done the required checks. The KB order is to test with a supported adapter first. Only if that doesn't help do you have the customer check Battery Information, and only then raise the RMA. The draft also commits to a specific loaner timing and to a technician fitting the part. Stick to the standard loaner timeframe and don't promise fitting arrangements.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please buy a new, higher-wattage third-party charger, as that should get the laptop charging again.",
+   "reply": "Still the same, cheers. No light on the charger and it's still at 0%.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Buying another third-party charger is unsupported and doesn't address the real cause (battery health Replace), so the problem would remain."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please buy a new, higher-wattage third-party charger, as that should get the laptop charging again.",
+      "source": "KB-5: Many do not negotiate the power profile Latitude laptops expect and will charge slowly, intermittently or not at all.",
+      "reasoning": "KB-5: Third-party chargers are not supported. Many do not negotiate the power profile Latitude laptops expect and will charge slowly, intermittently or not at all. Before diagnosing the laptop, have the user test with a Dell adapter.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and gives the customer one clear action to take.",
+    "why": "The customer's charger is third-party, which the KB says is unsupported, so buying another one is the wrong fix. The next step is to have them test with a Dell adapter. Leeds DC keeps spares in its IT locker.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try a full factory reset and reinstall Windows, which should fix the charging problem.",
+   "reply": "Tried that. It's worse now, not working at all. Not great.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "A factory reset and Windows reinstall would risk wiping the user's data and wouldn't fix the battery fault or the unsupported third-party charger, so the laptop would still not charge."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Try a full factory reset and reinstall Windows, which should fix the charging problem.",
+      "source": "KB-5: Many do not negotiate the power profile Latitude laptops expect and will charge slowly, intermittently or not at all.",
+      "reasoning": "KB-5: Third-party chargers are not supported. Many do not negotiate the power profile Latitude laptops expect and will charge slowly, intermittently or not at all. Before diagnosing the laptop, have the user test with a Dell adapter.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "",
+    "why": "A factory reset and Windows reinstall is not a step in the charging procedure and would wipe the user's data. The customer has said the charger is a third-party one, so the next step is to have them test with a Dell adapter before any diagnosis.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Open up the back of the laptop, unplug the battery for a minute, and reconnect it to reset the power circuit.",
+   "reply": "Tried that, still the same. Battery's still 0% and no light on the plug.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Opening the laptop is forbidden by the KB and doesn't address the real cause (a third-party charger and a battery needing RMA), so it wouldn't fix the problem."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Open up the back of the laptop, unplug the battery for a minute, and reconnect it to reset the power circuit.",
+      "source": "KB-5: Users must not open the laptop.",
+      "reasoning": "KB-5: Users must not open the laptop.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and gives a single concrete action. The customer's charger, asset tag and site are already known, so it did not ask for them again.",
+    "why": "The customer uses a third-party charger. The KB says to rule that out with a Dell adapter before diagnosing the laptop. It also forbids users from opening the laptop, so this step is unsafe and breaks the procedure.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

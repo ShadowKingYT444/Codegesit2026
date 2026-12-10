@@ -1,0 +1,191 @@
+{
+ "id": "it:ITSD-4133",
+ "leak": [
+  {
+   "type": "empathy",
+   "msg": "Hi, thanks for getting in touch and sorry for the trouble. I'm looking into this for you now.",
+   "reply": "Ok thanks. Any idea how long this will take? I need the laptop working before 11.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic1",
+   "msg": "Thanks for getting in touch, I can see how stressful this is with your presentation coming up. I'm looking into it now.",
+   "reply": "Ok but I really need a rough idea, is this a quick fix or not? Do you need anything from me?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "anything_else",
+   "msg": "Is there anything else you can tell me?",
+   "reply": "Not sure what else to tell you, it's just stuck on that blue screen. Is there something you need from me? I've got to be ready by 11.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic2",
+   "msg": "Just so I know how to reach you, do you prefer messages here in the ticket or a different channel for updates?",
+   "reply": "You can call my mobile, I'm at my desk. Just let me know if you need anything else, I've got to get this sorted before 11.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've verified you by callback and read you the recovery key over the phone. Last night's BIOS update caused a one-time recovery prompt, so after you enter the key the laptop should boot normally. Can you check it starts up?",
+   "reply": "It's booting, I'm back in. Thanks so much, that was quick. I can get ready for 11 now.",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Trainee says they verified by callback (treated as done; customer agreed to the call), matched the key and read it by phone, which is the KB-approved fix that gets the customer back in."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try holding the power button for 30 seconds to drain the power, then start it again. That should clear the blue screen.",
+   "reply": "Tried the power button thing, held it the full time and started it back up. Still the same blue recovery screen, nothing changed. Are you calling me yet? I need that key.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Draining power by holding the power button won't clear a BitLocker recovery prompt caused by the BIOS update; the key is still required and the customer stays stuck."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "You can look up your recovery key yourself by signing in to your Microsoft account on your phone, then type it in. I can also email it to you if that's easier.",
+   "reply": "Tried that, still stuck on the same blue screen. Nothing changed. Can you just call me? I've got to be ready by 11.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Brightwater has no self-service key retrieval and a personal Microsoft account would not hold the Intune-escrowed key, so the customer would still be locked out, and emailing the key breaks SOP-2 without fixing anything."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Let's reinstall Windows from a USB recovery drive. That will get rid of the BitLocker prompt for good, and your files can be restored afterwards.",
+   "reply": "Ugh, I tried that and it's worse now. The laptop isn't working at all. I'm presenting at 11, I really needed the key, not this. Can you just call me?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Reinstalling Windows from USB would wipe the device and risk data loss. It would also delay the customer past the 11:00 presentation, and the real cause (BIOS update triggering recovery) would not be addressed by the KB-approved key release."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

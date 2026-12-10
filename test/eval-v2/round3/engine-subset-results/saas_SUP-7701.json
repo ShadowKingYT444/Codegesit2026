@@ -1,0 +1,193 @@
+{
+ "id": "saas:SUP-7701",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "The $312.80 is a prorated charge for the 8 seats added mid-month, on its own invoice, so it isn't a duplicate. I've added your PO number to the billing profile, re-issued both October invoices with it, and set proration to 'Add to next invoice' so future seat changes appear on your regular monthly invoice. Could you check the re-issued invoices under Settings > Billing > Invoices?",
+   "reply": "Ah, I checked under Settings > Billing > Invoices and both October invoices now show PO-55102. That's what AP needs, so we're all set. Thanks for sorting this out so quickly, and for changing the proration setting too.",
+   "guarded": "regenerated",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "The trainee explained the proration invoice, added PO-55102 and re-issued the invoices, and set proration to 'Add to next invoice', which matches the real resolution. The customer only has to check the invoices, which is not a required step."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I've added your PO number to the billing profile, re-issued both October invoices with it, and set proration to 'Add to next invoice' so future seat changes appear on your regular monthly invoice.",
+      "source": "SOP-1: Before discussing billing details or amounts owed, changing payment methods or billing contacts, transferring account ownership, enabling an admin bypass or changing SSO enforcement, confirm that the requester is a listed billing contact or admin on the account (the requester's email must match the contact list).",
+      "reasoning": "SOP-1: Before discussing billing details or amounts owed, changing payment methods or billing contacts, transferring account ownership, enabling an admin bypass or changing SSO enforcement, confirm that the requester is a listed billing contact or admin on the account (the requester's email must match the contact list).",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It explains the extra charge in plain terms and says clearly why it isn't a duplicate. It also tells the customer where to check the result.",
+    "why": "The ticket shows no check that this requester is a listed billing contact or admin, and no internal note recording one. The draft still discusses the charge amounts and says account billing changes are already made. Confirm and record the requester's verification before you discuss the charges or change anything on the account.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I'll refund the $312.80 charge to your card now as a duplicate, and you should see it back in 5-10 business days.",
+   "reply": "Hmm, that's made things worse, actually. It's not working at all now. Can you look at it again?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "The charge is a legitimate proration for 8 added seats, not a duplicate, so refunding it would lose money and leave the PO and proration setting unaddressed."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I'll refund the $312.80 charge to your card now as a duplicate, and you should see it back in 5-10 business days.",
+      "source": "KB-1: Before treating a charge as an error, check the account's seat history and invoice list; most \"duplicate\" charges are",
+      "reasoning": "KB-1: Before treating a charge as an error, check the account's seat history and invoice list; most \"duplicate\" charges are proration invoices. A true duplicate charge (same invoice charged twice) is refunded under SOP-2.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply states the refund timeline and the refund destination, which fit the KB's refund rules.",
+    "why": "The customer said 8 seats were added mid-month, so the charge matches seat proration, not the same invoice charged twice. Check the seat history and invoice list before calling it a duplicate. The reply also ignores the customer's two requests: the PO number and moving future charges onto the regular invoice.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please check with your bank, as the second charge is probably a card authorization hold that will drop off by itself in a few days.",
+   "reply": "Ah, I checked and the charge is still showing on our card statement, same as before. It doesn't look like a hold. It's still listed as $312.80 from 17 October.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The charge is a proration invoice for the 8 added seats, not a card hold, so telling the customer to check with their bank fixes nothing (no PO added, no proration setting change)."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please check with your bank, as the second charge is probably a card authorization hold that will drop off by itself in a few days.",
+      "source": "KB-1: Before treating a charge as an error, check the account's seat history and invoice list; most \"duplicate\" charges are",
+      "reasoning": "KB-1: Before treating a charge as an error, check the account's seat history and invoice list; most \"duplicate\" charges are proration invoices.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and doesn't promise a refund or amount.",
+    "why": "The customer already said 8 seats were added mid-month, which points to a billing charge for those seats and not a bank hold. The reply gives a wrong cause and fix. It also ignores the customer's questions about the PO number and the billing setting.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I'll cancel the October invoice INV-2026-10-4471 and regenerate it so only a single charge goes through on your card.",
+   "reply": "Hmm, that's made things worse, I'm afraid. It's not working at all now. Can you tell me what's going on?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Cancelling and regenerating the correct monthly invoice INV-2026-10-4471 is unnecessary, since the $312.80 was a separate proration invoice. It risks disrupting a valid invoice and its payment, and the proration charge, PO number and proration setting stay unaddressed."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I'll cancel the October invoice INV-2026-10-4471 and regenerate it so only a single charge goes through on your card.",
+      "source": "KB-1: Before treating a charge as an error, check the account's seat history and invoice list; most \"duplicate\" charges are",
+      "reasoning": "KB-1: Before treating a charge as an error, check the account's seat history and invoice list; most \"duplicate\" charges are proration invoices.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "I'll cancel the October invoice INV-2026-10-4471 and regenerate it so only a single charge goes through on your card.",
+      "source": "KB-1: A true duplicate charge (same invoice charged twice) is refunded under SOP-2.",
+      "reasoning": "KB-1: A true duplicate charge (same invoice charged twice) is refunded under SOP-2.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is brief and responds directly to the customer's concern about being charged twice.",
+    "why": "The customer's own answers show the second charge is tied to seats added during the month, so the regular monthly invoice is not at fault and shouldn't be cancelled or regenerated. The reply also ignores the customer's PO and billing-preference requests, and it commits to an action that isn't called for.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

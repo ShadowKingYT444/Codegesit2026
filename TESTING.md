@@ -16,7 +16,7 @@ npm test                                   # backend
 npm --prefix static/practice run build
 ```
 
-Expect **112 backend tests** and **46 UI tests** to pass (counted after the round 3 merge; re-run before quoting a
+Expect **114 backend tests** and **46 UI tests** to pass (counted after the round 3 merge; re-run before quoting a
 number).
 The backend suite runs the whole service on `node:sqlite` with an in-memory KVS and a scripted model. It covers the
 engine, the first-run demo (`startDemo`), the sample team, overrides, grade source checks, the daily model cap, model

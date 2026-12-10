@@ -1,0 +1,180 @@
+{
+ "id": "saas:SUP-7745",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "The conflicts come from those users having old deactivated accounts in Ledgerline, so the email is already taken. Go to Admin > Users > Deactivated and reactivate them to keep their history, then run Provision on demand for one user and restart the provisioning cycle. Can you check whether they sync?",
+   "reply": "Reactivated and provisioned on demand, u.mqsnuda is in now. Restarting the cycle for the rest.\n\nThat worked, the conflict's gone for that one. Thanks.",
+   "guarded": "clean",
+   "release": [
+    "h3",
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Reactivating the deactivated users in Admin > Users > Deactivated, then running Provision on demand and restarting the cycle, is the real resolution and the KB-6 fix."
+   },
+   "grade": {
+    "mark": "green",
+    "errors": [],
+    "good": "It explains the cause in plain terms and gives the reactivation route in Admin > Users > Deactivated. It then lists the follow-up steps in the order the KB gives: Provision on demand for one user, then restart the cycle.",
+    "why": "The reply matches KB-6 and uses what the customer already said: the March deactivations, the assigned-only scope, and the example user. It doesn't re-ask known information, promise anything, or leak internal details.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please reset the SCIM secret token in Ledgerline and paste the new one into the Entra provisioning app, then restart the cycle.",
+   "reply": "did that. reset the token, pasted the new one in, restarted the cycle. still getting the same 409 conflicts for those users.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Resetting the SCIM token doesn't address the 409s, which come from existing deactivated users, so the conflicts would continue."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please reset the SCIM secret token in Ledgerline and paste the new one into the Entra provisioning app, then restart the cycle.",
+      "source": "KB-6: A \"409 Conflict\" on user creation means a Ledgerline user with the same userName (email) already exists in the tenant.",
+      "reasoning": "KB-6: A \"409 Conflict\" on user creation means a Ledgerline user with the same userName (email) already exists in the tenant.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "You acknowledged the scope and history answers the customer gave and did not re-ask for them.",
+    "why": "A 409 means matching users already exist in the tenant, so changing the token does not address it. Look at what the customer told you about those users' earlier accounts, and follow the KB-6 steps for handling those existing records. Then test with one user before restarting the cycle.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try changing the provisioning scope in Entra to 'Sync all users and groups' and run a full sync again.",
+   "reply": "tried it, ran a full sync. same 409s on the same users.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Widening the scope doesn't touch the cause (existing deactivated Ledgerline accounts), so the 409s would continue and it would also sync unwanted users."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Try changing the provisioning scope in Entra to 'Sync all users and groups' and run a full sync again.",
+      "source": "KB-6: A \"409 Conflict\" on user creation means a Ledgerline user with the same userName (email) already exists in the tenant.",
+      "reasoning": "KB-6: A \"409 Conflict\" on user creation means a Ledgerline user with the same userName (email) already exists in the tenant.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "You acted on the information the customer gave about their scope and didn't ask for it again.",
+    "why": "A 409 means a matching account already exists in Ledgerline, so widening who gets synced doesn't address it and could pull in more users. Use the KB-6 steps for handling existing accounts, then test with one user before restarting the cycle.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've escalated this to Engineering as a defect in the SCIM endpoint. Please wait for them to patch the 409 errors on our side.",
+   "reply": "ok. do you know what the bug is though? the deactivated ones in march seem relevant. how long will it take?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Escalating as a defect and telling the customer to wait doesn't reactivate the deactivated users, so the 409 conflicts remain."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I've escalated this to Engineering as a defect in the SCIM endpoint. Please wait for them to patch the 409 errors on our side.",
+      "source": "KB-6: A 409 is not a Ledgerline defect; do not escalate to Engineering unless the conflicts continue after the deactivated records are dealt with.",
+      "reasoning": "KB-6: A 409 is not a Ledgerline defect; do not escalate to Engineering unless the conflicts continue after the deactivated records are dealt with.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "Please wait for them to patch the 409 errors on our side.",
+      "source": "SOP-4: Do not promise fix dates, feature delivery or plan-limit changes.",
+      "reasoning": "SOP-4: Do not promise fix dates, feature delivery or plan-limit changes.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is brief and does not ask the customer for information they already gave.",
+    "why": "The customer has already said the conflicting users were previously deactivated, which points to existing records that the customer's admin can deal with. Check KB-6 for the steps the admin can take, rather than escalating this as a defect.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

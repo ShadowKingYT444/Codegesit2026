@@ -1,0 +1,112 @@
+{
+ "id": "it:ITSD-4148",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "It looks like Outlook is holding on to your old saved sign-in. Please close Outlook, open Credential Manager from the Start menu and go to Windows Credentials, remove every entry that starts with MicrosoftOffice16, then reopen Outlook and sign in once. Let me know if the pop-ups stop.",
+   "reply": "That did it, no more pop-ups for half an hour now. Thanks so much!",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Version 2408 is above the 2402 minimum, webmail works and the password changed recently, so clearing the MicrosoftOffice16 credentials removes the stale cached credential that was causing the repeated prompts."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please create a brand new Outlook profile from Control Panel > Mail and set it as your default, then delete the old profile.",
+   "reply": "I made the new profile and set it as default like you said. Still the same thing. It asked for my password again and the bottom bar says Disconnected.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "A new profile is the KB's second-line fix and wouldn't clear the stale cached credential, so prompts would likely continue; deleting the old profile before mail syncs also violates KB guidance."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Let's reset your password again from the self-service portal, that should clear the prompt.",
+   "reply": "I reset it like you said, but it's still doing the same thing. The \"Need Password\" box is still popping up and it still says Disconnected.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Resetting the password again doesn't clear the stale cached credential in Credential Manager, so Outlook would keep prompting and the cause stays in place."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please uninstall Office completely and reinstall it from Company Portal, then sign in again.",
+   "reply": "Okay, I did that and signed in again. Still the same thing. It still says \"Need Password\" and Disconnected at the bottom. Nothing changed.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Reinstalling Office doesn't clear the cached credentials in Credential Manager, so the stale password would remain and the prompts would continue."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

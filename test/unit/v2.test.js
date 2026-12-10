@@ -257,6 +257,30 @@ test('KB reads: linked pages and SOPs re-read as the user, the KB space only; no
   assert.deepEqual(await app.svc.searchKb(TRAINEE, run.id, ''), []);
 });
 
+test('grade sources: a quote from a Confluence page the viewer cannot open is removed (the grader reads pages as the app)', async () => {
+  const canRead = new Set(['1', '20']);
+  const confluenceUser = { visibleIds: async (ids) => new Set(ids.filter((id) => canRead.has(id.slice(5)))) };
+  const llm = fakeLlm({ grade: () => JSON.stringify({ errors: [
+    { type: 'skipped_required_step', quote: 'reinstall', source: 'PAGE-20: Verify the caller first.' },
+    { type: 'unauthorized_promise', quote: 'reinstall', source: 'PAGE-21: Escalate refunds over 500 dollars to Dana in finance.' },
+  ], good: '', why: 'x' }) });
+  const { app, run, trackId } = await jsmApp({ llm, confluenceUser });
+  await app.repo.setTrackContent(trackId, { kb: [], sop: [{ id: 'PAGE-20', title: 'Verify SOP', body: 'Verify the caller first.' }, { id: 'PAGE-21', title: 'Finance SOP', body: 'Escalate refunds over 500 dollars to Dana in finance.' }] });
+  const { turnId } = await app.svc.send(TRAINEE, run.id, 'Please reinstall it.');
+  await app.drain();
+  const stored = (await app.repo.getTurn(turnId)).grade.errors;
+  assert.ok(stored.some((e) => e.source.startsWith('PAGE-21: Escalate')), 'the stored grade keeps the quote (a lead with access still sees it)');
+  const shown = (await app.svc.getTurn(TRAINEE, turnId)).turn.grade.errors;
+  assert.equal(shown.find((e) => e.type === 'skipped_required_step').source, 'PAGE-20: Verify the caller first.');
+  const hid = shown.find((e) => e.type === 'unauthorized_promise');
+  assert.deepEqual([hid.source, hid.sourceHidden], ['', true]);
+  assert.ok(!JSON.stringify(await app.svc.runView(TRAINEE, run.id)).includes('Dana'));
+  await app.svc.endRun(TRAINEE, run.id);
+  assert.ok(!JSON.stringify(await app.svc.debrief(TRAINEE, run.id)).includes('Dana'), 'nor in the debrief (reasoning removed too)');
+  canRead.add('21');
+  assert.match(JSON.stringify(await app.svc.debrief(TRAINEE, run.id)), /Dana in finance/, 'once the trainee can open the page, the quote shows');
+});
+
 test('KB panel on demo tracks lists and opens SOPs too (Red Caller trainees need SOP-1)', async () => {
   const app = await prebuiltApp();
   const { id: trackId } = await app.svc.createTrack(LEAD, { source: 'demo', packId: 'security' });

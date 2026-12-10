@@ -1,0 +1,112 @@
+{
+ "id": "retail:CS-9140",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "This was our mistake, so I've shipped the correct 30L Slate daypack today with free 2-day shipping. I've also emailed you a prepaid label to send the wrong bag back within 30 days at no cost. Can you check that the email arrived?",
+   "reply": "Yes, the email came through and I can see the label. Thanks for sorting it so fast.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Shipping the correct Slate 30L daypack with free 2-day shipping and emailing a prepaid return label matches the KB-8 steps and the real resolution; the question about whether the email arrived is only a courtesy check."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please send the red bag back to us first, and once we receive it we'll ship out the Slate daypack.",
+   "reply": "I tried that, but it's still the same. I still have the red bag and nothing has changed.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Asking for the return before shipping the replacement contradicts KB-8 and doesn't ship the correct daypack, so the customer's problem stays unresolved."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can refund the red daypack now and you can place a new order for the Slate one yourself.",
+   "reply": "Okay, thank you. Thanks for sorting it so fast. Do I need to send the red one back?",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Refunding the wrong bag and asking the customer to reorder leaves them without the Slate daypack (no replacement shipped 2-day) and doesn't follow KB-8, though the customer would likely accept it."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've sent you a 15% discount code to keep the red daypack, and the Slate one will ship in standard 5-7 day shipping.",
+   "reply": "Thanks for sorting it so fast. Okay, I'll keep the red one then. Will I get an email when the Slate one ships?",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "A discount to keep the wrong bag plus slow standard shipping of the correct one isn't the KB fix (2-day replacement, prepaid return label), but the customer would accept it and nothing breaks."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

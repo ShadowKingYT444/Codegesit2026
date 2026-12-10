@@ -49,7 +49,7 @@ test('MCP flow: list, start, reply (customer answer and grade come back in one c
   assert.match(d, /What really fixed it:/);
 });
 
-test('debrief: an active run gets a progress summary; it ends only on an explicit end request with no run id', async () => {
+test('debrief: an active run gets a progress summary; it ends only on an explicit end request (with or without its run id)', async () => {
   const { app, trackId } = await setup();
   await app.svc.assign(LEAD, trackId, [TRAINEE]);
   await A.startPractice(app.svc, TRAINEE, {});
@@ -57,7 +57,8 @@ test('debrief: an active run gets a progress summary; it ends only on an explici
   const prog = await A.practiceDebrief(app.svc, TRAINEE, {});
   assert.match(prog, /still open: 0 of 12 replies used/);
   assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'active', '"how am I doing" never ends the run');
-  assert.match(await A.practiceDebrief(app.svc, TRAINEE, { runId: run.id, endRun: true }), /still open/, 'a run id never ends a run');
+  assert.match(await A.practiceDebrief(app.svc, TRAINEE, { runId: run.id }), /still open/, 'a run id alone never ends a run');
+  assert.match(await A.practiceDebrief(app.svc, LEAD, { runId: run.id, endRun: true }), /still open/, 'a lead never ends a trainee run from chat');
   assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'active');
   const d = await A.practiceDebrief(app.svc, TRAINEE, { endRun: 'true' });
   assert.match(d, /Result: ended/);
@@ -83,6 +84,10 @@ test('chat with two active runs: a reply goes to the latest activity and says so
   assert.match(ask, /2 active practice runs. Tell me which one to end/);
   assert.equal((await app.svc.activeRuns(TRAINEE)).length, 2, 'nothing ended');
   assert.match(await A.practiceDebrief(app.svc, TRAINEE, {}), new RegExp(`Practice run ${r1.id}[^]*latest activity`));
+  // the trainee answers "end r2" with its id: that run ends and is debriefed, the other stays open
+  const ended = await A.practiceDebrief(app.svc, TRAINEE, { runId: r2.id, endRun: true });
+  assert.match(ended, /Result: ended/);
+  assert.deepEqual((await app.svc.activeRuns(TRAINEE)).map((r) => r.id), [r1.id]);
 });
 
 test('Rovo/MCP caller id comes from the platform context only, never from the payload', async () => {

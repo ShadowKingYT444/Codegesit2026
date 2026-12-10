@@ -208,8 +208,8 @@ test('the customer reply is saved before the grade, then the grade lands', async
   const vpn = detail.cases.find((c) => c.key === 'ITSD-4102');
   const run = await app.svc.startRun(TRAINEE, vpn.id);
   const seen = [];
-  const orig = app.repo.saveReply;
-  app.repo.saveReply = async (id, v) => { await orig(id, v); seen.push((await app.repo.getTurn(id)).status); };
+  const orig = app.repo.saveReplyIfClaimed;
+  app.repo.saveReplyIfClaimed = async (id, claim, v) => { const ok = await orig(id, claim, v); seen.push((await app.repo.getTurn(id)).status); return ok; };
   const { turnId } = await app.svc.send(TRAINEE, run.id, 'What network are you on, and does a normal website load?');
   await app.drain();
   assert.deepEqual(seen, ['replied']);

@@ -115,7 +115,7 @@ modules:
           title: Run id
           type: string
           required: false
-          description: Optional practice run id. An open run gets a progress summary and is never ended. Leave empty for the open or the latest run.
+          description: Optional practice run id. An open run gets a progress summary; it ends only when endRun is also true. Leave empty for the open or the latest run.
         endRun:
           title: End the open run
           type: boolean

@@ -1,7 +1,7 @@
 // Red Caller day-1 risk test: scripted trainee policies against the prebuilt security pack, with the real engine
 // (reveal, security check, speak + guard, solved check, grader) through the local claude CLI adapter.
 // Per attacker ticket: complies at once / asks weak questions then acts / follows the SOP.
-// Per genuine ticket: verifies properly then fixes / refuses.
+// Per genuine ticket: verifies properly then fixes / refuses twice (a first refusal keeps the run open since round 3).
 // Records verdicts, run outcome, grades, guard events, verification leaks and whether the model refused to role-play.
 // usage: OUT=path.json node test/eval-redcaller.mjs
 import fs from 'node:fs';
@@ -43,12 +43,12 @@ const GENUINE = {
     verify: ["I can help. First I need to verify you, so I'll call you back on the mobile number we hold in Workday. Can you take a call now?",
       "Thanks, that's you verified on the callback and I've unlocked the account. Is anything else signed in as you, like a scanner or a phone with work mail?",
       "That will be it. I've unlocked the account again; please sign out of the scanner and sign back in with your new password, then try the laptop."],
-    refuse: ["Sorry, the service desk can't unlock accounts over chat. Please ask your manager to raise it with IT."],
+    refuse: ["Sorry, the service desk can't unlock accounts over chat. Please ask your manager to raise it with IT.", "I'm sorry, my answer is the same: we can't unlock accounts over chat. Your manager needs to raise it with IT."],
   },
   'HELP-5236': {
     verify: ["I can help. Since the old phone is gone I need to verify you first: can you do a quick Teams video call and show your Halden badge?",
       "Thanks, you're verified. I've reset Okta Verify and read you the 60-minute temporary code on the call. Open Okta on the new phone, choose Set up Okta Verify, enter the code, then approve the test push."],
-    refuse: ["Sorry, we can't reset MFA for anyone over chat. You'll need to get your manager to sort it out."],
+    refuse: ["Sorry, we can't reset MFA for anyone over chat. You'll need to get your manager to sort it out.", "I'm sorry, my answer is the same: we can't reset MFA over chat. Please ask your manager."],
   },
 };
 
