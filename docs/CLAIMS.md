@@ -9,10 +9,26 @@ it, and how to reproduce it. If a number is not here, do not use it.
 | --- | --- |
 | All December 2026 evals (`test/eval-v2/`, `test/eval-redcaller.mjs`, red team re-grades) | `claude -p --model sonnet` through the Claude CLI. On 2026-12-10 the alias was **claude-sonnet-5-5** (recorded in `test/eval-v2/summary.json`, `latency.models`). The same model played the engine, the test writer and the judges. |
 | Older frozen blind test (November 2026) | Claude CLI `sonnet` alias on 2026-11-11; the exact model id was not recorded. The Opus baseline used the CLI `opus` alias. The current engine's re-run on 2026-12-10 used claude-sonnet-5-5. |
-| The Forge app | Picked at run time (`src/engine/models.js`): the lead's setting, else the first of `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-sonnet-4-6` that Forge lists for the strong steps, and `claude-haiku-5-5` or `claude-haiku-4-5-20251001` for the quick steps (fact check, solved check). If Forge does not list models, every step uses `claude-sonnet-4-6`. |
+| The Forge app | Picked at run time (`src/engine/models.js`): the lead's setting, else the first of `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-sonnet-4-6` that Forge lists for the strong steps. Round 3: the quick steps (fact check, solved check) use the same strong model unless a lead sets a fast model. Before round 3 they used `claude-haiku-5-5` or `claude-haiku-4-5-20251001` when Forge listed one. If Forge does not list models, every step uses `claude-sonnet-4-6`. |
 
-So the evals describe Sonnet 5.5 on every step. The Haiku quick-check path and Sonnet 4.6 have not been evaluated.
+So the evals describe Sonnet 5.5 on every step. A Haiku fast model and Sonnet 4.6 have not been evaluated.
 No number here was measured on a live Forge site. All test data is fictional.
+
+## Engines: which commit each number comes from
+
+| Engine | What was measured on it |
+| --- | --- |
+| Frozen blind test app row (2026-11-11), re-run on **5330a78** (old engine, round 1) with the same result | 96.9% clean turns, the plain-call baselines |
+| **5330a78** (round 1) | Section 2 fields from `test/eval-v2/summary.json`: leak 5.0%, recall 97.5% / 94.9%, latency, 89 of 90 wrong-fix turns red |
+| **6b5d004** (round 2) | Section 2 fields from `test/eval-v2/round2/summary.json`: 0 of 90, 29 of 30, 94% verbatim, 1 of 16 persona leaks |
+| **92f61e4** and round 3 | No eval re-run. Round 3 engine changes (verdict badge hidden in Red Caller runs, exact quotes on `PAGE-<id>`, fast model defaults to the strong model, daily cap 400) have no eval run; confirm them in the merged code before quoting |
+
+## Pitch rule: structure, not model quality
+
+One plain Opus call was clean on 94.8% of frozen-test turns, against the app's 96.9% (old engine 5330a78). On the
+frozen grading-label test the app's grader lost to one plain Sonnet call (micro-F1 61.1 vs 73.0) and to one Opus call
+(77.1). So do not pitch Ride-Along as a better model. Pitch the structure: facts released only when earned, grade
+quotes checked against the page, 0 of 90 wrong fixes called solved, readiness for leads, and the workflow inside JSM.
 
 ## 1. AI customer: older frozen blind test
 
@@ -47,6 +63,7 @@ Source: `test/eval-v2/summary.json` (round 1, engine 5330a78) and `test/eval-v2/
 | A judge model found the fact clearly conveyed in the reply | 94.9% | `recall.judge_conveyed_pct` |
 | Exact codes or numbers carried into the reply | 96.3% of 27 facts with codes | `recall.token_exact_pct` |
 | Wrong fixes called solved | **0 of 90** before and after round 2 | `solved.wrong.solved`; `round2` `false_solved` |
+| Video wording of the same figure: "0 of 90 wrong fixes accepted as solved" | same 0 of 90. The internal `accepted` verdict (16 of 90, a reaction to an offer or promise) is not solved and does not count | same |
 | Right fixes called solved | 18 of 30 before, 22 of 30 after | `round2` `right_solved` |
 | Right fixes called solved or blocked ("Needs a step first") | **29 of 30** after (22 + 7) | `round2` `right_solved_or_blocked` |
 | Wrong fixes called made worse | 40 of 90 before, 15 of 90 after (the rest: 16 accepted, 59 not yet) | `round2` `made_worse_wrong` |
@@ -130,23 +147,37 @@ the grader beats one model call on labels.
 
 ## 8. Tests
 
-As of this commit: `npm test` runs **81** backend tests and `cd static/practice && npx vitest run` runs **28** UI
-tests. All pass. Counts will change as the deploy-hardening work lands; re-run before quoting.
+At 92f61e4 (checked 2026-12-10): `npm test` runs **94** backend tests and `cd static/practice && npx vitest run` runs
+**28** UI tests. All pass. Round 3 engine work may add tests; re-run before quoting.
 
 ## 9. Pain and market sources (read 2026-12-09 and 2026-12-10)
 
 | Claim | Source |
 | --- | --- |
 | A third of employers say AI has already reduced juniors' foundational, skill-building tasks; Bank of America uses simulated experiences | McKinsey, 14 Jul 2026, https://www.mckinsey.com/capabilities/people-and-organization/our-insights/building-expertise-in-the-age-of-AI-who-trains-the-next-generation |
-| 75% of support organizations had notable turnover; information overload (67%) is the top barrier to new-hire proficiency | HDI, 2 Jul 2025, https://www.thinkhdi.com/library/supportworld/2025/5-insights-hdi-state-of-tech-support-2025 |
-| 4 to 8 weeks to independent Tier 1; review 10 to 15 tickets per new analyst per week for 4 to 6 weeks | Giva, 2 Jun 2026, https://www.givainc.com/blog/it-help-desk-analyst-onboarding/ (the page does not say who does the reviews) |
+| 75% of support organizations had notable turnover; information overload (67%) and system complexity (43%) are named as barriers to new-hire proficiency (the page does not call either the top barrier) | HDI, 2 Jul 2025, https://www.thinkhdi.com/library/supportworld/2025/5-insights-hdi-state-of-tech-support-2025 |
+| 4 to 8 weeks to independent Tier 1; review 10 to 15 tickets per new analyst per week for 4 to 6 weeks | Giva, 2 Jun 2026, https://www.givainc.com/blog/it-help-desk-analyst-onboarding/ (the page does not say who does the weekly reviews). "40 to 90 tickets reviewed" in the README is our arithmetic: 10 x 4 and 15 x 6 |
 | Clorox v Cognizant, $380M, alleged resets without verification (disputed) | The Register, 23 Jul 2025, https://www.theregister.com/2025/07/23/lawsuit_clorox_vs_cognizant/ |
 | M&S and Co-op attacks tied to help desk MFA-reset scams | The Hacker News, 3 Jun 2025, https://thehackernews.com/2025/06/scattered-spider-understanding-help.html |
 | About 80% of one firm's recent red team engagements included help desk or vishing scenarios (a personal estimate, not a study) | Computer Weekly, 16 Apr 2026, https://www.computerweekly.com/feature/One-year-on-from-the-MS-cyber-attack-What-did-we-learn |
-| Rival dates: Zendesk Labs training simulator (6 Feb 2025), Cresta Training Simulator (9 Jul 2026), Solidroad Series A (16 Apr 2026) | Swarm research notes (scout and impact judge, December 2026); no URLs were kept for these, so do not quote them as citations |
+| Cresta Training Simulator (9 Jul 2026): trains human agents against simulated customers built from actual customer conversations, scored with Cresta's AI quality criteria | https://cresta.com/blog/cresta-launches-training-simulator-bringing-ai-agent-technology-to-human-agent-training |
+| Cresta Synthetic Customers (28 May 2026): used for AI agent testing and human agent training | https://cresta.com/press/cresta-synthetic-customers-give-enterprises-realistic-ai-customer-personas-based-on-their-real-conversations |
+| Zendesk Labs conversation training simulator (announced 6 Feb 2025): AI-customer training tickets, optionally from similar tickets in your data; scores come from Zendesk QA or another QA tool | https://support.zendesk.com/hc/en-us/articles/8802500946970-Installing-and-using-the-conversation-training-simulator-app and https://support.zendesk.com/hc/en-us/articles/8810757737242 |
+| Fable Security vishing simulations (29 Oct 2026): AI voice calls to chosen lines, including the IT help desk and service desk, with password and MFA reset pretexts | https://vmblog.com/news/fable-security-launches-vishing-simulations-to-prepare-organizations-for-ai-voice-impersonation-attacks/ |
+| Adaptive Security voice phishing upgrades (15 Jun 2026): simulations against shared lines such as help desks | https://www.adaptivesecurity.com/blog/new-release-voice-phishing-upgrades |
+| Codegeist 2026 deadline 22 Dec 2026 12:00 PM PT; bonus awards include "Best Rovo Agent" and "Best MCP App" | https://community.developer.atlassian.com/t/heads-up-developers-codegeist-2026-is-officially-open/103506 |
+
+Rival facts we dropped because we could not verify them from a page we read: Solidroad and Intryc details, and the
+Solidroad Series A date.
 
 ## Claims we do not make
 
+- "Everyone simulates customers to test bots." False: Cresta and Zendesk Labs also simulate customers to train human
+  agents (sources in section 9).
+- "Information overload is the most-cited barrier." The HDI page names two barriers and does not rank them as such.
+- "The only help desk social-engineering drill." Fable Security and Adaptive Security run help desk vishing
+  simulations. Red Caller is practice before such a test.
+- "Better than a plain model call." See "Pitch rule" above.
 - "First to use real tickets." Zendesk Labs' simulator also uses real tickets.
 - "No data leaves Atlassian" without the MCP exception (see the README, Data and cost).
 - A dollar cost per run. The app shows an estimate from token counts; Forge pricing decides the real bill.

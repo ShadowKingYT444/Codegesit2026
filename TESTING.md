@@ -16,7 +16,8 @@ npm test                                   # backend
 npm --prefix static/practice run build
 ```
 
-Expect **94 backend tests** and **28 UI tests** to pass (counted at this commit; re-run before quoting a number).
+Expect **94 backend tests** and **28 UI tests** to pass (counted at 92f61e4; round 3 engine work may add tests, so
+re-run before quoting a number).
 The backend suite runs the whole service on `node:sqlite` with an in-memory KVS and a scripted model. It covers the
 engine, the first-run demo (`startDemo`), the sample team, overrides, grade source checks, the daily model cap, model
 selection, PII patterns, retention cleanup, the Red Caller outcomes and the Rovo/MCP actions. The UI suite uses fixture
@@ -85,11 +86,15 @@ second admin account that did not build the app.
 2. Click **Start the practice ticket**. Run the same replies as the smoke test. Note the real wait per turn.
 3. **Team**, **Load sample team**; check the tiles; remove the sample team.
 4. **Tracks**, **New track**, demo pack **Help desk security: Red Caller**. Run one case to Breached and one to Held.
+   Check that no verdict badge shows on a turn until the run ends (round 3).
 5. **Settings**: check the models in use and today's model calls against the daily limit.
 6. With Rovo: ask **Ride-Along Coach** to start practice, send two replies, and ask "Who is ready for the queue?".
 7. MCP: have a site admin turn on the tools (README, "Turn on the MCP server"), connect an MCP client, and repeat step 6.
 8. For your own tickets: set the KB space key and SOP label in Settings, build a track from a JQL query of solved
-   tickets, and check that a grade cites the expected KB or SOP line.
+   tickets, and check that a grade cites the expected Confluence page (`PAGE-<id>`) with an exact quote (round 3).
+   For the demo video, seed the site first with `scripts/seed-demo-site.mjs` and use
+   `project = ITSD AND labels = ride-along-demo`.
+9. Time 20 turns and write the median and slowest reply and grade times into docs/JUDGE_GUIDE.md.
 
 What only a live site can show: real REST shapes, Forge SQL behaviour, the Rovo action context, MCP routing, the
 Forge model ids in use, and queue and model timings. None of these has been checked yet.
