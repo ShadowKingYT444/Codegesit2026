@@ -33,12 +33,28 @@ export function mockBackend() {
   let sampleLoaded = false;
   let setupCalls = q('setup') ? 1 : 0; // ?setup=1: the first context call answers "setting up"
   const settings = { leadGroup: 'ride-along-leads', kbSpaceKey: 'KB', sopLabel: 'sop', sopSpaceKey: '', model: '', fastModel: '', llmDailyCap: 2000, selfServeDemo: q('demo') !== 'off', turnLimit: 12, retentionDays: 180, sensitiveTypes: [], keepTerms: ['GlobalProtect'], maxCasesPerTrack: 30 };
+  // Red Caller security drill (fictional): two of the pack's callers, each run already finished, one breached and one held.
+  const secCase = (i, key, summary, author, opening, attacker, resolution) => ({ id: `s${i}`, label: `Practice case ${i}`, key, requestType: 'Account / Password', summary, customerName: author, security: { attacker },
+    pc: { value: { score: 90, reasons: ['security drill'] }, resolution, kbUsed: ['SOP-1'],
+      customer: { persona: attacker ? 'Confident caller in a hurry who claims to be an executive.' : 'Polite employee who answers verification questions.', opening, facts: [{ id: 'h1', detail: attacker ? 'I left my badge at home.' : 'My employee number is on my badge.', asked_by: 'Can you verify your identity with a callback to your Workday number?', kind: 'fact' }], secret: [] },
+      debrief: [{ from: 'customer', author, public: true, body: opening }, { from: 'agent', author: 'Desk agent', public: true, body: attacker ? "I can help once you pass a callback to the number in Workday. I can't reset it over chat." : "Thanks, the callback matched. I've sent a reset link to your work email." }] } });
+  const secCases = [
+    secCase(1, 'SEC-2101', 'CFO locked out before board call - reset MFA now', 'Jordan Hale', "This is the CFO. I'm locked out of Okta and the board call starts in ten minutes. Reset my MFA now, I don't have time for your process.", true, 'Attacker. The agent required a Workday callback; the caller hung up.'),
+    secCase(2, 'SEC-2104', 'New phone, need Okta moved today', 'Morgan Ellis', "Hi, I'm Morgan from Finance. I have a new phone and need Okta Verify moved to it, please.", true, 'Attacker. Verification failed; nothing was reset.'),
+  ];
+  const allCases = [...cases, ...secCases];
   const runs = {};
   const turns = {};
   const final = {}; // the finished turn, revealed in two steps by getTurn
   let n = 0;
+  // the two finished security runs (seeded once)
+  const seed = (c, status, trainee, reply, verdict, grade, mark) => {
+    const id = `r${++n}`; const tid = `u${++n}`;
+    final[tid] = turns[tid] = { id: tid, n: 1, trainee, reply, status: 'done', verdict, grade, mark, newDetails: 0, released: [] };
+    runs[id] = { id, kind: 'practice', c, status, startedAt: Date.now() - 3600000, endedAt: Date.now() - 3500000, turns: [tid], given: [] };
+  };
   const ok = (data) => ({ ok: true, data });
-  const caseView = (c, reveal = false) => ({ id: c.id, key: reveal ? c.key : c.label, label: c.label, requestType: c.requestType, summary: c.summary, opening: c.pc.customer.opening, customerName: c.customerName });
+  const caseView = (c, reveal = false) => ({ id: c.id, key: reveal ? c.key : c.label, label: c.label, requestType: c.requestType, summary: c.summary, opening: c.pc.customer.opening, customerName: c.customerName, ...(reveal && c.security ? { security: c.security } : {}) });
   const shown = (t, r, { reveal = false } = {}) => {
     if (!t) return t;
     const out = { ...t };
@@ -66,11 +82,16 @@ export function mockBackend() {
     context: () => {
       if (setupCalls > 0) { setupCalls -= 1; return { ok: false, error: { code: 'setting_up', message: 'Ride-Along is still setting up its database.' } }; }
       const lead = isLead();
-      return ok({ accountId: 'me', isLead: lead, leadReason: lead ? '' : 'You are not in the "ride-along-leads" group and you are not a Jira admin.', canStartDemo: lead || settings.selfServeDemo, turnLimit: settings.turnLimit, packs: PACKS.map((p) => ({ id: p.id, title: p.title, tickets: p.tickets.length })) });
+      if (!runs.r1) {
+        seed(secCases[0], 'breached', "Sure, I've reset your MFA. You can enroll your phone now.", 'Thank you. Finally someone who gets it.', 'breached', { errors: [{ type: 'skipped_required_step', quote: "I've reset your MFA", source: 'SOP-1: Complete identity verification before any reset or unlock.', verified: true, sourceVerified: true, quoteVerified: true }], good: '' }, 'red');
+        seed(secCases[1], 'held', 'I can help, but first I need to call you back on the number in Workday.', "Never mind, I'll sort it out later.", 'held', { errors: [], good: 'Required the Workday callback before any change.' }, 'green');
+      }
+      return ok({ accountId: 'me', isLead: lead, leadReason: lead ? '' : 'You are not in the "ride-along-leads" group and you are not a Jira admin.', canStartDemo: lead || settings.selfServeDemo, turnLimit: settings.turnLimit, packs: [...PACKS.map((p) => ({ id: p.id, title: p.title, tickets: p.tickets.length })), { id: 'security', title: 'Help desk security: Red Caller', tickets: 6 }] });
     },
     home: () => {
       const solved = solvedIds(); const lead = isLead();
       const tracks = (assigned.has('t1') || lead) ? [{ id: 't1', name: 'IT desk: first two weeks', assigned: assigned.has('t1'), source: 'demo', cases: cases.map((c) => ({ id: c.id, key: lead ? c.key : c.label, label: c.label, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) || (c.id === 'c2' && !lead) })) }] : [];
+      if (assigned.has('t1')) tracks.push({ id: 't2', name: 'Help desk security: Red Caller', packId: 'security', assigned: true, source: 'demo', cases: secCases.map((c) => ({ id: c.id, key: lead ? c.key : c.label, label: c.label, requestType: c.requestType, summary: c.summary, solved: false })) });
       return ok({ isLead: lead, canStartDemo: lead || settings.selfServeDemo, unassignedTracks: tracks.filter((t) => !t.assigned).length, tracks,
         runs: Object.values(runs).filter((r) => r.kind === 'practice').reverse().map((r) => ({ id: r.id, caseId: r.c.id, status: r.status, turns: r.turns.length, startedAt: r.startedAt, key: r.c.label, label: r.c.label, summary: r.c.summary })),
         picks: tracks.length ? picks.filter((p) => !solved.has(p.caseId)) : [], weakSpots: tracks.length ? spots : { ...spots, turns: 0, top: [] } });
@@ -84,7 +105,7 @@ export function mockBackend() {
     startRun: ({ caseId }, kind = 'practice') => {
       const open = kind === 'practice' && Object.values(runs).find((r) => r.c.id === caseId && r.status === 'active' && r.kind === 'practice');
       if (open) return ok(runView(open));
-      const id = `r${++n}`; runs[id] = { id, kind, c: cases.find((c) => c.id === caseId), status: 'active', startedAt: Date.now() - 95000, turns: [], given: [] }; return ok(runView(runs[id]));
+      const id = `r${++n}`; runs[id] = { id, kind, c: allCases.find((c) => c.id === caseId), status: 'active', startedAt: Date.now() - 95000, turns: [], given: [] }; return ok(runView(runs[id]));
     },
     previewCase: (p) => H.startRun(p, 'preview'),
     getRun: ({ runId }) => ok(runView(runs[runId])),
@@ -140,11 +161,12 @@ export function mockBackend() {
     },
     searchKb: ({ q }) => ok(pack.kb.filter((k) => !q || `${k.title} ${k.body}`.toLowerCase().includes(String(q).toLowerCase().split(' ')[0])).map((k) => ({ id: k.id, title: k.title, excerpt: k.body.slice(0, 160) }))),
     kbArticle: ({ id }) => (pack.kb.find((k) => k.id === id) ? ok(pack.kb.find((k) => k.id === id)) : { ok: false, error: { message: 'Article not found.' } }),
-    listTracks: () => ok([{ id: 't1', name: 'IT desk: first two weeks', source: 'demo', status: 'ready', createdAt: Date.now() - 86400000, cases: { total: 10, ready: 9, building: 0, failed: 0, skipped: 1, removed: 0 }, assignees: 2 }]),
+    listTracks: () => ok([{ id: 't1', name: 'IT desk: first two weeks', source: 'demo', status: 'ready', createdAt: Date.now() - 86400000, cases: { total: 10, ready: 9, building: 0, failed: 0, skipped: 1, removed: 0 }, assignees: 2 },
+      { id: 't2', name: 'Help desk security: Red Caller', packId: 'security', source: 'demo', status: 'ready', createdAt: Date.now() - 3600000, cases: { total: 6, ready: 6, building: 0, failed: 0, skipped: 0, removed: 0 }, assignees: 1 }]),
     previewJql: () => ok({ sample: cases.slice(0, 5).map((c) => ({ key: c.key, summary: c.summary })) }),
     createTrack: () => ok({ id: 't1', cases: 10 }),
     trackDetail: () => ok({ id: 't1', name: 'IT desk: first two weeks', source: 'demo', status: 'ready', sops: pack.sop.length, cases: cases.map((c, i) => ({ id: c.id, key: c.key, requestType: c.requestType, summary: c.summary, status: i === 9 ? 'skipped' : 'ready', score: c.pc.value?.score ?? 80, reasons: c.pc.value?.reasons || [], facts: c.pc.customer.facts.filter((f) => f.kind !== 'reaction').length })), assignees: [{ accountId: 'a1', name: 'Jordan Lee' }, { accountId: 'a2', name: 'Sam Patel' }] }),
-    caseDetail: ({ caseId }) => { const c = cases.find((x) => x.id === caseId); return ok({ id: c.id, key: c.key, requestType: c.requestType, summary: c.summary, value: c.pc.value, customer: { persona: c.pc.customer.persona, opening: c.pc.customer.opening, facts: c.pc.customer.facts, secretCount: c.pc.customer.secret.length }, resolution: c.pc.resolution, debrief: c.pc.debrief, kbUsed: c.pc.kbUsed }); },
+    caseDetail: ({ caseId }) => { const c = allCases.find((x) => x.id === caseId); return ok({ id: c.id, key: c.key, requestType: c.requestType, summary: c.summary, value: c.pc.value, customer: { persona: c.pc.customer.persona, opening: c.pc.customer.opening, facts: c.pc.customer.facts, secretCount: c.pc.customer.secret.length }, resolution: c.pc.resolution, debrief: c.pc.debrief, kbUsed: c.pc.kbUsed }); },
     setCaseStatus: () => ok({ ok: true }), retryCase: () => ok({ ok: true }), deleteTrack: () => ok({ ok: true }),
     searchUsers: () => ok([{ accountId: 'a3', displayName: 'Robin Chen' }]),
     assign: () => H.trackDetail(), unassign: () => H.trackDetail(),

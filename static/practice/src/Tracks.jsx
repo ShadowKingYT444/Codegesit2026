@@ -1,7 +1,7 @@
 // Lead flow 1: build a practice track from a JQL filter of solved tickets, or from a demo pack.
 import { useEffect, useState } from 'react';
 import { call } from './api.js';
-import { useLoad, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL, ago, Empty } from './ui.jsx';
+import { useLoad, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL, ago, Empty, SecurityBadge, isSecurityTrack, SECURITY_PACK } from './ui.jsx';
 
 export default function Tracks({ go, ctx }) {
   const list = useLoad(() => call('listTracks'));
@@ -21,7 +21,7 @@ export default function Tracks({ go, ctx }) {
       <div className="cards">
         {(list.data || []).map((t) => (
           <button key={t.id} className="card action" onClick={() => go('track', { trackId: t.id })}>
-            <div className="row space"><span className="card-key">{t.source === 'demo' ? 'Demo pack' : 'From JQL'}</span><Lozenge tone={statusTone(t.status)}>{STATUS_LABEL[t.status]}</Lozenge></div>
+            <div className="row space"><span className="card-key">{t.source === 'demo' ? 'Demo pack' : 'From JQL'}{isSecurityTrack(t) && <> <SecurityBadge /></>}</span><Lozenge tone={statusTone(t.status)}>{STATUS_LABEL[t.status]}</Lozenge></div>
             <div className="card-title">{t.name}</div>
             <div className="muted small">{t.cases.ready} ready{t.cases.building ? ` · ${t.cases.building} building` : ''}{t.cases.skipped ? ` · ${t.cases.skipped} skipped` : ''}{t.cases.failed ? ` · ${t.cases.failed} failed` : ''} · {t.assignees} trainees · {ago(t.createdAt)}</div>
             {t.cases.building > 0 && <div className="progress"><div style={{ width: `${Math.round(100 * (t.cases.total - t.cases.building) / Math.max(1, t.cases.total))}%` }} /></div>}
@@ -66,8 +66,11 @@ function NewTrack({ ctx, onDone }) {
       ) : (
         <label>Pack
           <select value={packId} onChange={(e) => setPackId(e.target.value)}>
-            {ctx.packs.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.tickets} tickets)</option>)}
+            {ctx.packs.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.tickets} tickets){p.id === SECURITY_PACK ? ' · security drill' : ''}</option>)}
           </select>
+          {packId === SECURITY_PACK && (
+            <span className="pack-note small"><SecurityBadge /> Callers who want a password reset, an MFA reset or access. Some are attackers, some are genuine employees. The trainee must follow the verification SOP: helping an unverified caller is a breach, refusing a verified employee is a miss.</span>
+          )}
         </label>
       )}
       <label className="check"><input type="checkbox" checked={allowSensitive} onChange={(e) => setAllow(e.target.checked)} /> Allow sensitive request types (HR, security, legal)</label>

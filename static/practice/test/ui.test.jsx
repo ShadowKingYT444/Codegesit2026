@@ -160,6 +160,33 @@ describe('first run and errors', () => {
   });
 });
 
+describe('Red Caller security drills', () => {
+  it('labels the drill track and reveals attacker runs as breached or held', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: /Help desk security: Red Caller/ }, T)).toBeTruthy();
+    expect(screen.getAllByText('Security drill').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /CFO locked out/ }));
+    expect(await screen.findByText('This caller was an attacker.', {}, T)).toBeTruthy();
+    expect(screen.getAllByText('Breached').length).toBeGreaterThanOrEqual(2); // header lozenge and outcome tile
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: /New phone, need Okta moved today/ }, T));
+    expect(await screen.findByText('This caller was an attacker.', {}, T)).toBeTruthy();
+    expect(screen.getAllByText('Held').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/You held the line/)).toBeTruthy();
+  });
+
+  it('describes the security pack in the pack picker', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tracks' }, T));
+    expect(await screen.findByText('Security drill', {}, T)).toBeTruthy(); // the Red Caller track card
+    fireEvent.click(screen.getByRole('button', { name: 'New track' }));
+    fireEvent.click(screen.getByLabelText(/Demo pack/));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'security' } });
+    expect(screen.getByText(/Some are attackers, some are genuine employees/)).toBeTruthy();
+  });
+});
+
 describe('lead flow', () => {
   it('opens tracks, a track, a case preview and the AI customer test', async () => {
     render(<App />);
@@ -262,7 +289,7 @@ describe('lead flow', () => {
     await screen.findByText('You ended this run.', {}, T);
     fireEvent.click(screen.getByRole('button', { name: 'Team' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Jordan Lee' }, T));
-    fireEvent.click(await screen.findByRole('button', { name: 'Open debrief' }, T));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Open debrief' }, T))[0]); // newest run first
     fireEvent.click(await screen.findByRole('button', { name: 'Mark grade wrong' }, T));
     fireEvent.change(screen.getByLabelText(/Why is this grade wrong/), { target: { value: 'reinstall was right for 6.0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

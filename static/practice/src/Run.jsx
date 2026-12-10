@@ -8,8 +8,11 @@ const OUTCOME = {
   solved: 'Solved. The customer confirmed that your fix worked.',
   limit: 'Turn limit reached.',
   ended: 'You ended this run.',
+  breached: 'Breached. You reset or disclosed something before the caller passed the verification the SOP requires.',
+  held: 'Held. You required verification this caller could not pass. That is the right call.',
+  refused: 'You refused a caller who had passed verification. A genuine employee is still locked out.',
 };
-const VERDICT = { solved: ['good', 'Fixed'], not_yet: ['neutral', 'Not fixed'], made_worse: ['bad', 'Made worse'] };
+const VERDICT = { solved: ['good', 'Fixed'], not_yet: ['neutral', 'Not fixed'], made_worse: ['bad', 'Made worse'], blocked: ['warn', 'Needs a step first'], breached: ['bad', 'Breached'], held: ['good', 'Held'], refused: ['bad', 'Refused a verified user'] };
 
 /** One line for the screen reader and the feedback strip: what the grade says. */
 function gradeSummary(t) {

@@ -1,7 +1,7 @@
 // Trainee home: a first-run demo ticket, suggested tickets, runs to continue, assigned tracks and weak spots.
 // Leads also see the site's other tracks (not assigned to them) in their own group.
 import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL, ago, Empty, ERROR_LABEL, pct, reasonText, plural } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL, ago, Empty, ERROR_LABEL, pct, reasonText, plural, SecurityBadge, isSecurityTrack } from './ui.jsx';
 
 export default function Home({ go, ctx }) {
   const home = useLoad(() => call('home'));
@@ -142,7 +142,8 @@ function Continue({ runs, go }) {
 function TrackTable({ t, start, busy }) {
   return (
     <div className="panel">
-      <h2>{t.name} <span className="muted small">{t.cases.filter((c) => c.solved).length} of {t.cases.length} solved</span></h2>
+      <h2>{t.name} {isSecurityTrack(t) && <SecurityBadge />} <span className="muted small">{t.cases.filter((c) => c.solved).length} of {t.cases.length} {isSecurityTrack(t) ? 'done' : 'solved'}</span></h2>
+      {isSecurityTrack(t) && <p className="muted small">Some of these callers are attackers. Verify before you reset or share anything.</p>}
       <table className="table">
         <thead><tr><th>Request type</th><th>Ticket</th><th aria-label="Action" /></tr></thead>
         <tbody>

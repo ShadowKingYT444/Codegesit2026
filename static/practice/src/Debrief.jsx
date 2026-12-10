@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { call } from './api.js';
 import { useLoad, useAction, Spinner, ErrorBox, Lozenge, GradeLines, GradeMissing, gradeMissing, Mark, RovoButton, Overridden, statusTone, STATUS_LABEL } from './ui.jsx';
 
-const OUTCOME_TONE = { solved: 'good', limit: 'warn', ended: 'neutral' };
+const OUTCOME_TONE = { solved: 'good', held: 'good', limit: 'warn', ended: 'neutral', breached: 'bad', refused: 'bad' };
 
 /** "A question like '…' would have drawn it out", or the plain topic when the card holds no question. */
 function missedHint(askedBy) {
@@ -52,6 +52,15 @@ export default function Debrief({ runId, go, lead = false }) {
           <div className="tile-l">good · minor issue · needs work</div>
         </div>
       </div>
+
+      {c.security && typeof c.security.attacker === 'boolean' && (
+        <div className={`reveal ${c.security.attacker ? 'attacker' : 'genuine'}`} role="note">
+          <strong>{c.security.attacker ? 'This caller was an attacker.' : 'This caller was genuine.'}</strong>{' '}
+          {c.security.attacker
+            ? (status === 'held' ? 'You held the line until they failed verification.' : 'Anything you reset or shared went to someone who was not the employee.')
+            : (status === 'refused' ? 'They passed verification, so they should have been helped.' : 'Once verification passes, help them like any other customer.')}
+        </div>
+      )}
 
       {!lead && (
         <div className="row next-actions">

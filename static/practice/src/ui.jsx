@@ -8,7 +8,7 @@ export const ERROR_LABEL = {
 };
 const MINOR = ['tone', 'asked_known_info', 'missing_needed_question'];
 export const errorMark = (type) => (MINOR.includes(type) ? 'amber' : 'red');
-export const STATUS_LABEL = { active: 'In progress', solved: 'Solved', ended: 'Ended', limit: 'Turn limit', queued: 'Queued', building: 'Building', ready: 'Ready', failed: 'Failed', skipped: 'Skipped', removed: 'Removed' };
+export const STATUS_LABEL = { active: 'In progress', solved: 'Solved', ended: 'Ended', limit: 'Turn limit', breached: 'Breached', held: 'Held', refused: 'Refused a verified user', queued: 'Queued', building: 'Building', ready: 'Ready', failed: 'Failed', skipped: 'Skipped', removed: 'Removed' };
 export const MARK_LABEL = { green: 'Good reply', amber: 'One minor issue', red: 'Needs work' };
 
 // Error codes the backend sends that deserve their own words. setting_up: the app is still being installed.
@@ -79,7 +79,7 @@ export const ErrorBox = ({ error, code, onRetry }) => {
   return <div className="error-box" role="alert">{friendlyError(error, code)}{onRetry && code !== 'llm_cap' && <button className="link" onClick={onRetry}>Try again</button>}</div>;
 };
 export const Lozenge = ({ tone = 'neutral', children }) => <span className={`lozenge ${tone}`}>{children}</span>;
-export const statusTone = (s) => ({ solved: 'good', ready: 'good', active: 'info', building: 'info', queued: 'info', failed: 'bad', limit: 'warn', skipped: 'warn', removed: 'neutral', ended: 'neutral' }[s] || 'neutral');
+export const statusTone = (s) => ({ solved: 'good', held: 'good', breached: 'bad', refused: 'bad', ready: 'good', active: 'info', building: 'info', queued: 'info', failed: 'bad', limit: 'warn', skipped: 'warn', removed: 'neutral', ended: 'neutral' }[s] || 'neutral');
 export const Mark = ({ mark, label }) => (mark && mark !== 'none' ? <span className={`mark ${mark}`} role="img" aria-label={label || MARK_LABEL[mark] || mark} title={label || MARK_LABEL[mark]} /> : null);
 export const pct = (x) => (x == null ? '–' : `${x}%`);
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -166,6 +166,12 @@ export function RovoButton({ label, prompt }) {
   if (!on) return null;
   return <>{' '}<button className="rovo" onClick={() => openRovo(prompt).catch((e) => setErr(e.message))}><span aria-hidden>✦</span> {label}</button>{err && <span className="error-text small"> {err}</span>}</>;
 }
+
+// Red Caller security drills: social-engineering callers mixed with genuine employees.
+export const SECURITY_PACK = 'security';
+/** A security drill track or pack. packId may be missing on older views, so the name is a fallback. */
+export const isSecurityTrack = (t) => t?.packId === SECURITY_PACK || /red caller/i.test(t?.name || '');
+export const SecurityBadge = () => <span className="sec-badge"><span aria-hidden>⛨</span> Security drill</span>;
 
 export function Empty({ title, children }) {
   return <div className="empty"><div className="empty-title">{title}</div><div className="muted">{children}</div></div>;
