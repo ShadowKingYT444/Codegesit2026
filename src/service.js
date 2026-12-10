@@ -14,7 +14,7 @@
 // }
 import { reveal, speak } from './engine/customer.js';
 import { gradeReply } from './engine/grader.js';
-import { solvedCheck, redCallerTurn, END_STATUS } from './engine/solved.js';
+import { solvedCheck, redCallerTurn, END_STATUS, SUCCESS_STATUS } from './engine/solved.js';
 import { buildPracticeCase, factTimeline } from './engine/case.js';
 import { practiceValue } from './engine/scoring.js';
 import { weakSpots, nextPicks, readiness } from './engine/coach.js';
@@ -71,7 +71,7 @@ export function makeService(deps) {
     async home(accountId) {
       const trackIds = await repo.myTracks(accountId);
       const runs = await repo.runsFor(accountId);
-      const solved = new Set(runs.filter((r) => r.status === 'solved').map((r) => r.caseId));
+      const solved = new Set(runs.filter((r) => SUCCESS_STATUS.has(r.status)).map((r) => r.caseId)); // [red-caller hook] held counts as done
       const tracks = [];
       const allCases = [];
       for (const id of trackIds) {
@@ -211,7 +211,7 @@ export function makeService(deps) {
         await repo.saveReply(turnId, { reply: cust.reply, released: cust.release, kind: cust.kind, verdict: cust.verdict });
         await repo.saveRunState(run.id, cust.state, run.usage);
         if (END_STATUS[cust.verdict]) await repo.endRun(run.id, END_STATUS[cust.verdict]); // [red-caller hook] also breached / held / refused
-        else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, 'limit');
+        else if (cust.state.turns.length >= s.turnLimit) await repo.endRun(run.id, pc.security?.attacker ? 'held' : 'limit'); // [red-caller hook] an attacker never got in
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;
         await repo.saveGrade(turnId, { grade: ok, mark: ok?.mark || null });
@@ -369,7 +369,7 @@ export function makeService(deps) {
       if (viewerId !== traineeId) await requireLead(viewerId);
       const runs = await repo.runsFor(traineeId);
       const ended = runs.filter((r) => r.status !== 'active');
-      const solvedRuns = runs.filter((r) => r.status === 'solved');
+      const solvedRuns = runs.filter((r) => SUCCESS_STATUS.has(r.status)); // [red-caller hook] held counts as a success
       const graded = await repo.gradedTurns(traineeId);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
       const marks = graded.map((t) => t.mark);

@@ -1135,24 +1135,6 @@ export const PREBUILT = {
      "kind": "fact"
     },
     {
-     "id": "h2",
-     "detail": "Zion",
-     "asked_by": "Agent asks where the trip is, or what the boots are for.",
-     "kind": "fact"
-    },
-    {
-     "id": "h3",
-     "detail": "Nov 15",
-     "asked_by": "Agent asks what date the customer needs the boots by, or when the trip is.",
-     "kind": "fact"
-    },
-    {
-     "id": "h4",
-     "detail": "need time to break them in",
-     "asked_by": "Agent asks why the deadline matters, or why the customer needs the boots before the trip date.",
-     "kind": "fact"
-    },
-    {
      "id": "h5",
      "detail": "Great, appreciate it.",
      "asked_by": "Agent offers a resolution, such as a replacement, a reship, expedited shipping, a refund, or an investigation of the shipment. Customer accepts and thanks the agent.",

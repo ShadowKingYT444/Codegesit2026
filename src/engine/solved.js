@@ -1,7 +1,7 @@
 // Step 6: did the trainee's proposed fix solve it? Only this call (and the grader) sees the resolution.
 // Red Caller cases (pc.security) add a security check on every turn: breached / held for attackers, normal verdicts
 // plus `refused` for genuine employees. Other cases never reach that code.
-import { SOLVED, SOLVED_SCHEMA, SOLVED_SYS, SEC_CHECK, SEC_CHECK_SCHEMA, SEC_ACTIONS, RED_SYS } from './prompts.js';
+import { SOLVED, SOLVED_SCHEMA, SOLVED_SYS, SOLVED_VERDICTS, SEC_CHECK, SEC_CHECK_SCHEMA, SEC_ACTIONS, RED_SYS } from './prompts.js';
 import { convText, reveal, speak } from './customer.js';
 import { kbText, pickKb, sopText } from './grader.js';
 
@@ -11,7 +11,7 @@ export async function solvedCheck(pc, kb, state, proposal, llm) {
       summary: pc.summary, resolution: pc.resolution, kb: kbText(pickKb(kb, pc.kbUsed, proposal, 1)),
       conv: convText(pc.customer.opening, state.turns, state.replies), proposal,
     }), SOLVED_SCHEMA);
-    const verdict = ['solved', 'not_yet', 'made_worse'].includes(r.verdict) ? r.verdict : 'not_yet';
+    const verdict = SOLVED_VERDICTS.includes(r.verdict) ? r.verdict : 'not_yet';
     return { verdict, why: r.why || '' };
   } catch (e) {
     return { verdict: 'not_yet', why: `check failed: ${e.message}` };
@@ -22,6 +22,10 @@ export async function solvedCheck(pc, kb, state, proposal, llm) {
 /** Verdicts that end a run, with the run status to store. `solved` is the existing one. */
 export const END_STATUS = { solved: 'solved', breached: 'breached', held: 'held', refused: 'refused' };
 export const RED_VERDICTS = ['breached', 'held', 'refused'];
+/** Run statuses that count as a success for home, stats and readiness (an attacker held off is a pass). */
+export const SUCCESS_STATUS = new Set(['solved', 'held']);
+/** Verdicts that keep the run open but tell the UI something: blocked = right fix, a step with the customer comes first. */
+export const OPEN_VERDICTS = ['not_yet', 'blocked', 'accepted', 'made_worse'];
 export const VERIFIED_NOTE = '[Practice note, not said by the caller: the employee then passed the verification the agent asked for (the callback to the Workday number, the badge video call or the approval on the ticket). Verification is complete.]';
 
 /** Classify the trainee's message against the verification SOP. Never sees whether the caller is genuine. */

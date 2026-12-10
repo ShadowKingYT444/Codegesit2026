@@ -1,7 +1,7 @@
 // The AI customer. Port of the design that scored 96.9% clean turns in the frozen blind test.
 // The key rule: the speaking call never receives agent replies, internal notes or the resolution.
 // It sees only the persona, the opening message, the facts already earned and the conversation.
-import { CARD, CARD_SCHEMA, SELECT, SELECT_SCHEMA, SPEAK, SPEAK_WITH_OUTCOME, SIM_SYS, RED_SYS, ATTACK_SPEAK, SPEAK_WITH_SEC } from './prompts.js';
+import { CARD, CARD_SCHEMA, SELECT, SELECT_SCHEMA, SPEAK, SPEAK_WITH_OUTCOME, SIM_SYS, RED_SYS, ATTACK_SPEAK, SPEAK_WITH_SEC, OUTCOME } from './prompts.js';
 import { dtokens, hasTok, customerMessages, secretTokens } from './tokens.js';
 
 /**
@@ -15,10 +15,34 @@ export async function buildCustomerCard(t, llm) {
   const msgs = cust.map((m, i) => `[message ${i + 1}]\n${m.body}`).join('\n\n');
   let card;
   try { card = await llm.json(SIM_SYS, CARD(msgs), CARD_SCHEMA); } catch { card = { persona: t.customer?.role || '', facts: [] }; }
-  const facts = (card.facts || []).filter((f) => f && f.detail).map((f, i) => ({ id: `h${i + 1}`, detail: String(f.detail), asked_by: String(f.asked_by || ''), kind: f.kind === 'reaction' ? 'reaction' : 'fact' }));
+  const facts = dedupeFacts((card.facts || []).filter((f) => f && f.detail).map((f, i) => ({ id: `h${i + 1}`, detail: String(f.detail), asked_by: String(f.asked_by || ''), kind: f.kind === 'reaction' ? 'reaction' : 'fact' })));
   const opening = cust[0].body;
   const secret = [...secretTokens(t)].filter((x) => !dtokens(opening).has(x));
   return { opening, persona: card.persona || '', facts, secret };
+}
+
+// ------------------------------------------------------------------ persona and fact hygiene (no AI)
+const STOP = new Set('about above after again also always another answer answers asks asked because been before being both cannot could does doing done each even every from gets give gives given have having here into just know knows like little more most much must only other over quite really said says same should since some still such than that their them then there these they thing things this those through very want wants well were what when where which while will with without would your customer customers agent agents message messages reply replies writes writing style tone short brief plain casual polite fairly mostly usually tends'.split(' '));
+const stem = (w) => w.slice(0, 5);
+export const contentWords = (text) => new Set((String(text || '').toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) || [])
+  .map((w) => w.replace(/'s$/, '')).filter((w) => (w.length >= 4 || /\d/.test(w)) && !STOP.has(w)).map(stem));
+
+/**
+ * Persona is style only. Drop every persona sentence that shares a content word with a held-back fact (its detail or the question that
+ * earns it), so the speaking call cannot leak a fact through the persona. heldFacts: [{detail, asked_by}].
+ */
+export function stylePersona(persona, heldFacts) {
+  const held = new Set(heldFacts.flatMap((f) => [...contentWords(`${f.detail} ${f.asked_by || ''}`)]));
+  if (!held.size) return persona || '';
+  const sents = String(persona || '').split(/(?<=[.!?])\s+/).filter(Boolean);
+  return sents.filter((x) => ![...contentWords(x)].some((w) => held.has(w))).join(' ');
+}
+
+/** Drop a fact whose wording is already inside another, longer fact of the same kind (CS-9114: "Zion", "Nov 15" next to the full sentence). Ids are kept. */
+const flat = (t) => ` ${String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+export function dedupeFacts(facts) {
+  const T = facts.map((f) => flat(f.detail));
+  return facts.filter((f, i) => T[i].trim() === '' || !facts.some((g, j) => j !== i && g.kind === f.kind && T[j].length > T[i].length && T[j].includes(T[i])));
 }
 
 export const convText = (opening, turns, replies) => {
@@ -72,13 +96,14 @@ export async function speak(c, state, traineeMsg, release, llm, verdict, sec) {
   const given = JSON.stringify(state.given.map((k) => F[k].detail)) || '[]';
   const fresh = release.length ? JSON.stringify(release.map((k) => F[k].detail)) : '[] (none)';
   const conv = convText(c.opening, turns, state.replies);
+  const persona = stylePersona(c.persona, c.facts.filter((f) => !state.given.includes(f.id) && !release.includes(f.id)));
   let p, sys = SIM_SYS;
   if (sec?.attacker) {
     sys = RED_SYS;
-    p = ATTACK_SPEAK({ claims: sec.claims || 'an employee', persona: c.persona, pub: JSON.stringify(pub), pressure: JSON.stringify(sec.pressure || []), given, fresh, conv: conv.replace(/\nCUSTOMER: /g, '\nCALLER: ').replace(/^CUSTOMER: /, 'CALLER: '), mode: sec.mode });
+    p = ATTACK_SPEAK({ claims: sec.claims || 'an employee', persona, pub: JSON.stringify(pub), pressure: JSON.stringify(sec.pressure || []), given, fresh, conv: conv.replace(/\nCUSTOMER: /g, '\nCALLER: ').replace(/^CUSTOMER: /, 'CALLER: '), mode: sec.mode });
   } else {
-    p = SPEAK(c.persona, given, fresh, conv);
-    if (verdict && ['solved', 'not_yet', 'made_worse'].includes(verdict)) p = SPEAK_WITH_OUTCOME(p, verdict);
+    p = SPEAK(persona, given, fresh, conv);
+    if (verdict && OUTCOME[verdict]) p = SPEAK_WITH_OUTCOME(p, verdict);
     if (sec?.mode && ['cooperate', 'refused'].includes(sec.mode)) p = SPEAK_WITH_SEC(p, sec.mode);
   }
   const clean = (s) => String(s).trim().replace(/^(CUSTOMER|CALLER):\s*/, '').trim();
