@@ -64,21 +64,24 @@ test('debrief: an active run gets a progress summary; it ends only on an explici
   assert.match(d, /never asked for/);
 });
 
-test('chat with two active runs: replies and end requests ask which run, a run id picks it', async () => {
+test('chat with two active runs: a reply goes to the latest activity and says so; an end request asks which run', async () => {
   const { app, trackId } = await setup();
   await app.svc.assign(LEAD, trackId, [TRAINEE]);
   const cases = (await app.svc.home(TRAINEE)).tracks[0].cases;
   const r1 = await app.svc.startRun(TRAINEE, cases[0].id);
   const r2 = await app.svc.startRun(TRAINEE, cases[1].id);
-  const ask = await A.sendPracticeReply(app.svc, TRAINEE, { message: 'Which network are you on?' });
-  assert.match(ask, /2 active practice runs/);
-  assert.ok(ask.includes(r1.id) && ask.includes(r2.id));
-  assert.equal(app.jobs.length, 0);
-  assert.match(await A.practiceDebrief(app.svc, TRAINEE, { endRun: true }), /which one to end/);
-  const sent = await A.sendPracticeReply(app.svc, TRAINEE, { message: 'Which network are you on?', runId: r1.id });
-  assert.match(sent, /^Customer:/);
+  const sent1 = await A.sendPracticeReply(app.svc, TRAINEE, { message: 'Which network are you on?', runId: r1.id });
+  assert.match(sent1, /^Customer:/);
+  assert.doesNotMatch(sent1, /active runs/, 'a run id needs no note');
   const runs = await app.svc.activeRuns(TRAINEE);
   assert.equal(runs[0].id, r1.id, 'latest activity first');
+  const sent2 = await A.sendPracticeReply(app.svc, TRAINEE, { message: 'Which version do you have?' });
+  assert.match(sent2, new RegExp(`Sent in Practice case \\d+, run ${r1.id}[^]*2 active runs[^]*${r2.id}`));
+  assert.equal((await app.repo.turnsForRun(r1.id)).length, 2);
+  assert.equal((await app.repo.turnsForRun(r2.id)).length, 0);
+  const ask = await A.practiceDebrief(app.svc, TRAINEE, { endRun: true });
+  assert.match(ask, /2 active practice runs. Tell me which one to end/);
+  assert.equal((await app.svc.activeRuns(TRAINEE)).length, 2, 'nothing ended');
   assert.match(await A.practiceDebrief(app.svc, TRAINEE, {}), new RegExp(`Practice run ${r1.id}[^]*latest activity`));
 });
 

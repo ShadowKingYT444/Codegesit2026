@@ -99,24 +99,26 @@ export const listPracticeTickets = async (s, me, p) => {
   return lines.join('\n') + picks;
 };
 
-/** More than one active run and no run id: ask which one (latest activity first), never guess. */
+/** More than one active run, no run id, and a request to end one: ask which (latest activity first), never guess. */
 const whichRun = (runs, what) => `You have ${runs.length} active practice runs. Tell me which one to ${what} (give its run id):\n${runs.map((r) => `- ${r.id}: ${r.label}, "${r.summary}" (${r.turns} replies so far)`).join('\n')}`;
 
 /** send-practice-reply: send the trainee's reply in their active practice run and return the customer's answer and the grade. */
 export const sendPracticeReply = async (s, me, p) => {
   if (!String(p.message || '').trim()) return 'Give me the reply to send to the customer.';
   let run = p.runId ? await s.runView(me, p.runId) : null;
+  let note = '';
   if (!run) {
+    // no run id: the active run with the latest activity (last reply or start), and say so when there are others
     const active = await s.activeRuns(me);
-    if (active.length > 1) return whichRun(active, 'reply in');
     run = active[0] || null;
+    if (active.length > 1) note = `\n(Sent in ${run.label}, run ${run.id}: your active run with the latest activity. You have ${active.length} active runs; give a run id to reply in another: ${active.slice(1).map((r) => `${r.id} (${r.label})`).join(', ')}.)`;
   }
   if (!run) return 'You have no active practice run. Start one with start-practice.';
   // waits up to 45 seconds; after that the queue finishes the turn and the trainee sees it in Ride-Along
   const { turnId, timedOut } = await s.send(me, run.id, p.message, { inline: true });
   const { turn, runStatus } = await s.getTurn(me, turnId);
   if (turn.status === 'failed') return 'The customer could not answer just now. Send the reply again.';
-  if (timedOut && turn.status === 'pending') return 'The customer is taking longer than usual to answer. The answer and its grade will appear in Ride-Along in a minute (the run waits under "Continue"). Wait for it before sending your next reply.';
+  if (timedOut && turn.status === 'pending') return `The customer is taking longer than usual to answer. The answer and its grade will appear in Ride-Along in a minute (the run waits under "Continue"). Wait for it before sending your next reply.${note}`;
   const OUTCOME_TEXT = {
     solved: '\nThe customer confirmed the fix worked. Run solved. Use practice-debrief to compare with the real ticket.',
     limit: '\nTurn limit reached. Use practice-debrief to see the real ticket.',
@@ -126,7 +128,7 @@ export const sendPracticeReply = async (s, me, p) => {
   };
   const outcome = OUTCOME_TEXT[runStatus] || (turn.verdict === 'blocked' ? '\nNeeds a step first: the fix sounds right, but the customer is waiting on a step with them (a check, an approval or a detail) before it can work.' : '');
   const grade = timedOut && turn.status !== 'done' ? 'Grade: still coming. It will show under this reply in Ride-Along in a moment.' : gradeText(turn);
-  return `Customer: "${turn.reply}"\n${grade}${outcome}`;
+  return `Customer: "${turn.reply}"\n${grade}${outcome}${note}`;
 };
 
 /** Progress of an active run: replies used, details drawn out, grade marks. Never the verdict or the fix. */
