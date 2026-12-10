@@ -9,9 +9,12 @@ export async function call(name, payload = {}) {
   let r;
   if (inForge) r = await (await getBridge()).invoke(name, payload);
   else if (import.meta.env.DEV || import.meta.env.MODE === 'test') { mock ||= (await import('./mock.js')).mockBackend(); r = await mock(name, payload); } else r = { ok: false, error: { message: 'Open Ride-Along from Jira.' } };
-  if (!r || r.ok === false) throw new Error(r?.error?.message || 'Request failed');
+  if (!r || r.ok === false) { const e = new Error(r?.error?.message || 'Request failed'); e.code = r?.error?.code || ''; throw e; }
   return r.data;
 }
+
+/** Tests: start the next call on a fresh fixture backend (it reads the URL parameters when it starts). */
+export function resetMock() { mock = null; }
 
 export async function moduleKey() {
   if (!inForge) return new URLSearchParams(location.search).get('module') || 'ride-along-queue-page';

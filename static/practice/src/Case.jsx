@@ -6,7 +6,7 @@ export default function Case({ caseId, go }) {
   const c = useLoad(() => call('caseDetail', { caseId }), [caseId]);
   const test = useAction(async () => { const run = await call('previewCase', { caseId }); go('preview', { runId: run.id }); });
   if (c.loading && !c.data) return <Spinner />;
-  if (c.error) return <ErrorBox error={c.error} onRetry={c.reload} />;
+  if (c.error) return <ErrorBox error={c.error} code={c.code} onRetry={c.reload} />;
   const d = c.data;
   return (
     <div className="stack">

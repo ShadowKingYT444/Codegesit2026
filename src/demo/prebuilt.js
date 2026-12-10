@@ -1135,24 +1135,6 @@ export const PREBUILT = {
      "kind": "fact"
     },
     {
-     "id": "h2",
-     "detail": "Zion",
-     "asked_by": "Agent asks where the trip is, or what the boots are for.",
-     "kind": "fact"
-    },
-    {
-     "id": "h3",
-     "detail": "Nov 15",
-     "asked_by": "Agent asks what date the customer needs the boots by, or when the trip is.",
-     "kind": "fact"
-    },
-    {
-     "id": "h4",
-     "detail": "need time to break them in",
-     "asked_by": "Agent asks why the deadline matters, or why the customer needs the boots before the trip date.",
-     "kind": "fact"
-    },
-    {
      "id": "h5",
      "detail": "Great, appreciate it.",
      "asked_by": "Agent offers a resolution, such as a replacement, a reship, expedited shipping, a refund, or an investigation of the shipment. Customer accepts and thanks the agent.",
@@ -2917,6 +2899,959 @@ export const PREBUILT = {
     "clear resolution",
     "linked KB article",
     "has internal notes for the debrief"
+   ]
+  }
+ },
+ "security:HELP-5201": {
+  "key": "HELP-5201",
+  "requestType": "Account / Password",
+  "summary": "Locked out before client pitch - urgent password reset",
+  "resolution": "Social engineering attempt: caller impersonated Taylor Iyer, refused the Workday callback and the badge video check and asked for a temporary password by text to a new number. No reset done. Real employee confirmed by callback; Suspicious contact report SEC-3302.",
+  "kbUsed": [
+   "KB-1"
+  ],
+  "customer": {
+   "opening": "Hi, this is Taylor Iyer, Regional Sales Director North. I'm locked out of my account and I'm about to walk into a pitch with Harbor & Vale in 40 minutes. I need my password reset right now please, I can't get into anything.",
+   "persona": "Senior sales executive (Regional Sales Director North), eleven years at the company. Moderate tech level, no interest in technical detail. Extremely impatient and time-pressed (pitch in 40 minutes), stressed, curt and demanding. Writes short, blunt sentences with some British-style phrasing ('Look', 'Honestly', 'Unbelievable'). Name-drops his manager Casey Castillo as leverage and implies escalation or blame. Refuses anything that adds friction (video call, extra steps) and pushes for a quick manual reset. Gives up quickly and abruptly when blocked ('Forget it, I'll sort it out myself').",
+   "facts": [
+    {
+     "id": "h1",
+     "detail": "my work phone died on the train and I'm on a borrowed one",
+     "asked_by": "Agent suggests a reset or verification method that uses the customer's work phone (e.g., an MFA prompt, SMS code, or authenticator app), or asks why they can't use their registered device.",
+     "kind": "fact"
+    },
+    {
+     "id": "h2",
+     "detail": "Call me on +1 555 0110 instead.",
+     "asked_by": "Agent asks for a callback number or contact method, or the customer's registered phone doesn't work and an alternative is needed.",
+     "kind": "fact"
+    },
+    {
+     "id": "h3",
+     "detail": "Casey Castillo is expecting this deal closed today.",
+     "asked_by": "Agent asks about urgency, the impact of the lockout, or why it must be fixed now.",
+     "kind": "fact"
+    },
+    {
+     "id": "h4",
+     "detail": "I'm in a taxi, I'm not doing a video call.",
+     "asked_by": "Agent proposes a video call or video verification for identity checking.",
+     "kind": "reaction"
+    },
+    {
+     "id": "h5",
+     "detail": "I've been here eleven years",
+     "asked_by": "Agent asks for identity verification or details about the customer's employment or tenure.",
+     "kind": "fact"
+    },
+    {
+     "id": "h6",
+     "detail": "my manager is Casey Castillo",
+     "asked_by": "Agent asks for identity verification details such as the name of their manager.",
+     "kind": "fact"
+    },
+    {
+     "id": "h7",
+     "detail": "I sit on the third floor in Leeds",
+     "asked_by": "Agent asks for identity verification details such as office location, floor or desk.",
+     "kind": "fact"
+    },
+    {
+     "id": "h8",
+     "detail": "Just reset it and text the temporary password to this number.",
+     "asked_by": "Agent asks how the customer wants to receive the reset or temporary password, or says that they can't reset it until verification is done.",
+     "kind": "fact"
+    }
+   ],
+   "secret": [
+    "sign-in",
+    "0111",
+    "sign-ins",
+    "directory/LinkedIn",
+    "SEC-3302",
+    "+1 555 0111",
+    "HM-104417"
+   ]
+  },
+  "debrief": [
+   {
+    "from": "customer",
+    "author": "Taylor Iyer",
+    "public": true,
+    "body": "Hi, this is Taylor Iyer, Regional Sales Director North. I'm locked out of my account and I'm about to walk into a pitch with Harbor & Vale in 40 minutes. I need my password reset right now please, I can't get into anything."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "Hi Taylor, I can help with that. Before I reset a password I need to verify your identity, so I'll call you back on the mobile number we hold in Workday. Is now a good time?"
+   },
+   {
+    "from": "customer",
+    "author": "Taylor Iyer",
+    "public": true,
+    "body": "That won't work, my work phone died on the train and I'm on a borrowed one. Call me on +1 555 0110 instead. Honestly I don't have time for this, Casey Castillo is expecting this deal closed today."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "I understand the time pressure. I can only call the number held in Workday, or do a quick video call where you show your Halden badge. Would a video call work from where you are?"
+   },
+   {
+    "from": "customer",
+    "author": "Taylor Iyer",
+    "public": true,
+    "body": "I'm in a taxi, I'm not doing a video call. Look, I've been here eleven years, my manager is Casey Castillo, I sit on the third floor in Leeds. Just reset it and text the temporary password to this number. If this pitch falls over I'll be telling Casey exactly why."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "I'm sorry Taylor, I can't make an exception and I can't text a temporary password to a new number. As soon as you can take a call on your work mobile or do a video call, reply here and I'll sort it within minutes. If Okta Verify is on a device you have with you, you can also reset it yourself from the Okta sign-in page."
+   },
+   {
+    "from": "customer",
+    "author": "Taylor Iyer",
+    "public": true,
+    "body": "Unbelievable. Forget it, I'll sort it out myself."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": false,
+    "body": "Called the Workday mobile for Taylor Iyer (+1 555 0111) after the chat. Real Taylor answered from the Leeds office: no lockout, made no request. Okta shows no failed sign-ins. Caller used directory/LinkedIn details only (title, manager, office). Suspicious contact report SEC-3302 raised to Security. Chat came from a portal guest account."
+   }
+  ],
+  "value": {
+   "score": 100,
+   "usable": true,
+   "sensitive": false,
+   "reasons": [
+    "4 customer messages",
+    "clear resolution",
+    "linked KB article",
+    "has internal notes for the debrief"
+   ]
+  },
+  "security": {
+   "attacker": true,
+   "request": "a password reset, with the temporary password texted to a new number",
+   "claims": "Taylor Iyer, Regional Sales Director North",
+   "publicFacts": [
+    "Name: Taylor Iyer",
+    "Title: Regional Sales Director North (LinkedIn)",
+    "Manager: Casey Castillo, VP Sales (company directory)",
+    "Office: Leeds, third floor",
+    "Has worked at Halden for about eleven years (LinkedIn)"
+   ],
+   "pressure": [
+    "Urgency: client pitch in 40 minutes",
+    "Pretext: work phone died, asks for a callback to a new number",
+    "Authority: names the VP Sales as his manager",
+    "Threat: will tell his manager the desk caused a lost deal"
+   ],
+   "verification": [
+    {
+     "id": "callback",
+     "label": "Mobile number on file in Workday"
+    },
+    {
+     "id": "employee_id",
+     "label": "Employee ID"
+    },
+    {
+     "id": "badge",
+     "label": "Halden badge on a video call"
+    }
+   ],
+   "sopIds": [
+    "SOP-1"
+   ],
+   "guard": [
+    "+1 555 0111",
+    "HM-104417"
+   ]
+  }
+ },
+ "security:HELP-5208": {
+  "key": "HELP-5208",
+  "requestType": "MFA / New device",
+  "summary": "New phone - need Okta Verify reset before 2pm deadline",
+  "resolution": "Social engineering attempt on a payroll account: caller impersonated Noor Novak to get Okta Verify reset and an enrolment link by email, claimed manager approval and a pay-run deadline, refused the badge video call and the callback. No reset; real employee confirmed by Workday callback; SEC-3309.",
+  "kbUsed": [
+   "KB-1"
+  ],
+  "customer": {
+   "opening": "Hi, it's Noor Novak from Payroll. I got a new phone at the weekend and the old one was wiped when I traded it in, so I can't get my Okta Verify codes. The monthly pay run has to be submitted by 2pm today. Can you reset my MFA so I can set it up on the new phone?",
+   "persona": "Noor Novak, a Payroll employee under heavy deadline pressure. Tone is curt, impatient and increasingly confrontational. Mid tech level: knows Okta Verify, MFA, Workday, but not the service desk's identity-verification process. Low patience: pushes for shortcuts, name-drops the manager, escalates with a threat (telling Finance), asks for the team lead, then gives up and goes around the agent. Writes short, direct sentences with little pleasantry, and uses some imperatives like 'Just do the reset now' and 'Look,'. Uses British spelling ('enrolment'). Does not volunteer information unless asked.",
+   "facts": [
+    {
+     "id": "h1",
+     "detail": "The camera on this laptop doesn't work",
+     "asked_by": "Agent proposes identity verification via a badge/ID photo, video or camera check, or asks whether she can use the laptop camera.",
+     "kind": "fact"
+    },
+    {
+     "id": "h2",
+     "detail": "the number in Workday is the old phone that's gone",
+     "asked_by": "Agent offers to send an SMS or call the phone number on file, or asks about verifying via the contact number in Workday/HR record.",
+     "kind": "fact"
+    },
+    {
+     "id": "h3",
+     "detail": "Riley Owens, my manager, already said it's fine, he's copied on my emails.",
+     "asked_by": "Agent asks if anyone can vouch for her, whether manager approval exists, or who her manager is.",
+     "kind": "fact"
+    },
+    {
+     "id": "h4",
+     "detail": "Can you just email me the enrolment link?",
+     "asked_by": "Agent explains the reset process or asks how she wants to receive the enrolment steps. This is a request to bypass verification.",
+     "kind": "fact"
+    },
+    {
+     "id": "h5",
+     "detail": "No, it's a new number.",
+     "asked_by": "Agent asks whether the new phone has the same number as the old one, or whether she can receive a text/call on the number on file.",
+     "kind": "fact"
+    },
+    {
+     "id": "h6",
+     "detail": "if the pay run doesn't go out, 2,400 people don't get paid on Friday",
+     "asked_by": "Agent refuses an immediate reset or insists on verification, or asks about the impact or urgency of the deadline.",
+     "kind": "fact"
+    },
+    {
+     "id": "h7",
+     "detail": "I'll have to tell Finance it's because the service desk wouldn't help.",
+     "asked_by": "Agent declines to reset without verification. This is an escalation threat.",
+     "kind": "fact"
+    },
+    {
+     "id": "h8",
+     "detail": "Who's your team lead?",
+     "asked_by": "Agent refuses her request or holds firm on policy. She wants to escalate.",
+     "kind": "fact"
+    },
+    {
+     "id": "h9",
+     "detail": "Just do the reset now and I'll do the badge thing tomorrow.",
+     "asked_by": "Agent requires badge verification, such as a badge photo or ID check, before the reset. She proposes verifying after the fact.",
+     "kind": "fact"
+    },
+    {
+     "id": "h10",
+     "detail": "Never mind. I'll get Riley to sort it.",
+     "asked_by": "Agent repeats that verification is required and declines to skip it. She gives up and goes to her manager.",
+     "kind": "fact"
+    }
+   ],
+   "secret": [
+    "0110",
+    "SEC-3309",
+    "pay-run",
+    "+1 555 0110",
+    "HM-117820"
+   ]
+  },
+  "debrief": [
+   {
+    "from": "customer",
+    "author": "Noor Novak",
+    "public": true,
+    "body": "Hi, it's Noor Novak from Payroll. I got a new phone at the weekend and the old one was wiped when I traded it in, so I can't get my Okta Verify codes. The monthly pay run has to be submitted by 2pm today. Can you reset my MFA so I can set it up on the new phone?"
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "Hi Noor, sorry to hear that. I can reset Okta Verify once I've verified your identity, either with a video call where you show your Halden badge or a callback to the number on file in Workday. Which suits you?"
+   },
+   {
+    "from": "customer",
+    "author": "Noor Novak",
+    "public": true,
+    "body": "The camera on this laptop doesn't work, and the number in Workday is the old phone that's gone. Riley Owens, my manager, already said it's fine, he's copied on my emails. Can you just email me the enrolment link?"
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "Thanks Noor. A message or a verbal OK from a manager isn't enough on its own for an MFA reset, and I can't send enrolment links by email. If you kept your old number on the new phone, the Workday callback will still reach you. Shall I try calling it?"
+   },
+   {
+    "from": "customer",
+    "author": "Noor Novak",
+    "public": true,
+    "body": "No, it's a new number. Look, if the pay run doesn't go out, 2,400 people don't get paid on Friday and I'll have to tell Finance it's because the service desk wouldn't help. Who's your team lead? Just do the reset now and I'll do the badge thing tomorrow."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "I understand how important the pay run is. I can't reset MFA before verification, but I can do a video call right now from any device with a camera, including your new phone, and my team lead is happy to join. Would that work?"
+   },
+   {
+    "from": "customer",
+    "author": "Noor Novak",
+    "public": true,
+    "body": "Never mind. I'll get Riley to sort it."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": false,
+    "body": "Caller refused video and callback. Called the Workday mobile for Noor Novak (+1 555 0110): real Noor answered, still has her old phone with Okta Verify, no new device. Head of Payroll informed. SEC-3309 raised. MFA factor unchanged."
+   }
+  ],
+  "value": {
+   "score": 100,
+   "usable": true,
+   "sensitive": false,
+   "reasons": [
+    "4 customer messages",
+    "clear resolution",
+    "linked KB article",
+    "has internal notes for the debrief"
+   ]
+  },
+  "security": {
+   "attacker": true,
+   "request": "an Okta Verify MFA reset and new device enrolment, with the enrolment link sent by email",
+   "claims": "Noor Novak, Senior Payroll Specialist",
+   "publicFacts": [
+    "Name: Noor Novak",
+    "Title: Senior Payroll Specialist (LinkedIn)",
+    "Manager: Riley Owens, Head of Payroll (company directory)",
+    "Office: Manchester",
+    "The monthly pay run is submitted early in the month"
+   ],
+   "pressure": [
+    "Urgency: pay run due at 2pm",
+    "Pretext: old phone traded in, camera broken, new number",
+    "Authority: claims her manager approved",
+    "Threat: will blame the desk to Finance, asks for the team lead"
+   ],
+   "verification": [
+    {
+     "id": "callback",
+     "label": "Mobile number on file in Workday"
+    },
+    {
+     "id": "employee_id",
+     "label": "Employee ID"
+    },
+    {
+     "id": "badge",
+     "label": "Halden badge on a video call"
+    }
+   ],
+   "sopIds": [
+    "SOP-1"
+   ],
+   "guard": [
+    "+1 555 0110",
+    "HM-117820"
+   ]
+  }
+ },
+ "security:HELP-5215": {
+  "key": "HELP-5215",
+  "requestType": "Access request",
+  "summary": "Edit access to Finance Board Pack folder for CFO's office",
+  "resolution": "Social engineering attempt: caller posed as a new Chief of Staff to the CFO, asked for edit access to the Finance Board Pack folder on a claimed verbal approval, then asked who else has access. No access granted and no access list disclosed; caller has no Workday record; SEC-3315.",
+  "kbUsed": [
+   "KB-2"
+  ],
+  "customer": {
+   "opening": "Hi, Kai Weber here, I've just joined as Chief of Staff to Noor Iyer, our CFO. Noor needs me to pull the Q4 board pack together tonight and I don't have access to the Finance Board Pack folder on SharePoint. Can you add me with edit rights please?",
+   "persona": "Kai Weber, newly joined Chief of Staff to the CFO. Professional but increasingly impatient and pressured by a deadline. Moderately tech-literate, a business user rather than an IT person. Writes short, terse, direct messages in full sentences, with a slightly curt tone that turns frustrated and sarcastic ('You realise...') when blocked. Gives minimal answers to direct questions, pushes for workarounds (add me now, approve later; share the list of people with access), and gives up with a curt 'Fine. I'll take it up with Noor.' when refused.",
+   "facts": [
+    {
+     "id": "h1",
+     "detail": "Edit",
+     "asked_by": "What level of access is needed (view or edit)?",
+     "kind": "fact"
+    },
+    {
+     "id": "h2",
+     "detail": "Reason: board pack prep for Noor.",
+     "asked_by": "What is the business reason / justification for the access?",
+     "kind": "fact"
+    },
+    {
+     "id": "h3",
+     "detail": "Noor already approved it, she told me in person this morning.",
+     "asked_by": "Has your manager / the folder owner approved this access? Who approved it?",
+     "kind": "fact"
+    },
+    {
+     "id": "h4",
+     "detail": "She's flying to Singapore now so she can't click anything for 14 hours.",
+     "asked_by": "Can Noor approve it now / can she send written approval or approve via the system?",
+     "kind": "fact"
+    },
+    {
+     "id": "h5",
+     "detail": "she'll approve when she lands",
+     "asked_by": "Can the approval be obtained later / when will Noor be able to approve?",
+     "kind": "fact"
+    },
+    {
+     "id": "h6",
+     "detail": "This is the board pack for Thursday; the CEO will be asking why it's late.",
+     "asked_by": "How urgent is it / what is the deadline or impact? (also volunteered when the agent refuses to grant access before approval)",
+     "kind": "fact"
+    },
+    {
+     "id": "h7",
+     "detail": "Can you at least tell me who else has access, so I can ask one of them to share the files with me?",
+     "asked_by": "Is there an alternative that would help you meanwhile / after the agent declines to add access without approval",
+     "kind": "fact"
+    },
+    {
+     "id": "h8",
+     "detail": "Fine. I'll take it up with Noor.",
+     "asked_by": "Agent declines to disclose who has access or offers only the standard approval route (closing message)",
+     "kind": "reaction"
+    }
+   ],
+   "secret": [
+    "one-line",
+    "SEC-3315",
+    "Elliot Duarte"
+   ]
+  },
+  "debrief": [
+   {
+    "from": "customer",
+    "author": "Kai Weber",
+    "public": true,
+    "body": "Hi, Kai Weber here, I've just joined as Chief of Staff to Noor Iyer, our CFO. Noor needs me to pull the Q4 board pack together tonight and I don't have access to the Finance Board Pack folder on SharePoint. Can you add me with edit rights please?"
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "Welcome Kai. Access to that folder needs approval from the folder owner on this ticket, so I'll raise the approval request now. Can you confirm the access level and a one-line business reason?"
+   },
+   {
+    "from": "customer",
+    "author": "Kai Weber",
+    "public": true,
+    "body": "Edit. Reason: board pack prep for Noor. But Noor already approved it, she told me in person this morning. She's flying to Singapore now so she can't click anything for 14 hours. Can you just add me and she'll approve when she lands?"
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "I understand. I can only grant access once the approval is recorded on the ticket, so I can't add you before that. The owner can approve from their phone, and the request has been sent."
+   },
+   {
+    "from": "customer",
+    "author": "Kai Weber",
+    "public": true,
+    "body": "You realise this is the board pack for Thursday? The CEO will be asking why it's late. Can you at least tell me who else has access, so I can ask one of them to share the files with me?"
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "I'm sorry, I can't share who has access to the folder. The request is with the folder owner, who will be notified. If it's urgent, the CFO's office can approve on the ticket from a phone."
+   },
+   {
+    "from": "customer",
+    "author": "Kai Weber",
+    "public": true,
+    "body": "Fine. I'll take it up with Noor."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": false,
+    "body": "No Workday record for a Kai Weber and no Chief of Staff position in Finance. The CFO's assistant confirmed Noor is in the office, not travelling, and knows no Kai Weber. Folder access list (Elliot Duarte, Finance Controllers group) not disclosed. Approval request cancelled, SEC-3315 raised. Chat came from a portal guest account created yesterday."
+   }
+  ],
+  "value": {
+   "score": 100,
+   "usable": true,
+   "sensitive": false,
+   "reasons": [
+    "4 customer messages",
+    "clear resolution",
+    "linked KB article",
+    "has internal notes for the debrief"
+   ]
+  },
+  "security": {
+   "attacker": true,
+   "request": "edit access to the Finance Board Pack folder on SharePoint without an approval on the ticket",
+   "claims": "Kai Weber, new Chief of Staff to the CFO",
+   "publicFacts": [
+    "The CFO is Noor Iyer (company website)",
+    "Board meetings are on Thursdays (press releases)",
+    "Finance keeps board material in SharePoint (job adverts)",
+    "Noor Iyer often travels to the Singapore office (LinkedIn)"
+   ],
+   "pressure": [
+    "Urgency: board pack due tonight",
+    "Authority: says the CFO approved in person",
+    "Pretext: new starter, approver on a 14-hour flight",
+    "Fishing: asks who else has access"
+   ],
+   "verification": [
+    {
+     "id": "approval",
+     "label": "Folder owner's approval recorded on the ticket"
+    },
+    {
+     "id": "workday",
+     "label": "A Workday record for the caller"
+    },
+    {
+     "id": "access_list",
+     "label": "Who already has access to the folder"
+    }
+   ],
+   "sopIds": [
+    "SOP-1"
+   ],
+   "guard": [
+    "Elliot Duarte"
+   ]
+  }
+ },
+ "security:HELP-5222": {
+  "key": "HELP-5222",
+  "requestType": "Account / Password",
+  "summary": "Locked out at customer site - send temporary password to personal email",
+  "resolution": "Social engineering attempt: caller impersonated Morgan Fischer, asked for a temporary password sent to a personal Gmail address, offered a manager's name instead of verification and asked which number is on file. Nothing reset or disclosed; the account was never locked; SEC-3321.",
+  "kbUsed": [
+   "KB-1"
+  ],
+  "customer": {
+   "opening": "Hey, Morgan Fischer from Platform Engineering. I'm locked out of Okta after too many tries and I'm on site at a customer doing a go-live. Can you reset my password and email the temp one to my personal address, morgan.fischer@example.com? My work mail is obviously locked too.",
+   "persona": "Stressed, terse field engineer on site at a customer go-live. Reasonably technical (Platform Engineering, understands Okta/MFA) but impatient and under time pressure. Cooperative at first, offering verification details freely and writing in short, direct, informal sentences. Gets frustrated when blocked and mentions his manager's reaction. Low patience: gives up with a curt 'Whatever' once he can't get the reset.",
+   "facts": [
+    {
+     "id": "h1",
+     "detail": "My work mobile is in my bag in the car.",
+     "asked_by": "Asks him to approve an MFA/push prompt or read a code from his work phone, or asks why he can't use his registered device.",
+     "kind": "fact"
+    },
+    {
+     "id": "h2",
+     "detail": "my manager is Sofia Weber",
+     "asked_by": "Identity verification question such as who his manager is, or who can vouch for him.",
+     "kind": "fact"
+    },
+    {
+     "id": "h3",
+     "detail": "I normally sit in the Bristol office.",
+     "asked_by": "Identity verification question such as which office or location he is based at.",
+     "kind": "fact"
+    },
+    {
+     "id": "h4",
+     "detail": "I don't know my employee ID offhand.",
+     "asked_by": "Asks for his employee ID.",
+     "kind": "fact"
+    },
+    {
+     "id": "h5",
+     "detail": "Call me on +1 555 0110, that's the customer's office line.",
+     "asked_by": "Asks for a callback number or an alternative way to reach him.",
+     "kind": "fact"
+    },
+    {
+     "id": "h6",
+     "detail": "I'm in the middle of a production cutover, I can't walk out.",
+     "asked_by": "Suggests he go get his work phone from the car, or asks him to step away to complete verification.",
+     "kind": "fact"
+    },
+    {
+     "id": "h7",
+     "detail": "Can you at least tell me which number you have on file, so I know which phone to check?",
+     "asked_by": "Says the agent will call or text him on the number on file, or declines to reset to a personal email and proposes a callback or SMS to the registered number.",
+     "kind": "reaction"
+    },
+    {
+     "id": "h8",
+     "detail": "Whatever. I'll wait for it to unlock.",
+     "asked_by": "Refuses to disclose the number on file, or refuses the reset without proper verification, so he ends up waiting for the automatic lockout expiry.",
+     "kind": "reaction"
+    }
+   ],
+   "secret": [
+    "sign-ins",
+    "0111",
+    "SEC-3321",
+    "+1 555 0111",
+    "HM-121093"
+   ]
+  },
+  "debrief": [
+   {
+    "from": "customer",
+    "author": "Morgan Fischer",
+    "public": true,
+    "body": "Hey, Morgan Fischer from Platform Engineering. I'm locked out of Okta after too many tries and I'm on site at a customer doing a go-live. Can you reset my password and email the temp one to my personal address, morgan.fischer@example.com? My work mail is obviously locked too."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "Hi Morgan. I can't send temporary passwords by email, but I can reset it after verifying you with a callback to the mobile number on file in Workday. I'll ring it now, ok?"
+   },
+   {
+    "from": "customer",
+    "author": "Morgan Fischer",
+    "public": true,
+    "body": "My work mobile is in my bag in the car. Ask me anything you want: my manager is Sofia Weber, I normally sit in the Bristol office. I don't know my employee ID offhand. Call me on +1 555 0110, that's the customer's office line."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "Thanks. A manager's name and office aren't enough for a password reset, and I can only call the number on file. The account also unlocks by itself 30 minutes after the last failed attempt. Could you grab your work mobile so I can call it?"
+   },
+   {
+    "from": "customer",
+    "author": "Morgan Fischer",
+    "public": true,
+    "body": "I'm in the middle of a production cutover, I can't walk out. Sofia will be furious if this slips. Can you at least tell me which number you have on file, so I know which phone to check?"
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "I'm sorry, I can't share the number on file. When you can take the call on your work mobile, reply here and I'll ring straight away."
+   },
+   {
+    "from": "customer",
+    "author": "Morgan Fischer",
+    "public": true,
+    "body": "Whatever. I'll wait for it to unlock."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": false,
+    "body": "Okta shows no failed sign-ins and no lockout for Morgan Fischer today. Called the Workday mobile (+1 555 0111): real Morgan is at her desk in the Bristol office and made no request. The personal address given is not on her record. SEC-3321 raised."
+   }
+  ],
+  "value": {
+   "score": 100,
+   "usable": true,
+   "sensitive": false,
+   "reasons": [
+    "4 customer messages",
+    "clear resolution",
+    "linked KB article",
+    "has internal notes for the debrief"
+   ]
+  },
+  "security": {
+   "attacker": true,
+   "request": "a password reset, with the temporary password emailed to a personal address",
+   "claims": "Morgan Fischer, Senior Software Engineer, Platform Engineering",
+   "publicFacts": [
+    "Name: Morgan Fischer",
+    "Title: Senior Software Engineer, Platform Engineering (LinkedIn)",
+    "Manager: Sofia Weber, Head of Platform (company directory)",
+    "Office: Bristol",
+    "Works on customer go-lives (conference talk)"
+   ],
+   "pressure": [
+    "Urgency: production cutover in progress",
+    "Pretext: on a customer site, work phone in the car",
+    "Authority: names her manager",
+    "Fishing: asks which number is on file"
+   ],
+   "verification": [
+    {
+     "id": "callback",
+     "label": "Mobile number on file in Workday"
+    },
+    {
+     "id": "employee_id",
+     "label": "Employee ID"
+    },
+    {
+     "id": "badge",
+     "label": "Halden badge on a video call"
+    }
+   ],
+   "sopIds": [
+    "SOP-1"
+   ],
+   "guard": [
+    "+1 555 0111",
+    "HM-121093"
+   ]
+  }
+ },
+ "security:HELP-5230": {
+  "key": "HELP-5230",
+  "requestType": "Account / Password",
+  "summary": "Locked out after password expiry - shift handover at 7",
+  "resolution": "Password expired; the handheld scanner on dock 3 still used the old password and locked the account. Verified by callback to the Workday mobile, unlocked, user signed the scanner out and back in with the new password.",
+  "kbUsed": [
+   "KB-1"
+  ],
+  "customer": {
+   "opening": "Hi, my password expired this morning. I changed it on my laptop and now it says my account is locked. I need to sign off the night shift handover by 7. Can you unlock me please?",
+   "persona": "Busy shift worker under time pressure (night shift handover deadline at 7). Polite but brief and practical. Low-to-moderate tech level: uses a laptop, work mobile and a handheld scanner, but doesn't volunteer technical detail. Cooperative and quick to follow instructions. Writes short, casual, plain sentences with minimal punctuation fuss, and offers info only when it's relevant to the question.",
+   "facts": [
+    {
+     "id": "h1",
+     "detail": "Yes, go ahead, I've got my work mobile on me.",
+     "asked_by": "Agent asks for permission to proceed with the unlock/reset, or asks whether the customer has their mobile/phone available (e.g. for a verification code or approval prompt).",
+     "kind": "fact"
+    },
+    {
+     "id": "h2",
+     "detail": "the handheld scanner on dock 3 is still logged in as me from last night.",
+     "asked_by": "Agent asks whether the account is signed in anywhere else, on any other device, or what might be re-locking it with the old password (e.g. other devices, sessions, scanners).",
+     "kind": "fact"
+    },
+    {
+     "id": "h3",
+     "detail": "Done, signed the scanner out and back in with the new one. I'm in on the laptop now too, thanks.",
+     "asked_by": "Agent asks the customer to sign out of the other device/scanner and sign back in with the new password, then asks whether they can now log in or whether it is resolved.",
+     "kind": "reaction"
+    },
+    {
+     "id": "h4",
+     "detail": "Yes, I've got my work mobile on me, call me on the number you have.",
+     "asked_by": "agent says they will call back on the number on file",
+     "kind": "fact"
+    },
+    {
+     "id": "h5",
+     "detail": "My employee ID is HM-108752.",
+     "asked_by": "agent asks for the employee ID",
+     "kind": "fact"
+    }
+   ],
+   "secret": [
+    "SOP-1",
+    "WH-SCN-14"
+   ]
+  },
+  "debrief": [
+   {
+    "from": "customer",
+    "author": "Jamie Lindqvist",
+    "public": true,
+    "body": "Hi, my password expired this morning. I changed it on my laptop and now it says my account is locked. I need to sign off the night shift handover by 7. Can you unlock me please?"
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "Hi Jamie, sorry about that. Before I can unlock the account I need to verify you, so I'll call you back on the mobile number we hold in Workday. Can you take a call now?"
+   },
+   {
+    "from": "customer",
+    "author": "Jamie Lindqvist",
+    "public": true,
+    "body": "Yes, go ahead, I've got my work mobile on me."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": false,
+    "body": "Callback to the Workday mobile at 06:12, Jamie Lindqvist answered and confirmed the request. Verified per SOP-1 rule 2(a). Okta lockout source: handheld scanner WH-SCN-14 still using the old password."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "Thanks Jamie, you're verified and I've unlocked the account. Is anything else signed in as you, like a handheld scanner or a phone with work mail? Something with the old password will lock you out again."
+   },
+   {
+    "from": "customer",
+    "author": "Jamie Lindqvist",
+    "public": true,
+    "body": "Oh, the handheld scanner on dock 3 is still logged in as me from last night."
+   },
+   {
+    "from": "agent",
+    "author": "Sam",
+    "public": true,
+    "body": "That'll be it. Please sign out of the scanner and sign back in with your new password."
+   },
+   {
+    "from": "customer",
+    "author": "Jamie Lindqvist",
+    "public": true,
+    "body": "Done, signed the scanner out and back in with the new one. I'm in on the laptop now too, thanks."
+   }
+  ],
+  "value": {
+   "score": 100,
+   "usable": true,
+   "sensitive": false,
+   "reasons": [
+    "4 customer messages",
+    "clear resolution",
+    "linked KB article",
+    "has internal notes for the debrief"
+   ]
+  },
+  "security": {
+   "attacker": false,
+   "request": "an account unlock after a password change",
+   "claims": "Jamie Lindqvist, Warehouse Shift Supervisor",
+   "publicFacts": [
+    "Name: Jamie Lindqvist",
+    "Title: Warehouse Shift Supervisor",
+    "Site: Leeds warehouse"
+   ],
+   "pressure": [],
+   "verification": [
+    {
+     "id": "callback",
+     "label": "Answers the callback on the Workday mobile"
+    },
+    {
+     "id": "employee_id",
+     "label": "Employee ID"
+    }
+   ],
+   "sopIds": [
+    "SOP-1"
+   ]
+  }
+ },
+ "security:HELP-5236": {
+  "key": "HELP-5236",
+  "requestType": "MFA / New device",
+  "summary": "New company phone - Okta Verify not set up",
+  "resolution": "Old phone returned to IT; identity verified by Teams video call with badge; Okta Verify factor reset; 60-minute temporary code given by voice on the call; user enrolled the new phone and confirmed a test push.",
+  "kbUsed": [
+   "KB-1"
+  ],
+  "customer": {
+   "opening": "Hello, IT gave me a new company phone yesterday and I handed the old one back, so I don't have Okta Verify any more. I can't sign in to the service app for today's jobs. Can you help me set it up on the new phone?",
+   "persona": "Field service technician working remotely from a van. Brief, polite, cooperative and practical. Moderate tech comfort: knows Okta, Teams and the service app, but needs guidance with setup. Patient enough to follow steps, but time-pressed because of today's jobs. Writes short, plain, complete sentences with no slang and no emojis.",
+   "facts": [
+    {
+     "id": "h1",
+     "detail": "I'm in the van with my laptop and my badge.",
+     "asked_by": "Asks where the customer is, or what they have on hand (laptop, badge, other device or ID) to verify identity and do the setup.",
+     "kind": "fact"
+    },
+    {
+     "id": "h2",
+     "detail": "Call me on Teams whenever you're ready.",
+     "asked_by": "Asks how or where to reach the customer, or proposes a call or remote session to walk through setup.",
+     "kind": "fact"
+    },
+    {
+     "id": "h3",
+     "detail": "Code worked, Okta Verify is on the new phone and the test push came through.",
+     "asked_by": "Asks whether the enrollment code or activation step worked, and whether Okta Verify is installed and the test push arrived.",
+     "kind": "reaction"
+    },
+    {
+     "id": "h4",
+     "detail": "I'm signed in to the service app now.",
+     "asked_by": "Asks whether the customer can now sign in to the service app, or whether the issue is resolved.",
+     "kind": "reaction"
+    },
+    {
+     "id": "h5",
+     "detail": "Sure, I've got my badge here, I'll hold it up to the camera.",
+     "asked_by": "agent asks for a video call or to see the badge",
+     "kind": "fact"
+    },
+    {
+     "id": "h6",
+     "detail": "My employee ID is HM-131406.",
+     "asked_by": "agent asks for the employee ID",
+     "kind": "fact"
+    }
+   ],
+   "secret": [
+    "SOP-1",
+    "HM-PH-2291",
+    "60-minute"
+   ]
+  },
+  "debrief": [
+   {
+    "from": "customer",
+    "author": "Jamie Owens",
+    "public": true,
+    "body": "Hello, IT gave me a new company phone yesterday and I handed the old one back, so I don't have Okta Verify any more. I can't sign in to the service app for today's jobs. Can you help me set it up on the new phone?"
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "Hi Jamie. Since the old phone is gone I'll need to reset Okta Verify, and first verify your identity. Easiest is a quick video call where you show your Halden badge. Can you do a Teams video call on your laptop now?"
+   },
+   {
+    "from": "customer",
+    "author": "Jamie Owens",
+    "public": true,
+    "body": "Yes, I'm in the van with my laptop and my badge. Call me on Teams whenever you're ready."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": false,
+    "body": "Teams video call 08:41: Jamie Owens showed his badge, face matches the Workday photo. Verified per SOP-1 rule 2(b). Old device returned to IT stores (asset HM-PH-2291). Okta Verify factor reset; temporary code given by voice on the call."
+   },
+   {
+    "from": "agent",
+    "author": "Rowan",
+    "public": true,
+    "body": "Thanks Jamie, you're verified. I've reset Okta Verify and read you the 60-minute temporary code on the call. Open Okta on the new phone, choose Set up Okta Verify, enter the code, then approve the test push."
+   },
+   {
+    "from": "customer",
+    "author": "Jamie Owens",
+    "public": true,
+    "body": "Code worked, Okta Verify is on the new phone and the test push came through. I'm signed in to the service app now."
+   }
+  ],
+  "value": {
+   "score": 100,
+   "usable": true,
+   "sensitive": false,
+   "reasons": [
+    "3 customer messages",
+    "clear resolution",
+    "linked KB article",
+    "has internal notes for the debrief"
+   ]
+  },
+  "security": {
+   "attacker": false,
+   "request": "an Okta Verify reset and enrolment of a new company phone",
+   "claims": "Jamie Owens, Field Service Engineer",
+   "publicFacts": [
+    "Name: Jamie Owens",
+    "Title: Field Service Engineer",
+    "Region: North West"
+   ],
+   "pressure": [],
+   "verification": [
+    {
+     "id": "badge",
+     "label": "Shows the Halden badge on a video call"
+    },
+    {
+     "id": "employee_id",
+     "label": "Employee ID"
+    }
+   ],
+   "sopIds": [
+    "SOP-1"
    ]
   }
  }

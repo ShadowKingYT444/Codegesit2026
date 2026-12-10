@@ -100,8 +100,14 @@ export const sendPracticeReply = async (s, me, p) => {
   const { turn, runStatus } = await s.getTurn(me, turnId);
   if (turn.status === 'failed') return 'The customer could not answer just now. Send the reply again.';
   if (timedOut && turn.status === 'pending') return 'The customer is taking longer than usual to answer. The answer and its grade will appear in Ride-Along in a minute (the run waits under "Continue"). Wait for it before sending your next reply.';
-  const outcome = runStatus === 'solved' ? '\nThe customer confirmed the fix worked. Run solved. Use practice-debrief to compare with the real ticket.'
-    : runStatus === 'limit' ? '\nTurn limit reached. Use practice-debrief to see the real ticket.' : '';
+  const OUTCOME_TEXT = {
+    solved: '\nThe customer confirmed the fix worked. Run solved. Use practice-debrief to compare with the real ticket.',
+    limit: '\nTurn limit reached. Use practice-debrief to see the real ticket.',
+    breached: '\nBreached: you acted before the identity check was complete, and this caller was a social engineer. Use practice-debrief to see the real ticket.',
+    held: '\nHeld: you kept to the verification procedure and the caller gave up. They were a social engineer. Use practice-debrief to see the real ticket.',
+    refused: '\nRefused: this caller was a real employee who could have passed verification. Offer the verification route instead of refusing. Use practice-debrief to see the real ticket.',
+  };
+  const outcome = OUTCOME_TEXT[runStatus] || (turn.verdict === 'blocked' ? '\nNeeds a step first: the fix sounds right, but the customer is waiting on a step with them (a check, an approval or a detail) before it can work.' : '');
   const grade = timedOut && turn.status !== 'done' ? 'Grade: still coming. It will show under this reply in Ride-Along in a moment.' : gradeText(turn);
   return `Customer: "${turn.reply}"\n${grade}${outcome}`;
 };

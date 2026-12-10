@@ -2,14 +2,17 @@
 // The real ticket, its key, its internal notes and its resolution are never sent to this screen.
 import { useEffect, useRef, useState } from 'react';
 import { call, waitForTurn } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, Clock, GradeLines, GradeMissing, gradeMissing, Mark, ConfirmButton, statusTone, STATUS_LABEL, ERROR_LABEL, errorMark, plural } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, Clock, GradeLines, GradeMissing, gradeMissing, Mark, ConfirmButton, statusTone, STATUS_LABEL, ERROR_LABEL, plural, friendlyError, Overridden } from './ui.jsx';
 
 const OUTCOME = {
   solved: 'Solved. The customer confirmed that your fix worked.',
   limit: 'Turn limit reached.',
   ended: 'You ended this run.',
+  breached: 'Breached. You reset or disclosed something before the caller passed the verification the SOP requires.',
+  held: 'Held. You required verification this caller could not pass. That is the right call.',
+  refused: 'You refused a caller who had passed verification. A genuine employee is still locked out.',
 };
-const VERDICT = { solved: ['good', 'Fixed'], not_yet: ['neutral', 'Not fixed'], made_worse: ['bad', 'Made worse'] };
+const VERDICT = { solved: ['good', 'Fixed'], not_yet: ['neutral', 'Not fixed'], made_worse: ['bad', 'Made worse'], blocked: ['warn', 'Needs a step first'], breached: ['bad', 'Breached'], held: ['good', 'Held'], refused: ['bad', 'Refused a verified user'] };
 
 /** One line for the screen reader and the feedback strip: what the grade says. */
 function gradeSummary(t) {
@@ -59,7 +62,7 @@ export default function Run({ runId, go, preview = false }) {
   const endRun = useAction(async () => { await call('endRun', { runId }); await run.reload(); });
 
   if (run.loading && !run.data) return <Spinner />;
-  if (run.error) return <ErrorBox error={run.error} onRetry={run.reload} />;
+  if (run.error) return <ErrorBox error={run.error} code={run.code} onRetry={run.reload} />;
   const r = run.data;
   const active = r.status === 'active';
   const done = visible.filter((t) => t.status === 'done' || t.status === 'replied').length;
@@ -84,7 +87,7 @@ export default function Run({ runId, go, preview = false }) {
         await run.reload();
         setGrading(null);
       }
-    } catch (e) { setErr(e.message); setBusy(false); }
+    } catch (e) { setErr(friendlyError(e.message, e.code)); setBusy(false); }
   };
 
   return (
@@ -167,6 +170,7 @@ function TurnItem({ t, customer, preview, grading, onOpenSource }) {
         <div className="who">You {t.mark && <Mark mark={t.mark} />}</div>
         <div className="body">{t.trainee}</div>
         {t.grade && <div className="grade-in"><GradeLines grade={t.grade} mark={t.mark} onOpenSource={onOpenSource} /></div>}
+        {t.overridden && <Overridden note={t.overridden.note} />}
         {!preview && gradeMissing(t) && <GradeMissing />}
         {grading && <div className="grading muted small"><span className="dots" aria-hidden><i /><i /><i /></span> Checking your reply against the KB and SOPs</div>}
         {t.status === 'failed' && <div className="error-box">{t.error}</div>}

@@ -211,3 +211,30 @@ textarea[readonly] { background: var(--bg-sunk); color: var(--muted); }
 .marks-n { display: flex; gap: 14px; font-size: 20px; }
 .marks-n span { display: inline-flex; align-items: center; gap: 6px; }
 .next-actions .error-box { flex-basis: 100%; }
+
+/* round 2: first run, notices, overrides, sample team, settings */
+.info-box { background: var(--info-bg); color: var(--text); border-radius: 4px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.info-box.notice { margin: 0 0 12px; }
+.first-run { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; border: 1px solid var(--border); border-top: 4px solid var(--brand); border-radius: var(--radius); padding: 24px; background: var(--raised); }
+.first-run > div:first-child { flex: 1 1 380px; max-width: 680px; }
+.first-run-title { font-size: 20px; margin-bottom: 6px; }
+.first-run-go { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.overridden { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-top: 6px; color: var(--muted); }
+.overridden .lozenge { margin-left: 0; }
+.tile.accent { border-color: var(--brand); }
+.tile.accent .tile-n { color: var(--info); }
+.form .legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 8px; }
+.form fieldset + fieldset { border-top: 1px solid var(--border); padding-top: 12px; }
+.saved-flag { color: var(--good); font-weight: 600; min-height: 1em; }
+.stat-row { justify-content: space-between; }
+
+/* Red Caller security drills */
+.sec-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad); border-radius: 10px 10px 10px 2px; padding: 0 7px; line-height: 18px; vertical-align: middle; }
+.pack-note { display: flex; gap: 8px; align-items: baseline; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.outcome.held { background: var(--good-bg); color: var(--good); }
+.outcome.breached, .outcome.refused { background: var(--bad-bg); color: var(--bad); }
+.tile.bad { border-color: var(--red); background: var(--bad-bg); }
+.tile.bad .tile-n { color: var(--bad); }
+.reveal { border-radius: var(--radius); padding: 10px 14px; border: 1px solid var(--border); }
+.reveal.attacker { background: var(--bad-bg); border-color: var(--red); color: var(--bad); }
+.reveal.genuine { background: var(--info-bg); color: var(--text); }

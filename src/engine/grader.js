@@ -1,6 +1,7 @@
 // Grading: one grounded call per trainee reply (the design that won the grading test, F1 73.0 vs 61.1 for 7 checks).
 import { GRADE, GRADE_SCHEMA, GRADE_SYS, GRADE_LABELS } from './prompts.js';
 import { BM25 } from './bm25.js';
+import { verbatimSources } from './verbatim.js'; // [verbatim hook]
 
 export const ERROR_INFO = {
   wrong_fix: { label: 'Wrong fix', severe: true },
@@ -107,6 +108,8 @@ export async function gradeReply(pc, kb, sop, history, reply, llm) {
   let r;
   try { r = await llm.json(GRADE_SYS, prompt, GRADE_SCHEMA); } catch (e) { return { mark: 'none', errors: [], good: '', why: `Grading failed: ${e.message}`, failed: true }; }
   const customerText = [pc.customer.opening, ...(history.replies || [])].join('\n');
-  const errors = verifyErrors(normalizeErrors(r.errors), { docs: [...(kb || []), ...(sop || [])], reply, customerText });
+  const docs = [...(kb || []), ...(sop || [])];
+  // [verbatim hook] rule text copied from the cited KB/SOP (model text kept in `reasoning`), then checked against the docs and the reply
+  const errors = verifyErrors(verbatimSources(normalizeErrors(r.errors), docs), { docs, reply, customerText });
   return { mark: mark(errors), errors, good: r.good || '', why: r.why || '', verified: errors.every((e) => e.verified) };
 }

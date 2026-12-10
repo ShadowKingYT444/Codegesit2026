@@ -10,7 +10,7 @@ export default function Track({ trackId, go }) {
   const building = (t.data?.cases || []).some((c) => ['queued', 'building'].includes(c.status));
   useEffect(() => { if (!building) return undefined; const x = setInterval(t.reload, 4000); return () => clearInterval(x); }, [building]); // eslint-disable-line react-hooks/exhaustive-deps
   if (t.loading && !t.data) return <Spinner />;
-  if (t.error) return <ErrorBox error={t.error} onRetry={t.reload} />;
+  if (t.error) return <ErrorBox error={t.error} code={t.code} onRetry={t.reload} />;
   const d = t.data;
   const act = action.run;
   return (

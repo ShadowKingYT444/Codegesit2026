@@ -86,6 +86,26 @@ test('overrides: an overridden grade leaves weak spots, marks and readiness; the
   assert.equal((await app.svc.traineeStats(LEAD, TRAINEE)).weakSpots.byType.wrong_fix.errors, 1);
 });
 
+test('dashboard: KB/SOP mistakes caught this week count grade errors, skip overrides, and include the sample team only while loaded', async () => {
+  let shift = 0;
+  const app = await prebuiltApp({ now: () => Date.now() + shift });
+  const { turnId } = await wrongFixRun(app);
+  let d = await app.svc.dashboard(LEAD);
+  assert.equal(d.summary.mistakesCaughtWeek, 1);
+  await app.svc.overrideGrade(LEAD, turnId, 'fine here');
+  assert.equal((await app.svc.dashboard(LEAD)).summary.mistakesCaughtWeek, 0, 'overridden grades do not count');
+  await app.svc.clearOverride(LEAD, turnId);
+  await app.svc.loadSampleTeam(LEAD);
+  d = await app.svc.dashboard(LEAD);
+  const sampleWeek = d.trainees.filter((t) => t.sample).reduce((a, t) => a + t.mistakesWeek, 0);
+  assert.ok(sampleWeek > 0, 'the sample team has recent graded mistakes');
+  assert.equal(d.summary.mistakesCaughtWeek, 1 + sampleWeek);
+  await app.svc.removeSampleTeam(LEAD);
+  assert.equal((await app.svc.dashboard(LEAD)).summary.mistakesCaughtWeek, 1);
+  shift = 8 * 86400000; // a week later the old mistake drops out
+  assert.equal((await app.svc.dashboard(LEAD)).summary.mistakesCaughtWeek, 0);
+});
+
 test('grades with an invented source are kept but the source is dropped and marked unverified', async () => {
   const llm = fakeLlm({ grade: () => JSON.stringify({ errors: [{ type: 'wrong_fix', quote: 'reinstall GlobalProtect', source: 'KB-77: always reinstall first' }], good: '', why: 'x' }) });
   const app = await prebuiltApp({ llm });

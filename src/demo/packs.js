@@ -1,6 +1,9 @@
 // Demo packs: realistic solved tickets, KB articles and SOPs for three kinds of service desk.
 // Written by a separate agent for the blind test (validation/sim worlds dev01, dev02, t03). All people and companies are fictional.
 // A lead can build a practice track from a pack on a fresh site, before importing real tickets.
+// Red Caller (help desk security drill) lives in its own file and is appended last.
+import { SECURITY_PACK } from './pack-security.js';
+
 export const PACKS = [
  {
   "id": "it",
@@ -2186,7 +2189,8 @@ export const PACKS = [
     ]
    }
   ]
- }
+ },
+ SECURITY_PACK,
 ];
 
 export const packById = (id) => PACKS.find((p) => p.id === id);
