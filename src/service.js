@@ -376,42 +376,66 @@ export function makeService(deps) {
       };
     },
 
+    /**
+     * KB panel search: KB articles and SOPs (kind 'kb' or 'sop'). Demo tracks: the track's own documents. Jira tracks:
+     * the pages linked to the case and the track's SOP pages that the trainee can open in Confluence (checked as the
+     * user; nothing is listed if that check fails), plus a search inside the configured KB space only (as the user).
+     */
     async searchKb(accountId, runId, q) {
       const run = await loadRunFor(accountId, runId);
       const tr = await repo.getTrack(run.trackId);
+      const excerpt = (k) => String(k.body || '').slice(0, 180);
       if (tr.source === 'demo') {
-        const idx = new BM25(Object.fromEntries(tr.kb.map((k) => [k.id, `${k.title} ${k.body}`])));
-        const ids = String(q || '').trim() ? idx.search(q, 6) : tr.kb.map((k) => k.id);
-        return ids.map((id) => tr.kb.find((k) => k.id === id)).map((k) => ({ id: k.id, title: k.title, excerpt: k.body.slice(0, 180) }));
+        const docs = [...tr.kb.map((k) => ({ ...k, kind: 'kb' })), ...(tr.sop || []).map((k) => ({ ...k, kind: 'sop' }))];
+        const idx = new BM25(Object.fromEntries(docs.map((k) => [k.id, `${k.title} ${k.body}`])));
+        const ids = String(q || '').trim() ? idx.search(q, 8) : docs.map((k) => k.id);
+        return ids.map((id) => docs.find((k) => k.id === id)).map((k) => ({ id: k.id, title: k.title, excerpt: excerpt(k), kind: k.kind }));
       }
-      // Jira tracks: the KB articles linked to the case, plus a search inside the configured KB space only (as the user).
       const pc = await repo.getCase(run.caseId);
-      const own = (pc.kbArticles || []).map((k) => ({ id: k.id, title: k.title, excerpt: String(k.body || '').slice(0, 180) }));
+      const stored = [...(pc.kbArticles || []).map((k) => ({ ...k, kind: 'kb' })), ...(tr.sop || []).map((k) => ({ ...k, kind: 'sop' }))];
+      let visible = new Set();
+      if (stored.length) { try { visible = await confluenceUser.visibleIds(stored.map((k) => k.id)); } catch { visible = new Set(); } }
+      const own = stored.filter((k) => visible.has(k.id)).map((k) => ({ id: k.id, title: k.title, excerpt: excerpt(k), kind: k.kind }));
       const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
       const ownHits = words.length ? own.filter((k) => words.some((w) => `${k.title} ${k.excerpt}`.toLowerCase().includes(w))) : own;
       const s = await settings.get();
       if (!s.kbSpaceKey || !words.length) return ownHits;
       let hits = [];
       try { hits = await confluenceUser.search(q, { spaceKey: s.kbSpaceKey, limit: 6 }); } catch { hits = []; }
-      return [...ownHits, ...hits.filter((h) => !ownHits.some((o) => o.id === h.id))].slice(0, 8);
+      return [...ownHits, ...hits.filter((h) => !ownHits.some((o) => o.id === h.id)).map((h) => ({ ...h, kind: 'kb' }))].slice(0, 8);
     },
 
-    /** One KB article: a demo article, a page linked to the case, or a page inside the configured KB space. Never any other page. */
+    /**
+     * One KB article or SOP: {id, title, body, kind}. Demo tracks: the track's documents. Jira tracks: a page linked to
+     * the case or one of the track's SOP pages, read again as the user (never the copy the app read), or a page inside
+     * the configured KB space. Never any other page.
+     */
     async kbArticle(accountId, runId, id) {
       const run = await loadRunFor(accountId, runId);
       const tr = await repo.getTrack(run.trackId);
-      if (tr.source === 'demo') return tr.kb.find((k) => k.id === id) || fail('not_found', 'Article not found.');
-      const want = `PAGE-${String(id || '').replace(/^PAGE-/, '')}`;
-      if (!/^PAGE-\d+$/.test(want)) fail('not_found', 'Article not found.');
+      const want = String(id || '').trim().toUpperCase();
+      if (tr.source === 'demo') {
+        const kb = tr.kb.find((k) => k.id === want);
+        if (kb) return { ...kb, kind: 'kb' };
+        const sop = (tr.sop || []).find((k) => k.id === want);
+        return sop ? { ...sop, kind: 'sop' } : fail('not_found', 'Article not found.');
+      }
+      const page = `PAGE-${want.replace(/^PAGE-/, '')}`;
+      if (!/^PAGE-\d+$/.test(page)) fail('not_found', 'Article not found.');
       const pc = await repo.getCase(run.caseId);
-      const linked = (pc.kbArticles || []).find((k) => k.id === want);
-      if (linked) return linked;
+      const stored = (pc.kbArticles || []).find((k) => k.id === page) ? 'kb' : (tr.sop || []).find((k) => k.id === page) ? 'sop' : null;
+      if (stored) {
+        let fresh = null;
+        try { fresh = await confluenceUser.page(page.slice(5)); } catch { fresh = null; }
+        if (!fresh) fail('not_found', 'You cannot open this page in Confluence.');
+        return { ...fresh, kind: stored };
+      }
       const s = await settings.get();
       if (!s.kbSpaceKey) fail('not_found', 'This article is not linked to the practice ticket.');
-      let page;
-      try { page = await confluenceUser.page(want.slice(5), { spaceKey: s.kbSpaceKey }); } catch { page = null; }
-      if (!page) fail('not_found', 'This article is not in the knowledge base space.');
-      return page;
+      let hit;
+      try { hit = await confluenceUser.page(page.slice(5), { spaceKey: s.kbSpaceKey }); } catch { hit = null; }
+      if (!hit) fail('not_found', 'This article is not in the knowledge base space.');
+      return { ...hit, kind: 'kb' };
     },
 
     // ---------------------------------------------------------------- background: one practice turn

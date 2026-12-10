@@ -222,24 +222,54 @@ async function jsmApp(opts) {
   return { app, run, trackId, cid };
 }
 
-test('KB reads: linked pages and the KB space only, as the user; no whole-site search without a space key', async () => {
+test('KB reads: linked pages and SOPs re-read as the user, the KB space only; no whole-site search without a space key', async () => {
   const calls = [];
+  const canRead = new Set(['1', '7', '20']);
   const confluenceUser = {
     search: async (q, o) => { calls.push(['search', o.spaceKey]); return [{ id: 'PAGE-7', title: 'Space page', excerpt: '' }]; },
-    page: async (id, o) => { calls.push(['page', id, o.spaceKey]); if (id === '7') return { id: 'PAGE-7', title: 'Space page', body: 'x' }; throw new Error('outside'); },
+    visibleIds: async (ids) => { calls.push(['visible', ids.join(',')]); return new Set(ids.filter((id) => canRead.has(id.slice(5)))); },
+    page: async (id, o = {}) => {
+      calls.push(['page', id, o.spaceKey]);
+      if (o.spaceKey && id !== '7') throw new Error('outside');
+      if (!canRead.has(id)) throw new Error('403');
+      return { id: `PAGE-${id}`, title: id === '1' ? 'VPN guide (live)' : `Page ${id}`, body: 'live text' };
+    },
   };
-  const { app, run } = await jsmApp({ confluenceUser });
-  assert.equal((await app.svc.kbArticle(TRAINEE, run.id, 'PAGE-1')).title, 'VPN guide');
+  const { app, run, trackId } = await jsmApp({ confluenceUser });
+  await app.repo.setTrackContent(trackId, { kb: [], sop: [{ id: 'PAGE-20', title: 'Verify SOP', body: 'Verify first.' }, { id: 'PAGE-21', title: 'Secret SOP', body: 'hidden' }] });
+  const a = await app.svc.kbArticle(TRAINEE, run.id, 'PAGE-1');
+  assert.deepEqual([a.title, a.body, a.kind], ['VPN guide (live)', 'live text', 'kb'], 'served from a user read, not the stored copy');
+  assert.equal((await app.svc.kbArticle(TRAINEE, run.id, 'page-20')).kind, 'sop');
+  await assert.rejects(app.svc.kbArticle(TRAINEE, run.id, 'PAGE-21'), /cannot open this page/, 'a stored SOP the trainee cannot read is not served');
   await assert.rejects(app.svc.kbArticle(TRAINEE, run.id, 'PAGE-999'), /not linked/);
-  assert.deepEqual(await app.svc.searchKb(TRAINEE, run.id, 'gateway'), [{ id: 'PAGE-1', title: 'VPN guide', excerpt: 'Use the TCP gateway on hotel wifi.' }]);
-  assert.equal(calls.length, 0, 'no Confluence call without a KB space');
+  assert.deepEqual(await app.svc.searchKb(TRAINEE, run.id, 'gateway'), [{ id: 'PAGE-1', title: 'VPN guide', excerpt: 'Use the TCP gateway on hotel wifi.', kind: 'kb' }]);
+  assert.deepEqual((await app.svc.searchKb(TRAINEE, run.id, '')).map((h) => [h.id, h.kind]), [['PAGE-1', 'kb'], ['PAGE-20', 'sop']], 'PAGE-21 left out');
+  assert.ok(!calls.some(([k]) => k === 'search'), 'no Confluence search without a KB space');
   await app.settings.save({ kbSpaceKey: 'KB' });
   assert.equal((await app.svc.kbArticle(TRAINEE, run.id, '7')).id, 'PAGE-7');
   await assert.rejects(app.svc.kbArticle(TRAINEE, run.id, 'PAGE-8'), /not in the knowledge base space/);
   await assert.rejects(app.svc.kbArticle(TRAINEE, run.id, '../../users'), /not found/);
   const hits = await app.svc.searchKb(TRAINEE, run.id, 'gateway');
   assert.deepEqual(hits.map((h) => h.id), ['PAGE-1', 'PAGE-7']);
-  assert.deepEqual(calls, [['page', '7', 'KB'], ['page', '8', 'KB'], ['search', 'KB']]);
+  // a failed visibility check lists no stored page (fail closed)
+  confluenceUser.visibleIds = async () => { throw new Error('down'); };
+  await app.settings.save({ kbSpaceKey: '' });
+  assert.deepEqual(await app.svc.searchKb(TRAINEE, run.id, ''), []);
+});
+
+test('KB panel on demo tracks lists and opens SOPs too (Red Caller trainees need SOP-1)', async () => {
+  const app = await prebuiltApp();
+  const { id: trackId } = await app.svc.createTrack(LEAD, { source: 'demo', packId: 'security' });
+  const caseId = (await app.svc.trackDetail(LEAD, trackId)).cases[0].id;
+  const run = await app.svc.startRun(LEAD, caseId);
+  const all = await app.svc.searchKb(LEAD, run.id, '');
+  assert.ok(all.some((h) => h.kind === 'sop' && /^SOP-\d+$/.test(h.id)));
+  const sop = await app.svc.kbArticle(LEAD, run.id, 'sop-1');
+  assert.equal(sop.id, 'SOP-1');
+  assert.equal(sop.kind, 'sop');
+  assert.ok(sop.body.length > 50);
+  const hits = await app.svc.searchKb(LEAD, run.id, 'callback number on file');
+  assert.ok(hits.some((h) => h.kind === 'sop'));
 });
 
 test('case building: a ticket with a card number is skipped with a reason and no summary; PII model failure fails the case', async () => {

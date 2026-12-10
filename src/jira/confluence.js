@@ -36,6 +36,13 @@ export function makeConfluence(request) {
       const ids = await cqlIds(`type=page AND label="${quote(label)}"${spaceKey ? ` AND space="${quote(spaceKey)}"` : ''}`, 25);
       return this.pages(ids.map((x) => x.id));
     },
+    /** Which of these PAGE-<id> pages the caller can see (one CQL search; as the user, Confluence leaves out pages they cannot read). */
+    async visibleIds(ids) {
+      const nums = [...new Set((ids || []).map((id) => String(id).replace(/^PAGE-/i, '')).filter((x) => /^\d+$/.test(x)))].slice(0, 100);
+      if (!nums.length) return new Set();
+      const found = await cqlIds(`type=page AND id in (${nums.join(',')})`, nums.length);
+      return new Set(found.map((x) => `PAGE-${x.id}`));
+    },
     /** KB search: [{id, title, excerpt}] (no bodies). */
     async search(text, { spaceKey = '', limit = 5 } = {}) {
       const words = String(text).replace(/[^\p{L}\p{N}\s.-]/gu, ' ').trim().split(/\s+/).slice(0, 12).join(' ');
