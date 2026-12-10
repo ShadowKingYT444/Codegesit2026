@@ -101,7 +101,8 @@ describe('first run and errors', () => {
   it('a trainee with no track starts the demo ticket from the first-run card', async () => {
     window.history.replaceState({}, '', '/?role=trainee&fresh=1');
     render(<App />);
-    expect(await screen.findByText('Try a practice ticket now', {}, T)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Try a practice ticket now' }, T)).toBeTruthy();
+    expect(screen.getByText("Not a quiz: the customer won't tell you until you ask.")).toBeTruthy(); // next to the start button
     fireEvent.click(screen.getByRole('button', { name: 'Start the practice ticket' }));
     expect(await screen.findByText(/Practice: not a real customer/, {}, T)).toBeTruthy();
     expect(await screen.findByText(/GlobalProtect just says/, {}, T)).toBeTruthy();
@@ -324,6 +325,46 @@ describe('lead flow', () => {
     expect(screen.getByLabelText(/Anyone can start the demo ticket/).checked).toBe(false);
     fireEvent.change(screen.getByLabelText(/Turn limit/), { target: { value: '11' } });
     expect(screen.queryByText('Saved.')).toBeNull(); // the flag clears once the form changes again
+  });
+
+  it('settings explain how to use Ride-Along from Rovo or an MCP client', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, T));
+    const panel = (await screen.findByRole('heading', { name: 'Use from Rovo or an MCP client' }, T)).closest('section');
+    expect(within(panel).getByText('Ride-Along Trainer')).toBeTruthy();
+    expect(within(panel).getByText(/Atlassian Administration > Apps > AI settings > Rovo MCP server/)).toBeTruthy();
+    expect(within(panel).getAllByText('practice-debrief').length).toBe(2); // a Rovo action and an MCP tool
+  });
+
+  it('the Rovo and MCP panel falls back to static text when the backend has no integration call', async () => {
+    window.history.replaceState({}, '', '/?nointegration=1');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, T));
+    const panel = (await screen.findByRole('heading', { name: 'Use from Rovo or an MCP client' }, T)).closest('section');
+    expect(within(panel).getByText('Ride-Along Trainer')).toBeTruthy();
+    expect(within(panel).getByText(/Atlassian Administration > Apps > AI settings > Rovo MCP server/)).toBeTruthy();
+    expect(within(panel).queryByText('MCP tools')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a solved ticket on Home has a Replay button that starts a new run', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Practice' }, T)).toBeTruthy();
+    expect(screen.getByText(/Not a quiz: the customer won't tell you until you ask\./)).toBeTruthy();
+    const replay = screen.getAllByRole('button', { name: /^Replay / });
+    expect(replay.length).toBe(1); // the mock marks one IT desk case as solved
+    fireEvent.click(replay[0]);
+    expect(await screen.findByText(/Practice: not a real customer/, {}, T)).toBeTruthy();
+    expect(screen.getByText('Details found 0')).toBeTruthy();
+  });
+
+  it('home shows a skeleton, not a text spinner, while it loads', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    expect(await screen.findByText('Loading your practice…', {}, T)).toBeTruthy();
+    expect(document.querySelector('.skeleton')).toBeTruthy();
+    await screen.findByText('Next up', {}, T);
   });
 
   it('loads and removes the labelled sample team, with first-try and mistakes-caught tiles', async () => {
