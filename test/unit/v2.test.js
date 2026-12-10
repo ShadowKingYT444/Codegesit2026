@@ -140,7 +140,9 @@ test('sample team: labelled trainees fill the dashboard and are removed without 
   const app = await prebuiltApp();
   await assert.rejects(app.svc.loadSampleTeam(TRAINEE), /Only Ride-Along leads/);
   await wrongFixRun(app); // one real trainee
+  app.sql.length = 0;
   const loaded = await app.svc.loadSampleTeam(LEAD);
+  assert.ok(app.sql.length < 30, `loadSampleTeam used ${app.sql.length} SQL calls (want < 30)`);
   assert.equal(loaded.trainees, 4);
   assert.ok(loaded.runs >= 20);
   const d = await app.svc.dashboard(LEAD);
@@ -157,7 +159,9 @@ test('sample team: labelled trainees fill the dashboard and are removed without 
   // every sample grade quotes a real rule and a real reply
   for (const t of await app.repo.gradedTurns('sample:sam-rivera')) for (const e of t.grade.errors) assert.ok(/^(KB|SOP)-\d+: /.test(e.source) && t.trainee.includes(e.quote) || e.type === 'asked_known_info');
   // loading again replaces, not doubles
+  app.sql.length = 0;
   await app.svc.loadSampleTeam(LEAD);
+  assert.ok(app.sql.length < 30, `reload used ${app.sql.length} SQL calls`);
   assert.equal((await app.svc.dashboard(LEAD)).trainees.filter((t) => t.sample).length, 4);
   await app.svc.removeSampleTeam(LEAD);
   const after = await app.svc.dashboard(LEAD);

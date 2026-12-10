@@ -724,21 +724,20 @@ export function makeService(deps) {
       const track = await repo.getTrack(trackId);
       const cases = (await repo.listCases(trackId, { full: true })).filter((c) => c.status === 'ready' && c.customer);
       if (!cases.length) fail('busy', 'The demo track is still being built. Try again in a minute.');
-      let runCount = 0;
+      // a few multi-row INSERTs (not one call per row), so the resolver stays well inside its 25 s limit
+      const rows = { assignments: [], runs: [], turns: [], debriefViews: [], readiness: [] };
+      const reqType = Object.fromEntries(cases.map((c) => [c.id, c.requestType]));
       for (const { person, runs, debriefSeen } of sampleTeamPlan(cases, [...track.kb, ...track.sop], now())) {
-        await repo.assign(trackId, person.id, accountId);
+        rows.assignments.push({ trackId, accountId: person.id, by: accountId });
         for (const r of runs) {
-          const c = cases.find((x) => x.id === r.caseId);
-          const runId = await repo.insertRun({ caseId: r.caseId, trackId, accountId: person.id, status: r.status, state: r.state, startedAt: r.startedAt, endedAt: r.endedAt, attempt: r.attempt });
-          for (let i = 0; i < r.turns.length; i++) {
-            const t = r.turns[i];
-            await repo.insertTurn({ runId, n: i + 1, accountId: person.id, requestType: c.requestType, trainee: t.trainee, reply: t.reply, released: t.released, kind: t.kind, verdict: t.verdict, grade: t.grade, mark: t.mark, createdAt: t.createdAt });
-          }
-          runCount++;
+          const runIndex = rows.runs.push({ caseId: r.caseId, trackId, accountId: person.id, status: r.status, state: r.state, startedAt: r.startedAt, endedAt: r.endedAt, attempt: r.attempt }) - 1;
+          r.turns.forEach((t, i) => rows.turns.push({ runIndex, n: i + 1, accountId: person.id, requestType: reqType[r.caseId], trainee: t.trainee, reply: t.reply, released: t.released, kind: t.kind, verdict: t.verdict, grade: t.grade, mark: t.mark, createdAt: t.createdAt }));
         }
-        for (const v of debriefSeen) await repo.markDebriefSeen(person.id, v.caseId, v.at);
-        if (person.confirmed) await repo.confirmReady(person.id, trackId, accountId);
+        for (const v of debriefSeen) rows.debriefViews.push({ accountId: person.id, caseId: v.caseId, at: v.at });
+        if (person.confirmed) rows.readiness.push({ accountId: person.id, trackId, by: accountId });
       }
+      await repo.insertSampleRows(rows);
+      const runCount = rows.runs.length;
       return { trackId, trainees: SAMPLE_PEOPLE.length, runs: runCount };
     },
     /** Delete every sample row (assignments, runs, turns, overrides, readiness, debrief views). Real data is untouched. */

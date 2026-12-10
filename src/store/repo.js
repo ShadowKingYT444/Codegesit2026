@@ -9,6 +9,14 @@ export const newId = (p) => `${p}_${globalThis.crypto.randomUUID().replace(/-/g,
 
 export function makeRepo(d, now = () => Date.now()) {
   const one = async (q, p) => (await d.query(q, p))[0] || null;
+  /** Multi-row INSERT in chunks (one SQL call per chunk). rows: arrays of values in cols order. */
+  const bulkInsert = async (table, cols, rows, chunk = 100) => {
+    const row = `(${cols.map(() => '?').join(',')})`;
+    for (let i = 0; i < rows.length; i += chunk) {
+      const part = rows.slice(i, i + chunk);
+      await d.exec(`INSERT INTO ${table} (${cols.join(', ')}) VALUES ${part.map(() => row).join(',')}`, part.flat());
+    }
+  };
   const track = (r) => r && ({ id: r.id, name: r.name, source: r.source, projectKey: r.project_key, jql: r.jql, settings: P(r.settings_json, {}), sop: P(r.sop_json, []), kb: P(r.kb_json, []), status: r.status, createdBy: r.created_by, createdAt: Number(r.created_at) });
   const kase = (r, full = true) => r && ({ trackId: r.track_id, caseNo: r.case_no == null ? null : Number(r.case_no), key: r.ticket_key, requestType: r.request_type, summary: r.summary, status: r.status, score: r.score, error: r.error, createdAt: Number(r.created_at), ...(full ? P(r.case_json, {}) : {}), id: r.id });
   const run = (r) => r && ({ id: r.id, caseId: r.case_id, trackId: r.track_id, accountId: r.account_id, kind: r.kind, status: r.status, state: P(r.state_json, { given: [], turns: [], replies: [] }), usage: P(r.usage_json, { calls: 0, input: 0, output: 0 }), startedAt: Number(r.started_at), endedAt: r.ended_at == null ? null : Number(r.ended_at), attempt: r.attempt == null ? null : Number(r.attempt) });
@@ -172,16 +180,33 @@ export function makeRepo(d, now = () => Date.now()) {
     },
     llmCalls: async (day) => Number((await one('SELECT calls FROM llm_usage WHERE day = ?', [day]))?.calls || 0),
 
-    // sample team: every row of accounts whose id starts with the prefix (assignments, runs, turns, overrides, readiness)
+    // sample team: every row of accounts whose id starts with the prefix (assignments, runs, turns, overrides, readiness).
+    // Set-based: a fixed number of SQL calls however many runs there are.
     async deleteAccountsWithPrefix(prefix) {
       const like = `${prefix}%`;
-      const runs = await d.query('SELECT id FROM runs WHERE account_id LIKE ?', [like]);
-      for (const r of runs) {
-        await d.exec('DELETE FROM overrides WHERE turn_id IN (SELECT id FROM turns WHERE run_id = ?)', [r.id]);
-        await d.exec('DELETE FROM turns WHERE run_id = ?', [r.id]);
-      }
+      const n = Number((await one('SELECT COUNT(*) AS n FROM runs WHERE account_id LIKE ?', [like]))?.n || 0);
+      await d.exec('DELETE FROM overrides WHERE turn_id IN (SELECT id FROM turns WHERE account_id LIKE ?)', [like]);
+      await d.exec('DELETE FROM turns WHERE account_id LIKE ?', [like]);
       for (const q of ['DELETE FROM runs WHERE account_id LIKE ?', 'DELETE FROM assignments WHERE account_id LIKE ?', 'DELETE FROM readiness WHERE account_id LIKE ?', 'DELETE FROM debrief_views WHERE account_id LIKE ?']) await d.exec(q, [like]);
-      return runs.length;
+      return n;
+    },
+    /**
+     * Sample team rows in a few multi-row INSERTs. Ids are made here; turns name their run by index (runIndex).
+     * {assignments: [{trackId, accountId, by}], runs: [{caseId, trackId, accountId, status, state, startedAt, endedAt, attempt}],
+     *  turns: [{runIndex, n, accountId, requestType, trainee, reply, released, kind, verdict, grade, mark, createdAt}],
+     *  debriefViews: [{accountId, caseId, at}], readiness: [{accountId, trackId, by}]}. Returns the run ids.
+     */
+    async insertSampleRows({ assignments = [], runs = [], turns = [], debriefViews = [], readiness = [] }) {
+      const at = now();
+      const runIds = runs.map(() => newId('run'));
+      await bulkInsert('assignments', ['track_id', 'account_id', 'assigned_by', 'assigned_at'], assignments.map((a) => [a.trackId, a.accountId, a.by, at]));
+      await bulkInsert('runs', ['id', 'case_id', 'track_id', 'account_id', 'kind', 'status', 'state_json', 'usage_json', 'started_at', 'ended_at', 'attempt'],
+        runs.map((r, i) => [runIds[i], r.caseId, r.trackId, r.accountId, 'practice', r.status, J(r.state), J({ calls: 0, input: 0, output: 0 }), r.startedAt, r.endedAt, r.attempt ?? 1]));
+      await bulkInsert('turns', ['id', 'run_id', 'n', 'account_id', 'request_type', 'trainee_msg', 'customer_reply', 'released_json', 'kind', 'verdict', 'grade_json', 'mark', 'status', 'created_at'],
+        turns.map((t) => [newId('trn'), runIds[t.runIndex], t.n, t.accountId, t.requestType, t.trainee, t.reply, J(t.released || []), t.kind, t.verdict, J(t.grade), t.mark, 'done', t.createdAt]));
+      await bulkInsert('debrief_views', ['account_id', 'case_id', 'seen_at'], debriefViews.map((v) => [v.accountId, v.caseId, v.at]));
+      await bulkInsert('readiness', ['account_id', 'track_id', 'confirmed_by', 'confirmed_at'], readiness.map((r) => [r.accountId, r.trackId, r.by, at]));
+      return runIds;
     },
     accountsWithPrefix: async (prefix) => (await d.query('SELECT DISTINCT account_id FROM assignments WHERE account_id LIKE ?', [`${prefix}%`])).map((r) => r.account_id),
 
