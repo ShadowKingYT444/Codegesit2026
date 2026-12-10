@@ -32,7 +32,7 @@ export function mockBackend() {
   const overrides = {}; // turnId -> {note}
   let sampleLoaded = false;
   let setupCalls = q('setup') ? 1 : 0; // ?setup=1: the first context call answers "setting up"
-  const settings = { leadGroup: 'ride-along-leads', kbSpaceKey: 'KB', sopLabel: 'sop', sopSpaceKey: '', model: '', fastModel: '', llmDailyCap: 2000, selfServeDemo: q('demo') !== 'off', turnLimit: 12, retentionDays: 180, sensitiveTypes: [], keepTerms: ['GlobalProtect'], maxCasesPerTrack: 30 };
+  const settings = { leadGroup: 'ride-along-leads', kbSpaceKey: 'KB', sopLabel: 'sop', sopSpaceKey: '', model: '', fastModel: '', llmDailyCap: 400, selfServeDemo: q('demo') !== 'off', turnLimit: 12, retentionDays: 180, sensitiveTypes: [], keepTerms: ['GlobalProtect'], maxCasesPerTrack: 30 };
   // Red Caller security drill (fictional): two of the pack's callers, each run already finished, one breached and one held.
   const secCase = (i, key, summary, author, opening, attacker, resolution) => ({ id: `s${i}`, label: `Practice case ${i}`, key, requestType: 'Account / Password', summary, customerName: author, security: { attacker },
     pc: { value: { score: 90, reasons: ['security drill'] }, resolution, kbUsed: ['SOP-1'],

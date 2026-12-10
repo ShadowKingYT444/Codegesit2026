@@ -21,7 +21,7 @@ No number here was measured on a live Forge site. All test data is fictional.
 | Frozen blind test app row (2026-11-11), re-run on **5330a78** (old engine, round 1) with the same result | 96.9% clean turns, the plain-call baselines |
 | **5330a78** (round 1) | Section 2 fields from `test/eval-v2/summary.json`: leak 5.0%, recall 97.5% / 94.9%, latency, 89 of 90 wrong-fix turns red |
 | **6b5d004** (round 2) | Section 2 fields from `test/eval-v2/round2/summary.json`: 0 of 90, 29 of 30, 94% verbatim, 1 of 16 persona leaks |
-| **92f61e4** and round 3 | No eval re-run. Round 3 engine changes (verdict badge hidden in Red Caller runs, exact quotes on `PAGE-<id>`, fast model defaults to the strong model, daily cap 400) have no eval run; confirm them in the merged code before quoting |
+| **92f61e4** and round 3 | No eval re-run. Round 3 engine changes (verdict badge hidden in Red Caller runs, exact quotes on `PAGE-<id>`, fast model defaults to the strong model, daily cap 400) are in the merged code (checked 2026-12-10) but have no eval run yet |
 
 ## Pitch rule: structure, not model quality
 
@@ -147,8 +147,8 @@ the grader beats one model call on labels.
 
 ## 8. Tests
 
-At 92f61e4 (checked 2026-12-10): `npm test` runs **94** backend tests and `cd static/practice && npx vitest run` runs
-**28** UI tests. All pass. Round 3 engine work may add tests; re-run before quoting.
+After the round 3 merge (checked 2026-12-10): `npm test` runs **112** backend tests and `cd static/practice && npx vitest run`
+runs **46** UI tests. All pass. `npm run smoke` passes (215 SQL calls, 18 DDL, 7 model calls).
 
 ## 9. Pain and market sources (read 2026-12-09 and 2026-12-10)
 

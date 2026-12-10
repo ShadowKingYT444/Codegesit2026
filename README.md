@@ -254,9 +254,9 @@ Node.js 22.23.4 or newer.
 
 ```bash
 npm install
-npm test                                              # 94 backend tests: scripted model, sqlite
+npm test                                              # 112 backend tests: scripted model, sqlite
 npm run smoke                                         # bundle like the Forge CLI, run on a fake Forge runtime
-cd static/practice && npm install && npx vitest run   # 28 UI tests (jsdom)
+cd static/practice && npm install && npx vitest run   # 46 UI tests (jsdom)
 ```
 
 `npm run smoke` bundles `src/index.js` the way `@forge/bundler` 7.4.0 does (installed once into `test/.cache/bundler`),

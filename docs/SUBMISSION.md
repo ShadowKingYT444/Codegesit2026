@@ -88,8 +88,8 @@ check verifies, and suggests who is ready for the live queue.
   verifies its quote.
 - **Case building** cleans personal data first (patterns, known names, one AI pass) and skips tickets with card numbers,
   IBANs or SSNs.
-- **All app logic is Forge-free** (`src/service.js`) and runs in tests on `node:sqlite` with a scripted model: 94
-  backend tests and 28 UI tests.
+- **All app logic is Forge-free** (`src/service.js`) and runs in tests on `node:sqlite` with a scripted model: 112
+  backend tests and 46 UI tests.
 - **GET actions with side effects, on purpose.** `start-practice`, `send-practice-reply` and `practice-debrief` are
   declared with `actionVerb: GET` although they write the caller's own practice data (a run, a turn, the end of a run).
   Rovo asks the user to confirm every non-GET action, which would interrupt a chat practice run on every reply, and
