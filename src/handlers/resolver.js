@@ -16,6 +16,9 @@ export function publicReason(e) {
   return '';
 }
 
+/** How long the resolver's send waits for the customer's answer before it hands the turn to the queue (25 s limit). */
+export const RESOLVER_INLINE_MS = 18 * 1000;
+
 // name -> (service, accountId, payload) => result
 const CALLS = {
   context: (s, a) => s.context(a),
@@ -23,7 +26,8 @@ const CALLS = {
   startRun: (s, a, p) => s.startRun(a, p.caseId),
   previewCase: (s, a, p) => s.startRun(a, p.caseId, { kind: 'preview' }),
   getRun: (s, a, p) => s.runView(a, p.runId),
-  send: (s, a, p) => s.send(a, p.runId, p.text),
+  // the turn runs in this call for up to RESOLVER_INLINE_MS (the resolver limit is 25 s), then the queue finishes it
+  send: (s, a, p) => s.send(a, p.runId, p.text, { inline: { waitMs: RESOLVER_INLINE_MS } }),
   getTurn: (s, a, p) => s.getTurn(a, p.turnId),
   endRun: (s, a, p) => s.endRun(a, p.runId),
   debrief: (s, a, p) => s.debrief(a, p.runId),

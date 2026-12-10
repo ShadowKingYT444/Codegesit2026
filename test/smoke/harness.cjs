@@ -121,11 +121,17 @@ const step = (name, v) => console.log(`ok  ${name}${v === undefined ? '' : `  ${
 
   const sent = await callR('send', { runId: demo.data.runId, text: 'Which network are you on?' });
   assert.equal(sent.ok, true, JSON.stringify(sent));
+  // the resolver runs the turn inline (up to 18 s); only a timed-out turn goes to the queue
   const turns = await drain();
-  assert.equal(turns[0][0], 'practice-turns'); assert.equal(turns[0][1].done, true, JSON.stringify(turns[0][1]));
+  assert.equal(sent.data.timedOut, undefined, JSON.stringify(sent));
+  assert.equal(turns.filter(([q]) => q === 'practice-turns').length, 0, 'inline turn: nothing queued');
   const got = await callR('getTurn', { turnId: sent.data.turnId });
   assert.equal(got.ok, true); assert.equal(got.data.turn.status, 'done'); assert.ok(got.data.turn.reply);
-  step('send -> turn consumer -> getTurn', { status: got.data.turn.status, reply: got.data.turn.reply });
+  step('send (inline) -> getTurn', { status: got.data.turn.status, reply: got.data.turn.reply });
+  // the queue consumer still loads and skips a turn that is already answered (one worker per turn)
+  const again = await m.runTurn({ call: { functionKey: 'turn', payload: { turnId: sent.data.turnId }, jobId: 'j-1' }, context: {} }, {});
+  assert.equal(again.skipped, true, JSON.stringify(again));
+  step('turn consumer skips an answered turn', again);
 
   const texts = {};
   texts.list = await action('listPracticeTickets');
