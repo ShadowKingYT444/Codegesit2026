@@ -297,6 +297,18 @@ export function makeService(deps) {
       return runs[0] || null;
     },
 
+    /** The caller's active practice runs, latest activity (last reply, else start) first. For chat and MCP clients. */
+    async activeRuns(accountId) {
+      const runs = (await repo.runsFor(accountId)).filter((r) => r.status === 'active');
+      if (!runs.length) return [];
+      const [last, cases] = await Promise.all([repo.lastTurnAt(runs.map((r) => r.id)), repo.casesByIds(runs.map((r) => r.caseId))]);
+      const byId = Object.fromEntries(cases.map((c) => [c.id, c]));
+      return runs.map((r) => ({ id: r.id, caseId: r.caseId, label: caseLabel(byId[r.caseId]), summary: byId[r.caseId]?.summary || '', turns: r.state.turns.length, startedAt: r.startedAt, lastActivityAt: Math.max(r.startedAt, last.get(r.id) || 0), replied: last.has(r.id) }))
+        // same millisecond: a reply is newer activity than a start
+        .sort((a, b) => b.lastActivityAt - a.lastActivityAt || b.replied - a.replied || b.startedAt - a.startedAt)
+        .map(({ replied, ...r }) => r);
+    },
+
     async endRun(accountId, runId) {
       const run = await loadRunFor(accountId, runId);
       if (run.status === 'active') await repo.endRun(runId, 'ended');

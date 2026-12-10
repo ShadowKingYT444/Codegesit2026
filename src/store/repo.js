@@ -14,6 +14,7 @@ export function makeRepo(d, now = () => Date.now()) {
   const run = (r) => r && ({ id: r.id, caseId: r.case_id, trackId: r.track_id, accountId: r.account_id, kind: r.kind, status: r.status, state: P(r.state_json, { given: [], turns: [], replies: [] }), usage: P(r.usage_json, { calls: 0, input: 0, output: 0 }), startedAt: Number(r.started_at), endedAt: r.ended_at == null ? null : Number(r.ended_at), attempt: r.attempt == null ? null : Number(r.attempt) });
   const turn = (r) => r && ({ id: r.id, runId: r.run_id, n: r.n, accountId: r.account_id, requestType: r.request_type, trainee: r.trainee_msg, reply: r.customer_reply, released: P(r.released_json, []), kind: r.kind, verdict: r.verdict, grade: P(r.grade_json, null), mark: r.mark, status: r.status, error: r.error, createdAt: Number(r.created_at),
     override: r.override_by == null ? null : { note: r.override_note || '', by: r.override_by } });
+  const CASE_COLS = 'id, track_id, ticket_key, request_type, summary, status, score, error, created_at, case_no';
   // turns always come with their lead override (if any), so stats and views can leave overridden grades out
   const TURN_SQL = 'SELECT t.*, o.note AS override_note, o.lead_id AS override_by FROM turns t LEFT JOIN overrides o ON o.turn_id = t.id';
 
@@ -50,7 +51,19 @@ export function makeRepo(d, now = () => Date.now()) {
     failCase: (id, error) => d.exec('UPDATE cases SET status = ?, error = ? WHERE id = ?', ['failed', String(error).slice(0, 2000), id]),
     setCaseStatus: (id, status) => d.exec('UPDATE cases SET status = ? WHERE id = ?', [status, id]),
     getCase: async (id) => kase(await one('SELECT * FROM cases WHERE id = ?', [id])),
-    listCases: async (trackId, { full = false } = {}) => (await d.query(`SELECT id, track_id, ticket_key, request_type, summary, status, score, error, created_at, case_no${full ? ', case_json' : ''} FROM cases WHERE track_id = ? ORDER BY created_at, case_no, id`, [trackId])).map((r) => kase(r, full)),
+    /** Cases by id (metadata only unless full), in one query. */
+    async casesByIds(ids, { full = false } = {}) {
+      const list = [...new Set(ids || [])];
+      if (!list.length) return [];
+      return (await d.query(`SELECT ${CASE_COLS}${full ? ', case_json' : ''} FROM cases WHERE id IN (${list.map(() => '?').join(',')})`, list)).map((r) => kase(r, full));
+    },
+    /** Cases of several tracks (metadata only unless full), in one query, in track order then case order. */
+    async casesForTracks(trackIds, { full = false } = {}) {
+      const list = [...new Set(trackIds || [])];
+      if (!list.length) return [];
+      return (await d.query(`SELECT ${CASE_COLS}${full ? ', case_json' : ''} FROM cases WHERE track_id IN (${list.map(() => '?').join(',')}) ORDER BY created_at, case_no, id`, list)).map((r) => kase(r, full));
+    },
+    listCases: async (trackId, { full = false } = {}) => (await d.query(`SELECT ${CASE_COLS}${full ? ', case_json' : ''} FROM cases WHERE track_id = ? ORDER BY created_at, case_no, id`, [trackId])).map((r) => kase(r, full)),
 
     // assignments
     async assign(trackId, accountId, by) {
@@ -102,6 +115,12 @@ export function makeRepo(d, now = () => Date.now()) {
       await d.exec('INSERT INTO turns (id, run_id, n, account_id, request_type, trainee_msg, customer_reply, released_json, kind, verdict, grade_json, mark, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [id, runId, n, accountId, requestType, trainee, reply, J(released), kind, verdict, J(grade), mark, 'done', createdAt]);
       return id;
+    },
+    /** Last turn time per run: Map runId -> ms (runs with no turn are left out). */
+    async lastTurnAt(runIds) {
+      const list = [...new Set(runIds || [])];
+      if (!list.length) return new Map();
+      return new Map((await d.query(`SELECT run_id, MAX(created_at) AS at FROM turns WHERE run_id IN (${list.map(() => '?').join(',')}) GROUP BY run_id`, list)).map((r) => [r.run_id, Number(r.at)]));
     },
     getTurn: async (id) => turn(await one(`${TURN_SQL} WHERE t.id = ?`, [id])),
     turnsForRun: async (runId) => (await d.query(`${TURN_SQL} WHERE t.run_id = ? ORDER BY t.n, t.created_at, t.id`, [runId])).map(turn),

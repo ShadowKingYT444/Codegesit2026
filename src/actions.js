@@ -99,10 +99,18 @@ export const listPracticeTickets = async (s, me, p) => {
   return lines.join('\n') + picks;
 };
 
+/** More than one active run and no run id: ask which one (latest activity first), never guess. */
+const whichRun = (runs, what) => `You have ${runs.length} active practice runs. Tell me which one to ${what} (give its run id):\n${runs.map((r) => `- ${r.id}: ${r.label}, "${r.summary}" (${r.turns} replies so far)`).join('\n')}`;
+
 /** send-practice-reply: send the trainee's reply in their active practice run and return the customer's answer and the grade. */
 export const sendPracticeReply = async (s, me, p) => {
   if (!String(p.message || '').trim()) return 'Give me the reply to send to the customer.';
-  const run = p.runId ? await s.runView(me, p.runId) : await s.latestRun(me, { active: true });
+  let run = p.runId ? await s.runView(me, p.runId) : null;
+  if (!run) {
+    const active = await s.activeRuns(me);
+    if (active.length > 1) return whichRun(active, 'reply in');
+    run = active[0] || null;
+  }
   if (!run) return 'You have no active practice run. Start one with start-practice.';
   // waits up to 45 seconds; after that the queue finishes the turn and the trainee sees it in Ride-Along
   const { turnId, timedOut } = await s.send(me, run.id, p.message, { inline: true });
@@ -121,13 +129,37 @@ export const sendPracticeReply = async (s, me, p) => {
   return `Customer: "${turn.reply}"\n${grade}${outcome}`;
 };
 
-/** practice-debrief: after a run ends, what the customer knew, which details were never asked for, and the real fix. */
+/** Progress of an active run: replies used, details drawn out, grade marks. Never the verdict or the fix. */
+const progressText = (run, others = []) => {
+  const turns = run.turns.filter((t) => t.status === 'done' || t.status === 'replied');
+  const details = turns.reduce((a, t) => a + (t.newDetails || 0), 0);
+  const marks = { green: 0, amber: 0, red: 0 };
+  for (const t of turns) if (marks[t.mark] != null) marks[t.mark]++;
+  const more = others.length > 1 ? `\nYou have ${others.length} active runs; this is the one with the latest activity. Others: ${others.filter((r) => r.id !== run.id).map((r) => `${r.id} (${r.label})`).join(', ')}.` : '';
+  return [
+    `Practice run ${run.id} (${run.caseLabel}, "${run.case.summary}") is still open: ${turns.length} of ${run.turnLimit} replies used.`,
+    `Details you drew out from the customer so far: ${details}.`,
+    turns.length ? `Grades so far: ${marks.green} good, ${marks.amber} with a minor issue, ${marks.red} needing work.` : 'No graded replies yet.',
+    'Keep replying to the customer, or say that you want to end the run to see the debrief and the real ticket.',
+  ].join('\n') + more;
+};
+const asksToEnd = (p) => p.endRun === true || String(p.endRun ?? '').toLowerCase() === 'true';
+
+/**
+ * practice-debrief: after a run ends, what the customer knew, which details were never asked for, and the real fix.
+ * An active run is never ended by a question such as "how am I doing": that gets a progress summary. Only a call with no
+ * run id and endRun: true (the trainee explicitly asked to end or finish) ends the single active run first.
+ */
 export const practiceDebrief = async (s, me, p) => {
   let runId = p.runId;
-  if (!runId) {
-    const active = await s.latestRun(me, { active: true });
-    if (active && p.endActive !== false) await s.endRun(me, active.id);
-    runId = active?.id || (await s.latestRun(me, { active: false }))?.id;
+  if (runId) {
+    const run = await s.runView(me, runId);
+    if (run.status === 'active') return progressText(run);
+  } else {
+    const active = await s.activeRuns(me);
+    if (active.length && !asksToEnd(p)) return progressText(await s.runView(me, active[0].id), active);
+    if (active.length > 1) return whichRun(active, 'end');
+    if (active.length) { await s.endRun(me, active[0].id); runId = active[0].id; } else runId = (await s.latestRun(me, { active: false }))?.id;
   }
   if (!runId) return 'You have no practice run to debrief yet.';
   const d = await s.debrief(me, runId);

@@ -35,7 +35,9 @@ modules:
         Use list-practice-tickets when a user asks what they can practise.
         Use send-practice-reply to pass the trainee's reply to the customer in their active run. Send the trainee's words
         exactly as they wrote them; never write the reply for them. Then show the customer's answer and the grade.
-        Use practice-debrief when a run ends or the trainee asks how they did.
+        Use practice-debrief when a run ends or the trainee asks how they are doing (an open run gets a progress summary).
+        Pass endRun true only when the trainee explicitly asks to end or finish the run. Pass the run id from
+        start-practice when you have it. If an action says there is more than one active run, ask the trainee which one.
       conversationStarters:
         - Give me a hard VPN ticket to practise
         - What do I keep getting wrong?
@@ -107,13 +109,18 @@ modules:
       name: Practice debrief
       function: act-debrief
       actionVerb: GET
-      description: Debrief of the caller's practice run. Ends the active run first. Shows the details the trainee drew out, the details never asked for, and the real fix.
+      description: Debrief of the caller's practice run, or a progress summary while the run is still open. Shows the details the trainee drew out, the details never asked for, and the real fix. Ends an open run only when endRun is true.
       inputs:
         runId:
           title: Run id
           type: string
           required: false
-          description: Optional practice run id. Leave empty for the active or the latest run.
+          description: Optional practice run id. An open run gets a progress summary and is never ended. Leave empty for the open or the latest run.
+        endRun:
+          title: End the open run
+          type: boolean
+          required: false
+          description: Set to true only when the trainee explicitly asks to end or finish the open practice run now. Leave empty for "how am I doing" questions.
     - key: start-practice
       name: Start practice run
       function: action-start-practice

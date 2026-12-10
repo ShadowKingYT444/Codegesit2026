@@ -49,13 +49,37 @@ test('MCP flow: list, start, reply (customer answer and grade come back in one c
   assert.match(d, /What really fixed it:/);
 });
 
-test('debrief with an active run ends it first', async () => {
+test('debrief: an active run gets a progress summary; it ends only on an explicit end request with no run id', async () => {
   const { app, trackId } = await setup();
   await app.svc.assign(LEAD, trackId, [TRAINEE]);
   await A.startPractice(app.svc, TRAINEE, {});
-  const d = await A.practiceDebrief(app.svc, TRAINEE, {});
+  const run = await app.svc.latestRun(TRAINEE, { active: true });
+  const prog = await A.practiceDebrief(app.svc, TRAINEE, {});
+  assert.match(prog, /still open: 0 of 12 replies used/);
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'active', '"how am I doing" never ends the run');
+  assert.match(await A.practiceDebrief(app.svc, TRAINEE, { runId: run.id, endRun: true }), /still open/, 'a run id never ends a run');
+  assert.equal((await app.svc.runView(TRAINEE, run.id)).status, 'active');
+  const d = await A.practiceDebrief(app.svc, TRAINEE, { endRun: 'true' });
   assert.match(d, /Result: ended/);
   assert.match(d, /never asked for/);
+});
+
+test('chat with two active runs: replies and end requests ask which run, a run id picks it', async () => {
+  const { app, trackId } = await setup();
+  await app.svc.assign(LEAD, trackId, [TRAINEE]);
+  const cases = (await app.svc.home(TRAINEE)).tracks[0].cases;
+  const r1 = await app.svc.startRun(TRAINEE, cases[0].id);
+  const r2 = await app.svc.startRun(TRAINEE, cases[1].id);
+  const ask = await A.sendPracticeReply(app.svc, TRAINEE, { message: 'Which network are you on?' });
+  assert.match(ask, /2 active practice runs/);
+  assert.ok(ask.includes(r1.id) && ask.includes(r2.id));
+  assert.equal(app.jobs.length, 0);
+  assert.match(await A.practiceDebrief(app.svc, TRAINEE, { endRun: true }), /which one to end/);
+  const sent = await A.sendPracticeReply(app.svc, TRAINEE, { message: 'Which network are you on?', runId: r1.id });
+  assert.match(sent, /^Customer:/);
+  const runs = await app.svc.activeRuns(TRAINEE);
+  assert.equal(runs[0].id, r1.id, 'latest activity first');
+  assert.match(await A.practiceDebrief(app.svc, TRAINEE, {}), new RegExp(`Practice run ${r1.id}[^]*latest activity`));
 });
 
 test('Rovo/MCP caller id comes from the platform context only, never from the payload', async () => {
