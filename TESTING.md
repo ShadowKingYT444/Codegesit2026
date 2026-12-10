@@ -86,12 +86,12 @@ second admin account that did not build the app.
 2. Click **Start the practice ticket**. Run the same replies as the smoke test. Note the real wait per turn.
 3. **Team**, **Load sample team**; check the tiles; remove the sample team.
 4. **Tracks**, **New track**, demo pack **Help desk security: Red Caller**. Run one case to Breached and one to Held.
-   Check that no verdict badge shows on a turn until the run ends (round 3).
+   Check that no verdict badge shows on a turn until the run ends.
 5. **Settings**: check the models in use and today's model calls against the daily limit.
-6. With Rovo: ask **Ride-Along Coach** to start practice, send two replies, and ask "Who is ready for the queue?".
+6. With Rovo: ask **Ride-Along Trainer** to start practice, send two replies, and ask "Who is ready for the queue?".
 7. MCP: have a site admin turn on the tools (README, "Turn on the MCP server"), connect an MCP client, and repeat step 6.
 8. For your own tickets: set the KB space key and SOP label in Settings, build a track from a JQL query of solved
-   tickets, and check that a grade cites the expected Confluence page (`PAGE-<id>`) with an exact quote (round 3).
+   tickets, and check that a grade cites the expected Confluence page (`PAGE-<id>`) with an exact quote.
    For the demo video, seed the site first with `scripts/seed-demo-site.mjs` and use
    `project = ITSD AND labels = ride-along-demo`.
 9. Time 20 turns and write the median and slowest reply and grade times into docs/JUDGE_GUIDE.md.

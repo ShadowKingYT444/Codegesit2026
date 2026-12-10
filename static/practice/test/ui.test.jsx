@@ -316,7 +316,7 @@ describe('lead flow', () => {
     const demo = screen.getByLabelText(/Anyone can start the demo ticket/);
     expect(demo.getAttribute('type')).toBe('checkbox');
     expect(demo.checked).toBe(true);
-    expect(screen.getByText(/of 2000 model calls/)).toBeTruthy();
+    expect(screen.getByText(/of 400 model calls/)).toBeTruthy();
     expect(screen.getByText(/claude-sonnet-5-5 \(main\), claude-haiku-5-5 \(fast\)/)).toBeTruthy();
     fireEvent.change(turn, { target: { value: '10' } });
     fireEvent.click(demo);

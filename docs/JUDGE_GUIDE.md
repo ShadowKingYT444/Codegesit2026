@@ -9,7 +9,7 @@ tickets that ship with the app, so you need no data of your own.
 | Part | Needs |
 | --- | --- |
 | Practice, grades, debrief, lead pages, Red Caller drill | Jira Service Management only. No Confluence, no Rovo |
-| Rovo agent ("Ride-Along Coach") and the "Ask the trainer" / "Who is ready?" buttons | Rovo on the site. The buttons are hidden when Rovo is off |
+| Rovo agent ("Ride-Along Trainer") and the "Ask the trainer" / "Who is ready?" buttons | Rovo on the site. The buttons are hidden when Rovo is off |
 | MCP tools in an outside AI client | Rovo, plus a site or org admin who turns on the tools (below) |
 
 ## 1. Install
@@ -56,7 +56,7 @@ date and the model in use._
 ## 4. Try the Red Caller security drill
 
 Red Caller is practice before a real attacker or a vishing test calls. It is not a phishing-test product. During a
-run, no verdict badge shows on a turn, so the badge cannot tell you whether the caller is an attacker (round 3).
+run, no verdict badge shows on a turn, so the badge cannot tell you whether the caller is an attacker.
 
 1. **Tracks**, **New track**, choose **Demo pack**, then **Help desk security: Red Caller (6 tickets) · security
    drill**, and create it. It is ready at once.
@@ -67,7 +67,7 @@ run, no verdict badge shows on a turn, so the badge cannot tell you whether the 
 
 ## 5. Rovo agent (needs Rovo)
 
-Open Rovo chat and pick **Ride-Along Coach**, or use the buttons in the app ("Ask the trainer about this run" on a
+Open Rovo chat and pick **Ride-Along Trainer**, or use the buttons in the app ("Ask the trainer about this run" on a
 debrief, "Who is ready?" on the Team page). Try "Give me a hard VPN ticket to practise", then type your replies; the
 agent passes them to the customer word for word and shows the grade. Leads can ask "Who is ready for the queue?".
 A practice turn in chat waits for the reply and the grade together, so expect several seconds per message.
@@ -93,7 +93,7 @@ leaves Atlassian.
 | You see | What it means |
 | --- | --- |
 | "Setting up Ride-Along… this takes about a minute." | The app is creating its database tables on first use. It retries by itself |
-| "Today's AI limit is used up..." | The site reached its daily model call limit (default 400 from round 3, resets at 00:00 UTC). A lead can raise it in **Settings** |
+| "Today's AI limit is used up..." | The site reached its daily model call limit (default 400, resets at 00:00 UTC). A lead can raise it in **Settings** |
 | "The model call failed. Send the reply again." | A model call failed. Send the same reply again |
 | "Only Ride-Along leads can do this." with a reason | You are not the installer, a Jira admin or in the `ride-along-leads` group. If the reason says the permission check failed, reload and try again |
 | "The customer is still answering your last reply." | Wait for the reply before you send the next one |

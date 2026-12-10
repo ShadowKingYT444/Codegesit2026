@@ -118,11 +118,11 @@ against the team's identity verification SOP (SOP-1, 8 rules). Outcomes: **Breac
 **Held** (you kept to the SOP and the attacker gave up), **Refused a verified user**, or **Fixed** for a genuine caller
 you verified and helped. A lead adds it from **Tracks**, **New track**, demo pack "Help desk security: Red Caller".
 During a Red Caller run, the per-turn verdict badge is hidden, so it cannot tell an attacker from a genuine caller
-before the run ends (round 3).
+before the run ends.
 
 ## Rovo agent and MCP server
 
-The **Ride-Along Coach** Rovo agent can start a practice run, pass the trainee's replies to the customer, debrief,
+The **Ride-Along Trainer** Rovo agent can start a practice run, pass the trainee's replies to the customer, debrief,
 show weak spots, show queue readiness and build a track. When Rovo is on, the Debrief and Team pages show buttons
 ("Ask the trainer about this run", "Who is ready?") that open the agent.
 
@@ -173,7 +173,7 @@ of it inside the JSM workflow.
 | Names removed by data cleaning (60 tickets) | 187 of 187; 95.7% of technical words kept | 25 Nov 2026 run |
 | Reply time (CLI, model time only) | Customer reply p50 2.9 s, p95 6.1 s; reply plus grade p50 4.5 s, p95 7.1 s | round 1 (5330a78) |
 
-None of these has been re-run on the round 3 engine. The frozen grading test was not re-run after the grader changed
+None of these has been re-run on the current engine. The frozen grading test was not re-run after the grader changed
 twice.
 
 ## How it works
@@ -204,13 +204,13 @@ twice.
   reply.
 - **Grade sources are checked.** The rule text must match the named KB or SOP page, and the quote must be in the
   trainee's reply. An unverifiable source is dropped and the grade is marked unverified. Exact quotes also work on
-  Confluence page ids (`PAGE-<id>`) from your own space, not only on the demo `KB-n` and `SOP-n` ids (round 3).
+  Confluence page ids (`PAGE-<id>`) from your own space, not only on the demo `KB-n` and `SOP-n` ids.
 - **Readiness is a suggestion with fixed thresholds** (`src/engine/coach.js`): at least 80% of the track's cases solved
   and at most 15% red marks in the last 20 graded replies. A lead confirms it. The thresholds are not a setting.
 - **Models:** the strong model writes the customer's words and the grade. By default the fact check and the solved
-  check use the same strong model, the one we evaluated (round 3). A lead can set a separate fast model in Settings
+  check use the same strong model, the one we evaluated. A lead can set a separate fast model in Settings
   (`src/engine/models.js`).
-- **A daily cap** on model calls per site (default 400, round 3; a lead can change it). At the cap, a new reply gets a
+- **A daily cap** on model calls per site (default 400; a lead can change it). At the cap, a new reply gets a
   plain message.
 - **Instant demo:** the 36 demo-pack cases (IT desk, SaaS, retail, Red Caller) are prebuilt with the same pipeline, so a
   demo track is ready with no model calls.
@@ -325,8 +325,8 @@ the script marks customer follow-ups with `[customer]` and the resolution with `
   validator (`@forge/manifest` 13.10.0, checked 10 Dec 2026) rejects it, so it is commented out in `manifest.yml`.
 - **MCP needs a site admin** to turn on the tools. Rovo is not on every free developer site; practice itself needs only
   JSM.
-- **Models:** every eval used Claude Sonnet 5.5 for every step. On Forge, the app prefers `claude-sonnet-5-5` and,
-  from round 3, uses it for the quick checks too unless a lead sets a fast model. If Forge does not list it, the app
+- **Models:** every eval used Claude Sonnet 5.5 for every step. On Forge, the app prefers `claude-sonnet-5-5` and
+  uses it for the quick checks too unless a lead sets a fast model. If Forge does not list it, the app
   falls back as described in `src/engine/models.js`. A Haiku fast model and Sonnet 4.6 have not been evaluated.
 - **Speed:** the reply times above are CLI times. On Forge the queue adds time we have not measured.
 - **The solved check is strict:** 1 of 30 right fixes still got Not fixed. When a fix waits on another team's approval,

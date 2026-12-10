@@ -3,9 +3,12 @@
 Draft text for the Codegeist 2026 Devpost form. Every number here is in [CLAIMS.md](CLAIMS.md). Before you paste,
 re-check the test counts and update "What's next" and the live-site lines after the deploy.
 
-Category: Business Teams. Bonus awards: enter both **Best MCP App** and **Best Rovo Agent** (names as in the
-[Atlassian kickoff post](https://community.developer.atlassian.com/t/heads-up-developers-codegeist-2026-is-officially-open/103506);
-use the exact names the Devpost form shows).
+Category: Business Teams. Bonus award: the rules let one entry win at most one Grand Prize and one Bonus Prize
+("The same Submission can win up to one Grand Prize and one Bonus Prize", rules section 8, read 2026-12-09). The app
+qualifies for two bonus awards: **Best app with Atlassian MCP** (it exposes tools with the `rovo:mcp` module) and
+**Best Agents - Rovo/Assignable agents** (it has a `rovo:agent`, a reusable `rovo:skill` and `rovo:action` modules).
+Lead with MCP in the text and the video, and tick every bonus box the Devpost form allows. Use the exact names the form
+shows.
 
 ## User's steps before Dec 22
 
@@ -16,7 +19,7 @@ None of these is done yet. Tick each one only after you do it.
 - [ ] Test the install link as an admin on a fresh second JSM site that has no Confluence. Walk
       [JUDGE_GUIDE.md](JUDGE_GUIDE.md) sections 1 to 6 there.
 - [ ] Add a payment method for Forge LLM usage. There is no free quota; calls are billed to the app owner.
-- [ ] Set a billing alert, and check the daily model cap in Settings (default 400 from round 3).
+- [ ] Set a billing alert, and check the daily model cap in Settings (default 400).
 - [ ] Turn on the MCP tools for the demo site (Atlassian Administration, Apps, Sites, your site, Connected apps,
       Ride-Along, Tools).
 - [ ] Measure 20 live turns and fill in the latency line in [JUDGE_GUIDE.md](JUDGE_GUIDE.md).
@@ -66,7 +69,7 @@ check verifies, and suggests who is ready for the live queue.
 - **Lead pages.** Build tracks from a JQL query of solved tickets or from demo packs. Preview each AI customer. A team
   dashboard shows reps, weak spots, KB/SOP mistakes caught in practice, and who looks ready for the live queue. A lead
   confirms readiness and can overrule any grade.
-- **Rovo and MCP.** The Ride-Along Coach Rovo agent runs a practice ticket in chat and tells a lead who is ready. The
+- **Rovo and MCP.** The Ride-Along Trainer Rovo agent runs a practice ticket in chat and tells a lead who is ready. The
   same seven tools are an MCP server, so an AI client your admin allows can do the same.
 - **A reusable Rovo skill and 7 Rovo actions.** The `rovo:skill` (`skills/ride-along-practice`) tells any Rovo agent
   how to coach a practice run without giving the answer away, and declares the five practice actions it depends on.
@@ -132,7 +135,7 @@ check verifies, and suggests who is ready for the live queue.
 
 - Run on a live site with a real support team, and measure practice time and readiness against shadowing.
 - Tracks that refresh from newly solved tickets, and a drill from a ticket that was reopened.
-- Evaluate a cheaper fast model the same way we evaluated Sonnet before making it a default. From round 3 the quick
+- Evaluate a cheaper fast model the same way we evaluated Sonnet before making it a default. Today the quick
   checks default to the strong model we evaluated.
 
 ## Built with
