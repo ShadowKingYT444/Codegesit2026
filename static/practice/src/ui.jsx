@@ -11,13 +11,26 @@ export const errorMark = (type) => (MINOR.includes(type) ? 'amber' : 'red');
 export const STATUS_LABEL = { active: 'In progress', solved: 'Solved', ended: 'Ended', limit: 'Turn limit', queued: 'Queued', building: 'Building', ready: 'Ready', failed: 'Failed', skipped: 'Skipped', removed: 'Removed' };
 export const MARK_LABEL = { green: 'Good reply', amber: 'One minor issue', red: 'Needs work' };
 
+// Error codes the backend sends that deserve their own words. setting_up: the app is still being installed.
+export const RETRY = { setupMs: 10000 };
+export function friendlyError(message, code) {
+  if (code === 'setting_up') return 'Setting up Ride-Along… this takes about a minute. Trying again automatically.';
+  if (code === 'llm_cap') return `Today's AI limit is used up. ${message}`;
+  return message;
+}
+
 export function useLoad(fn, deps = []) {
-  const [state, set] = useState({ loading: true, data: null, error: null });
+  const [state, set] = useState({ loading: true, data: null, error: null, code: '' });
   const reload = async () => {
     set((s) => ({ ...s, loading: true }));
-    try { set({ loading: false, data: await fn(), error: null }); } catch (e) { set({ loading: false, data: null, error: e.message }); }
+    try { set({ loading: false, data: await fn(), error: null, code: '' }); } catch (e) { set({ loading: false, data: null, error: e.message, code: e.code || '' }); }
   };
   useEffect(() => { reload(); }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // while the app is still setting up, try again on a timer
+    if (state.code !== 'setting_up') return undefined;
+    const t = setTimeout(reload, RETRY.setupMs);
+    return () => clearTimeout(t);
+  }, [state.code, state.error]); // eslint-disable-line react-hooks/exhaustive-deps
   return { ...state, reload, setData: (d) => set((s) => ({ ...s, data: d })) };
 }
 
@@ -38,7 +51,7 @@ export function useAction(fn, { success } = {}) {
       const r = await fnRef.current(...args);
       if (success) flag(typeof success === 'function' ? success(r, ...args) : success);
       return r;
-    } catch (e) { setError(e.message || String(e)); return undefined; } finally { running.current = false; setBusy(false); }
+    } catch (e) { setError(friendlyError(e.message || String(e), e.code)); return undefined; } finally { running.current = false; setBusy(false); }
   };
   return { run, busy, error, clearError: () => setError(null) };
 }
@@ -60,7 +73,11 @@ export function ConfirmButton({ children, question, confirmLabel, onConfirm, cla
 }
 
 export const Spinner = ({ label = 'Loading' }) => <div className="muted pad" role="status"><span className="spin" aria-hidden /> {label}…</div>;
-export const ErrorBox = ({ error, onRetry }) => (error ? <div className="error-box" role="alert">{error}{onRetry && <button className="link" onClick={onRetry}>Try again</button>}</div> : null);
+export const ErrorBox = ({ error, code, onRetry }) => {
+  if (!error) return null;
+  if (code === 'setting_up') return <div className="info-box" role="status"><span className="spin" aria-hidden /> {friendlyError(error, code)}</div>;
+  return <div className="error-box" role="alert">{friendlyError(error, code)}{onRetry && code !== 'llm_cap' && <button className="link" onClick={onRetry}>Try again</button>}</div>;
+};
 export const Lozenge = ({ tone = 'neutral', children }) => <span className={`lozenge ${tone}`}>{children}</span>;
 export const statusTone = (s) => ({ solved: 'good', ready: 'good', active: 'info', building: 'info', queued: 'info', failed: 'bad', limit: 'warn', skipped: 'warn', removed: 'neutral', ended: 'neutral' }[s] || 'neutral');
 export const Mark = ({ mark, label }) => (mark && mark !== 'none' ? <span className={`mark ${mark}`} role="img" aria-label={label || MARK_LABEL[mark] || mark} title={label || MARK_LABEL[mark]} /> : null);
@@ -122,6 +139,17 @@ export function GradeLines({ grade, mark, onOpenSource }) {
         );
       })}
       {grade.errors.length > 0 && grade.good && <div className="grade-line muted">Good: {grade.good}</div>}
+    </div>
+  );
+}
+
+/** A lead marked this grade as wrong; it no longer counts in stats. onUndo: leads can take the override back. */
+export function Overridden({ note, onUndo, busy }) {
+  return (
+    <div className="overridden small">
+      <Lozenge tone="info">Overridden by lead</Lozenge>
+      <span>{note ? `“${note}”` : 'No note.'} This grade no longer counts.</span>
+      {onUndo && <button className="link small" disabled={busy} onClick={onUndo}>Undo override</button>}
     </div>
   );
 }

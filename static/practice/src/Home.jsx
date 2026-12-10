@@ -1,26 +1,60 @@
-// Trainee home: suggested tickets, runs to continue, assigned tracks and weak spots.
+// Trainee home: a first-run demo ticket, suggested tickets, runs to continue, assigned tracks and weak spots.
+// Leads also see the site's other tracks (not assigned to them) in their own group.
 import { call } from './api.js';
 import { useLoad, useAction, Spinner, ErrorBox, Lozenge, statusTone, STATUS_LABEL, ago, Empty, ERROR_LABEL, pct, reasonText, plural } from './ui.jsx';
 
 export default function Home({ go, ctx }) {
   const home = useLoad(() => call('home'));
   const starter = useAction(async (caseId) => { const run = await call('startRun', { caseId }); go('run', { runId: run.id }); });
+  const demo = useAction(async () => { const r = await call('startDemo', {}); go('run', { runId: r.runId }); });
   const start = starter.run;
   if (home.loading && !home.data) return <Spinner />;
-  if (home.error) return <ErrorBox error={home.error} onRetry={home.reload} />;
+  if (home.error) return <ErrorBox error={home.error} code={home.code} onRetry={home.reload} />;
   const { tracks, runs, picks, weakSpots } = home.data;
+  const canDemo = home.data.canStartDemo ?? ctx.canStartDemo;
+  const mine = tracks.filter((t) => t.assigned !== false);
+  const others = tracks.filter((t) => t.assigned === false);
   const active = runs.filter((r) => r.status === 'active');
-  if (!tracks.length) {
+  const busy = starter.busy || demo.busy;
+
+  const othersGroup = others.length > 0 && (
+    <section className="stack" aria-labelledby="other-tracks">
+      <h2 id="other-tracks">Other tracks on this site <span className="muted small">not assigned to you · you can practise them as a lead</span></h2>
+      {others.map((t) => <TrackTable key={t.id} t={t} start={start} busy={busy} />)}
+    </section>
+  );
+
+  if (!mine.length) {
     return (
-      <Empty title="No practice track yet">
-        {ctx.isLead ? <>Give new agents practice reps on your own solved tickets, before they meet a live customer. Build a track from your solved tickets or a demo pack, then assign it to trainees. <button className="link" onClick={() => go('tracks')}>Build a track</button></> : 'Ask your team lead to assign you a Ride-Along practice track.'}
-      </Empty>
+      <div className="stack">
+        <ErrorBox error={starter.error || demo.error} />
+        {canDemo ? (
+          <section className="first-run" aria-labelledby="first-run">
+            <div>
+              <h2 id="first-run" className="first-run-title">Try a practice ticket now</h2>
+              <p>A fictional IT desk customer can't connect to the VPN before a client call. They only give a detail when you ask the right question, and every reply you send is checked against the team's KB and SOPs. Takes about three minutes.</p>
+              <p className="muted small">Practice only: nothing here touches the live queue.{ctx.isLead ? ' Then build a track from your own solved tickets and assign it to new agents.' : ''}</p>
+            </div>
+            <div className="first-run-go">
+              <button className="primary hero-go" disabled={busy} aria-busy={demo.busy} onClick={() => demo.run()}>{demo.busy ? 'Opening the ticket…' : 'Start the practice ticket'}</button>
+              {ctx.isLead && <button className="link" onClick={() => go('tracks')}>Build a track instead</button>}
+            </div>
+          </section>
+        ) : (
+          <Empty title="No practice track yet">
+            {ctx.isLead ? <>Give new agents practice reps on your own solved tickets, before they meet a live customer. Build a track from your solved tickets or a demo pack, then assign it to trainees. <button className="link" onClick={() => go('tracks')}>Build a track</button></> : 'Ask your team lead to assign you a Ride-Along practice track.'}
+          </Empty>
+        )}
+        {active.length > 0 && <Continue runs={active} go={go} />}
+        {othersGroup}
+      </div>
     );
   }
+
   const [hero, ...more] = picks;
   return (
     <div className="stack">
-      <ErrorBox error={starter.error} />
+      <ErrorBox error={starter.error || demo.error} />
       {hero && (
         <section className="hero" aria-labelledby="next-up">
           <div className="hero-text">
@@ -28,22 +62,10 @@ export default function Home({ go, ctx }) {
             <div className="hero-title">{hero.summary}</div>
             <div className="muted small">{hero.label || 'Practice case'} · {hero.requestType}{hero.reasons.length > 0 && <> · why: {hero.reasons.map(reasonText).join(' · ')}</>}</div>
           </div>
-          <button className="primary hero-go" disabled={starter.busy} aria-busy={starter.busy} onClick={() => start(hero.caseId)}>{starter.busy ? 'Starting…' : 'Start practice'}</button>
+          <button className="primary hero-go" disabled={busy} aria-busy={starter.busy} onClick={() => start(hero.caseId)}>{starter.busy ? 'Starting…' : 'Start practice'}</button>
         </section>
       )}
-      {active.length > 0 && (
-        <section>
-          <h2>Continue</h2>
-          <div className="cards">
-            {active.map((r) => (
-              <button key={r.id} className="card action" onClick={() => go('run', { runId: r.id })}>
-                <div className="card-key">{r.label || 'Practice case'}</div><div className="card-title">{r.summary}</div>
-                <div className="muted small">{plural(r.turns, 'reply', 'replies')} · started {ago(r.startedAt)}</div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {active.length > 0 && <Continue runs={active} go={go} />}
       {more.length > 0 && (
         <section>
           <h2>Also suggested for you</h2>
@@ -54,31 +76,19 @@ export default function Home({ go, ctx }) {
                 <div className="card-key">{p.requestType}</div>
                 <div className="card-title">{p.summary}</div>
                 {p.reasons.length > 0 && <div className="muted small">{p.reasons.map(reasonText).join(' · ')}</div>}
-                <div className="card-foot"><button disabled={starter.busy} onClick={() => start(p.caseId)}>Practise</button></div>
+                <div className="card-foot"><button disabled={busy} onClick={() => start(p.caseId)}>Practise</button></div>
               </div>
             ))}
           </div>
         </section>
       )}
       <div className="two-col">
-        <section>
-          {tracks.map((t) => (
-            <div key={t.id} className="panel">
-              <h2>{t.name} <span className="muted small">{t.cases.filter((c) => c.solved).length} of {t.cases.length} solved</span></h2>
-              <table className="table">
-                <thead><tr><th>Request type</th><th>Ticket</th><th aria-label="Action" /></tr></thead>
-                <tbody>
-                  {t.cases.map((c) => (
-                    <tr key={c.id}>
-                      <td className="nowrap">{c.requestType}</td>
-                      <td>{c.summary}</td>
-                      <td className="right nowrap">{c.solved ? <Lozenge tone="good">Solved</Lozenge> : <button disabled={starter.busy} onClick={() => start(c.id)}>Practise</button>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
+        <section className="stack">
+          {mine.map((t) => <TrackTable key={t.id} t={t} start={start} busy={busy} />)}
+          {canDemo && !mine.some((t) => t.source === 'demo') && (
+            <p className="muted small">Want a quick warm-up? <button className="link" disabled={busy} onClick={() => demo.run()}>Try the demo practice ticket</button></p>
+          )}
+          {othersGroup}
         </section>
         <aside className="stack">
           <div className="panel">
@@ -101,7 +111,7 @@ export default function Home({ go, ctx }) {
                 {runs.slice(0, 8).map((r) => (
                   <li key={r.id}>
                     <button className="link" onClick={() => go(r.status === 'active' ? 'run' : 'debrief', { runId: r.id })}>{r.summary || r.label}</button>{' '}
-                    <Lozenge tone={statusTone(r.status)}>{STATUS_LABEL[r.status]}</Lozenge> <span className="muted small">{r.turns} replies</span>
+                    <Lozenge tone={statusTone(r.status)}>{STATUS_LABEL[r.status]}</Lozenge> <span className="muted small">{plural(r.turns, 'reply', 'replies')}</span>
                   </li>
                 ))}
               </ul>
@@ -109,6 +119,42 @@ export default function Home({ go, ctx }) {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function Continue({ runs, go }) {
+  return (
+    <section>
+      <h2>Continue</h2>
+      <div className="cards">
+        {runs.map((r) => (
+          <button key={r.id} className="card action" onClick={() => go('run', { runId: r.id })}>
+            <div className="card-key">{r.label || 'Practice case'}</div><div className="card-title">{r.summary}</div>
+            <div className="muted small">{plural(r.turns, 'reply', 'replies')} · started {ago(r.startedAt)}</div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TrackTable({ t, start, busy }) {
+  return (
+    <div className="panel">
+      <h2>{t.name} <span className="muted small">{t.cases.filter((c) => c.solved).length} of {t.cases.length} solved</span></h2>
+      <table className="table">
+        <thead><tr><th>Request type</th><th>Ticket</th><th aria-label="Action" /></tr></thead>
+        <tbody>
+          {t.cases.map((c) => (
+            <tr key={c.id}>
+              <td className="nowrap">{c.requestType}</td>
+              <td>{c.summary}</td>
+              <td className="right nowrap">{c.solved ? <Lozenge tone="good">Solved</Lozenge> : <button disabled={busy} onClick={() => start(c.id)}>Practise</button>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

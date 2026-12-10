@@ -2,7 +2,7 @@
 // The real ticket, its key, its internal notes and its resolution are never sent to this screen.
 import { useEffect, useRef, useState } from 'react';
 import { call, waitForTurn } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, Clock, GradeLines, GradeMissing, gradeMissing, Mark, ConfirmButton, statusTone, STATUS_LABEL, ERROR_LABEL, errorMark, plural } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, Clock, GradeLines, GradeMissing, gradeMissing, Mark, ConfirmButton, statusTone, STATUS_LABEL, ERROR_LABEL, plural, friendlyError, Overridden } from './ui.jsx';
 
 const OUTCOME = {
   solved: 'Solved. The customer confirmed that your fix worked.',
@@ -59,7 +59,7 @@ export default function Run({ runId, go, preview = false }) {
   const endRun = useAction(async () => { await call('endRun', { runId }); await run.reload(); });
 
   if (run.loading && !run.data) return <Spinner />;
-  if (run.error) return <ErrorBox error={run.error} onRetry={run.reload} />;
+  if (run.error) return <ErrorBox error={run.error} code={run.code} onRetry={run.reload} />;
   const r = run.data;
   const active = r.status === 'active';
   const done = visible.filter((t) => t.status === 'done' || t.status === 'replied').length;
@@ -84,7 +84,7 @@ export default function Run({ runId, go, preview = false }) {
         await run.reload();
         setGrading(null);
       }
-    } catch (e) { setErr(e.message); setBusy(false); }
+    } catch (e) { setErr(friendlyError(e.message, e.code)); setBusy(false); }
   };
 
   return (
@@ -167,6 +167,7 @@ function TurnItem({ t, customer, preview, grading, onOpenSource }) {
         <div className="who">You {t.mark && <Mark mark={t.mark} />}</div>
         <div className="body">{t.trainee}</div>
         {t.grade && <div className="grade-in"><GradeLines grade={t.grade} mark={t.mark} onOpenSource={onOpenSource} /></div>}
+        {t.overridden && <Overridden note={t.overridden.note} />}
         {!preview && gradeMissing(t) && <GradeMissing />}
         {grading && <div className="grading muted small"><span className="dots" aria-hidden><i /><i /><i /></span> Checking your reply against the KB and SOPs</div>}
         {t.status === 'failed' && <div className="error-box">{t.error}</div>}

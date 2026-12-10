@@ -2,7 +2,7 @@
 // The real ticket key is shown here for the first time.
 import { useState } from 'react';
 import { call } from './api.js';
-import { useLoad, useAction, Spinner, ErrorBox, Lozenge, GradeLines, GradeMissing, gradeMissing, Mark, RovoButton, statusTone, STATUS_LABEL } from './ui.jsx';
+import { useLoad, useAction, Spinner, ErrorBox, Lozenge, GradeLines, GradeMissing, gradeMissing, Mark, RovoButton, Overridden, statusTone, STATUS_LABEL } from './ui.jsx';
 
 const OUTCOME_TONE = { solved: 'good', limit: 'warn', ended: 'neutral' };
 
@@ -18,13 +18,13 @@ export default function Debrief({ runId, go, lead = false }) {
   const next = useLoad(() => (lead ? Promise.resolve(null) : call('home')), [runId, lead]);
   const start = useAction(async (caseId) => { const run = await call('startRun', { caseId }); go('run', { runId: run.id }); });
   if (d.loading && !d.data) return <Spinner />;
-  if (d.error) return <ErrorBox error={d.error} onRetry={d.reload} />;
+  if (d.error) return <ErrorBox error={d.error} code={d.code} onRetry={d.reload} />;
   const { case: c, realThread, resolution, myRun, facts, status } = d.data;
   const details = facts.filter((f) => f.kind !== 'reaction');
   const found = details.filter((f) => f.turn != null).length;
   const realReplies = realThread.filter((m) => m.from === 'agent' && m.public).length;
   const marks = { green: 0, amber: 0, red: 0 };
-  for (const t of myRun.turns) if (marks[t.mark] != null) marks[t.mark] += 1;
+  for (const t of myRun.turns) if (!t.overridden && marks[t.mark] != null) marks[t.mark] += 1; // overridden grades do not count
   const pick = (next.data?.picks || []).find((p) => p.caseId !== c.id);
 
   return (
@@ -103,11 +103,12 @@ export default function Debrief({ runId, go, lead = false }) {
 }
 
 function MyTurn({ t, facts, lead, customer }) {
-  const [flagged, setFlagged] = useState(false);
+  const [overridden, setOverridden] = useState(t.overridden || null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
   const out = facts.filter((f) => f.turn === t.n && f.kind !== 'reaction');
-  const override = useAction(async () => { await call('overrideGrade', { turnId: t.id, note: note.trim() }); setFlagged(true); setAsking(false); }, { success: 'Grade marked as wrong' });
+  const override = useAction(async () => { const r = await call('overrideGrade', { turnId: t.id, note: note.trim() }); setOverridden(r?.overridden || { note: note.trim() }); setAsking(false); setNote(''); }, { success: 'Grade marked as wrong' });
+  const undo = useAction(async () => { await call('clearOverride', { turnId: t.id }); setOverridden(null); }, { success: 'Override removed' });
   return (
     <>
       <li className="msg agent">
@@ -116,7 +117,9 @@ function MyTurn({ t, facts, lead, customer }) {
         <GradeLines grade={t.grade} mark={t.mark} />
         {gradeMissing(t) && <GradeMissing />}
         {t.grade?.why && <div className="muted small why">Why: {t.grade.why}</div>}
-        {lead && t.grade && (flagged ? <span className="muted small">Marked as a wrong grade</span> : asking ? (
+        {overridden && <Overridden note={overridden.note} onUndo={lead ? undo.run : null} busy={undo.busy} />}
+        <ErrorBox error={undo.error} />
+        {lead && t.grade && !overridden && (asking ? (
           <form className="override" onSubmit={(e) => { e.preventDefault(); override.run(); }}>
             <label htmlFor={`why-${t.id}`} className="small">Why is this grade wrong? (optional)</label>
             <textarea id={`why-${t.id}`} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />

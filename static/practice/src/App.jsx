@@ -1,7 +1,7 @@
 // Ride-Along shell: tabs, a small navigation stack and the practice banner.
 import { useEffect, useState } from 'react';
 import { call, moduleKey } from './api.js';
-import { Spinner, ErrorBox } from './ui.jsx';
+import { Spinner, ErrorBox, RETRY } from './ui.jsx';
 import Home from './Home.jsx';
 import Run from './Run.jsx';
 import Debrief from './Debrief.jsx';
@@ -23,16 +23,25 @@ export default function App() {
   const [ctx, setCtx] = useState(null);
   const [err, setErr] = useState(null);
   const [stack, setStack] = useState([]);
+  const [leadPage, setLeadPage] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let timer;
     (async () => {
       try {
         const [c, mk] = await Promise.all([call('context'), moduleKey()]);
+        setErr(null);
         setCtx(c);
         setStack([{ name: mk === 'ride-along-lead-page' && c.isLead ? 'team' : 'home', params: {} }]);
-      } catch (e) { setErr(e.message); }
+        setLeadPage(mk === 'ride-along-lead-page');
+      } catch (e) {
+        setErr(e);
+        if (e.code === 'setting_up') timer = setTimeout(() => setAttempt((n) => n + 1), RETRY.setupMs);
+      }
     })();
-  }, []);
-  if (err) return <div className="app"><ErrorBox error={err} /></div>;
+    return () => clearTimeout(timer);
+  }, [attempt]);
+  if (err) return <div className="app"><ErrorBox error={err.message} code={err.code} onRetry={() => setAttempt((n) => n + 1)} /></div>;
   if (!ctx || !stack.length) return <div className="app"><Spinner label="Starting Ride-Along" /></div>;
 
   const cur = stack[stack.length - 1];
@@ -65,7 +74,14 @@ export default function App() {
           ))}
         </ul>
       </nav>
-      <div className="content">{view}</div>
+      <div className="content">
+        {leadPage && !ctx.isLead && (
+          <div className="info-box notice" role="note">
+            <div><strong>The lead pages are for Ride-Along leads.</strong> {ctx.leadReason || 'Your account is not a Ride-Along lead on this site.'} You can still practise here.</div>
+          </div>
+        )}
+        {view}
+      </div>
     </div>
   );
 }

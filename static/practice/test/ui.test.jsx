@@ -3,11 +3,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import App from '../src/App.jsx';
+import { RETRY } from '../src/ui.jsx';
+import { resetMock } from '../src/api.js';
 
 const T = { timeout: 5000 };
 beforeEach(() => {
   cleanup();
   window.history.replaceState({}, '', '/');
+  resetMock();
   // native dialogs are gone: fail loudly if any screen still uses one
   window.confirm = () => { throw new Error('window.confirm used'); };
   window.prompt = () => { throw new Error('window.prompt used'); };
@@ -94,6 +97,69 @@ describe('trainee flow', () => {
   });
 });
 
+describe('first run and errors', () => {
+  it('a trainee with no track starts the demo ticket from the first-run card', async () => {
+    window.history.replaceState({}, '', '/?role=trainee&fresh=1');
+    render(<App />);
+    expect(await screen.findByText('Try a practice ticket now', {}, T)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start the practice ticket' }));
+    expect(await screen.findByText(/Practice: not a real customer/, {}, T)).toBeTruthy();
+    expect(await screen.findByText(/GlobalProtect just says/, {}, T)).toBeTruthy();
+  });
+
+  it('without the self-serve demo a trainee is told to ask a lead', async () => {
+    window.history.replaceState({}, '', '/?role=trainee&fresh=1&demo=off');
+    render(<App />);
+    expect(await screen.findByText('No practice track yet', {}, T)).toBeTruthy();
+    expect(screen.queryByText('Try a practice ticket now')).toBeNull();
+  });
+
+  it('a lead sees unassigned tracks in their own group', async () => {
+    render(<App />);
+    expect(await screen.findByText('Try a practice ticket now', {}, T)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Other tracks on this site/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Build a track instead' })).toBeTruthy();
+  });
+
+  it('shows why a non-lead cannot use the lead page', async () => {
+    window.history.replaceState({}, '', '/?role=trainee&module=ride-along-lead-page');
+    render(<App />);
+    expect(await screen.findByText('The lead pages are for Ride-Along leads.', {}, T)).toBeTruthy();
+    expect(screen.getByText(/not in the "ride-along-leads" group/)).toBeTruthy();
+  });
+
+  it('while the app is setting up it says so and retries by itself', async () => {
+    RETRY.setupMs = 100;
+    window.history.replaceState({}, '', '/?setup=1&module=ride-along-lead-page');
+    render(<App />);
+    expect(await screen.findByText(/Setting up Ride-Along… this takes about a minute/, {}, T)).toBeTruthy();
+    expect(await screen.findByText('Team progress', {}, T)).toBeTruthy();
+    RETRY.setupMs = 10000;
+  });
+
+  it('the daily AI limit shows a friendly message', async () => {
+    window.history.replaceState({}, '', '/?role=trainee&cap=1');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start practice' }, T));
+    fireEvent.change(await screen.findByLabelText('Your reply to the customer', {}, T), { target: { value: 'Which network are you on?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    expect(await screen.findByText(/Today's AI limit is used up\. Ride-Along has used today's AI limit/, {}, T)).toBeTruthy();
+  });
+
+  it('a grade whose rule could not be checked shows the error and quote only', async () => {
+    window.history.replaceState({}, '', '/?role=trainee');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start practice' }, T));
+    fireEvent.change(await screen.findByLabelText('Your reply to the customer', {}, T), { target: { value: 'Please restart the router.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    expect((await screen.findAllByText('Missing needed question', {}, T)).length).toBeGreaterThan(0);
+    expect(screen.getByText('“Please restart the router.”')).toBeTruthy();
+    expect(screen.queryByText(/says$/)).toBeNull();
+    expect(screen.queryByText('Source')).toBeNull();
+    expect(screen.queryByText(/KB-9/)).toBeNull();
+  });
+});
+
 describe('lead flow', () => {
   it('opens tracks, a track, a case preview and the AI customer test', async () => {
     render(<App />);
@@ -147,13 +213,64 @@ describe('lead flow', () => {
     expect(screen.getByText('Next practice tickets')).toBeTruthy();
   });
 
-  it('edits settings', async () => {
+  it('edits settings with typed fields and shows model use', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, T));
     const turn = await screen.findByLabelText(/Turn limit/, {}, T);
+    expect(turn.getAttribute('type')).toBe('number');
+    expect(screen.getByLabelText(/Main model/).getAttribute('placeholder')).toBe('Automatic');
+    expect(screen.getByLabelText(/Daily model call limit/).getAttribute('type')).toBe('number');
+    const demo = screen.getByLabelText(/Anyone can start the demo ticket/);
+    expect(demo.getAttribute('type')).toBe('checkbox');
+    expect(demo.checked).toBe(true);
+    expect(screen.getByText(/of 2000 model calls/)).toBeTruthy();
+    expect(screen.getByText(/claude-sonnet-5-5 \(main\), claude-haiku-5-5 \(fast\)/)).toBeTruthy();
     fireEvent.change(turn, { target: { value: '10' } });
+    fireEvent.click(demo);
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText('Saved.', {}, T)).toBeTruthy();
+    expect(screen.getByLabelText(/Anyone can start the demo ticket/).checked).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Turn limit/), { target: { value: '11' } });
+    expect(screen.queryByText('Saved.')).toBeNull(); // the flag clears once the form changes again
+  });
+
+  it('loads and removes the labelled sample team, with first-try and mistakes-caught tiles', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Team' }, T));
+    expect(await screen.findByText('first-try solve rate', {}, T)).toBeTruthy();
+    expect(screen.getByText(/KB\/SOP mistakes caught in practice this week/)).toBeTruthy();
+    expect(screen.getByText('8')).toBeTruthy(); // 3 + 5 from the two real trainees
+    fireEvent.click(screen.getByRole('button', { name: 'Load sample team' }));
+    expect(await screen.findByRole('button', { name: 'Alex Kim' }, T)).toBeTruthy();
+    expect(screen.getAllByText('Sample').length).toBeGreaterThanOrEqual(3); // the note and each sample row
+    expect(screen.getByText(/fictional sample trainees are included/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove sample team' }));
+    fireEvent.click(within(screen.getByRole('group', { name: /Remove the sample trainees/ })).getByRole('button', { name: 'Remove sample team' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Alex Kim' })).toBeNull(), T);
+    expect(screen.getByRole('button', { name: 'Load sample team' })).toBeTruthy();
+  });
+
+  it('a lead overrides a grade from a debrief, and can undo it', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start the practice ticket' }, T));
+    const box = await screen.findByLabelText('Your reply to the customer', {}, T);
+    fireEvent.change(box, { target: { value: 'Please reinstall GlobalProtect.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    expect((await screen.findAllByText('Wrong fix', {}, T)).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'End run' }));
+    fireEvent.click(within(screen.getByRole('group', { name: /End this run/ })).getByRole('button', { name: 'End run' }));
+    await screen.findByText('You ended this run.', {}, T);
+    fireEvent.click(screen.getByRole('button', { name: 'Team' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Jordan Lee' }, T));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open debrief' }, T));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark grade wrong' }, T));
+    fireEvent.change(screen.getByLabelText(/Why is this grade wrong/), { target: { value: 'reinstall was right for 6.0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Overridden by lead', {}, T)).toBeTruthy();
+    expect(screen.getByText(/“reinstall was right for 6.0”/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo override' }));
+    await waitFor(() => expect(screen.queryByText('Overridden by lead')).toBeNull(), T);
+    expect(screen.getByRole('button', { name: 'Mark grade wrong' })).toBeTruthy();
   });
 
   it('starts on the team view in the global lead page', async () => {

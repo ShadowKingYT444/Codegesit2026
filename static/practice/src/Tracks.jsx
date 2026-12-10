@@ -15,7 +15,7 @@ export default function Tracks({ go, ctx }) {
         <div><h1>Practice tracks</h1><p className="muted">Each track is a set of cleaned practice cases built from solved tickets.</p></div>
         <button className="primary" onClick={() => setShowNew(!showNew)}>{showNew ? 'Close' : 'New track'}</button>
       </header>
-      <ErrorBox error={list.error} onRetry={list.reload} />
+      <ErrorBox error={list.error} code={list.code} onRetry={list.reload} />
       {showNew && <NewTrack ctx={ctx} onDone={(id) => { setShowNew(false); list.reload(); go('track', { trackId: id }); }} />}
       {list.data && list.data.length === 0 && !showNew && <Empty title="No tracks yet">AI now answers the easy tickets that used to train new agents. Ride-Along turns your solved tickets into safe practice reps. Start with a demo pack: it is ready at once. Then build a track from your own solved tickets.</Empty>}
       <div className="cards">

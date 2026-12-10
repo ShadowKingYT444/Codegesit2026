@@ -535,6 +535,8 @@ export function makeService(deps) {
         firstTryEnded: firsts.length, firstTrySolved,
         firstTrySolveRate: firsts.length ? Math.round((firstTrySolved / firsts.length) * 100) : null,
         gradedTurns: allGraded.length, overriddenTurns: allGraded.length - graded.length,
+        // KB/SOP mistakes the grader caught in practice in the last 7 days (overridden grades left out)
+        mistakesWeek: graded.filter((t) => t.createdAt >= now() - 7 * 86400000).reduce((a, t) => a + (t.grade?.errors?.length || 0), 0),
         solveRate: ended.length ? Math.round((solvedRuns.length / ended.length) * 100) : null,
         turnsToSolve: avg(solvedRuns.map((r) => r.state.turns.length)),
         greenRate: marks.length ? Math.round((marks.filter((m) => m === 'green').length / marks.length) * 100) : null,
@@ -572,6 +574,8 @@ export function makeService(deps) {
         overrideRate: graded ? Math.round((overrides / graded) * 100) : null,
         firstTrySolveRate: firstEnded ? Math.round((firstSolved / firstEnded) * 100) : null,
         sampleTrainees: trainees.filter((t) => t.sample).length,
+        // sample trainees only exist while a lead has the sample team loaded, so they count only then
+        mistakesCaughtWeek: trainees.reduce((a, t) => a + t.mistakesWeek, 0),
       };
       return { trainees, overrides, gradedTurns: graded, summary, sampleLoaded: summary.sampleTrainees > 0 };
     },
