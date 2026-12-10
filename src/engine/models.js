@@ -4,16 +4,20 @@
 // Model ids from https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-models/ (read 2026-12-10).
 export const FALLBACK_MODEL = 'claude-sonnet-4-6';
 export const PREFERRED_STRONG = ['claude-sonnet-5-5', 'claude-sonnet-5', 'claude-sonnet-4-6'];
-export const PREFERRED_FAST = ['claude-haiku-5-5', 'claude-haiku-4-5-20251001'];
+// The evals (fact selection, solved check, Red Caller) ran on the strong model, so by default the fast path uses it too.
+// A lead opts in to a cheaper model with the fastChecks setting (first available of FAST_CANDIDATES) or a fastModel id.
+export const PREFERRED_FAST = [];
+export const FAST_CANDIDATES = ['claude-haiku-5-5', 'claude-haiku-4-5-20251001'];
 
 /**
- * settings: {model, fastModel}; available: array of active model ids, or null when the list is unknown.
- * Returns {strong, fast}. Without a list the fast checks use the strong model (never a guessed id).
+ * settings: {model, fastModel, fastChecks}; available: array of active model ids, or null when the list is unknown.
+ * Returns {strong, fast}. Without an opt-in, or without a list, the fast checks use the strong model (never a guessed id).
  */
 export function pickModels(settings = {}, available = null) {
   const has = (m) => Array.isArray(available) && available.includes(m);
   const strong = settings.model || PREFERRED_STRONG.find(has) || FALLBACK_MODEL;
-  const fast = settings.fastModel || PREFERRED_FAST.find(has) || strong;
+  const preferred = settings.fastChecks ? [...PREFERRED_FAST, ...FAST_CANDIDATES] : PREFERRED_FAST;
+  const fast = settings.fastModel || preferred.find(has) || strong;
   return { strong, fast };
 }
 

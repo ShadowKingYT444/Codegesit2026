@@ -79,8 +79,11 @@ test('cleanTicket: sensitive numbers are reported, a failed model pass throws, "
 });
 
 test('models: setting first, then the preferred list from list(), then the fallback; failures are not cached long', async () => {
-  assert.deepEqual(pickModels({ model: 'claude-opus-5', fastModel: '' }, ['claude-haiku-5-5']), { strong: 'claude-opus-5', fast: 'claude-haiku-5-5' });
-  assert.deepEqual(pickModels({}, ['claude-sonnet-4-6', 'claude-sonnet-5-5', 'claude-haiku-5-5']), { strong: 'claude-sonnet-5-5', fast: 'claude-haiku-5-5' });
+  assert.deepEqual(pickModels({ model: 'claude-opus-5', fastModel: '' }, ['claude-haiku-5-5']), { strong: 'claude-opus-5', fast: 'claude-opus-5' });
+  assert.deepEqual(pickModels({ model: 'claude-opus-5', fastModel: 'claude-haiku-5-5' }, null), { strong: 'claude-opus-5', fast: 'claude-haiku-5-5' }, 'an explicit fast model id is an opt-in');
+  assert.deepEqual(pickModels({}, ['claude-sonnet-4-6', 'claude-sonnet-5-5', 'claude-haiku-5-5']), { strong: 'claude-sonnet-5-5', fast: 'claude-sonnet-5-5' }, 'default: the evaluated strong model for the fast path too');
+  assert.deepEqual(pickModels({ fastChecks: true }, ['claude-sonnet-5-5', 'claude-haiku-5-5']), { strong: 'claude-sonnet-5-5', fast: 'claude-haiku-5-5' }, 'opt in to a fast model');
+  assert.deepEqual(pickModels({ fastChecks: true }, null), { strong: FALLBACK_MODEL, fast: FALLBACK_MODEL });
   assert.deepEqual(pickModels({}, null), { strong: FALLBACK_MODEL, fast: FALLBACK_MODEL }, 'no list: no guessed ids');
   let t = 0, calls = 0, fail = true;
   const lister = modelLister(async () => { calls++; if (fail) throw new Error('down'); return { models: [{ model: 'claude-sonnet-5-5', status: 'active' }, { model: 'claude-sonnet-4-5-20250929', status: 'deprecated' }] }; }, { now: () => t });
@@ -121,4 +124,13 @@ test('lead check: installer, group, admin as app, admin as user; an error-caused
     jiraUser: async () => res(200, { permissions: { ADMINISTER: { havePermission: true } } }),
   });
   assert.equal(await users2.isLead('admin-2'), true);
+});
+
+test('settings: daily model cap defaults to 400; fastChecks is an opt-in boolean', async () => {
+  const { makeSettings, memoryKv, DEFAULTS } = await import('../../src/store/settings.js');
+  assert.equal(DEFAULTS.llmDailyCap, 400);
+  const st = makeSettings(memoryKv());
+  assert.equal((await st.get()).fastChecks, false);
+  assert.equal((await st.save({ fastChecks: 'true' })).fastChecks, true);
+  assert.equal((await st.save({ fastChecks: 'yes' })).fastChecks, false);
 });
