@@ -5,11 +5,13 @@ import { practiceValue } from './scoring.js';
 
 /**
  * t: canonical ticket {key, request_type, summary, customer, thread, resolution, kb_used}
- * Returns {pc, piiMap}. pc is safe to store: it holds only cleaned text.
+ * Returns {pc, piiMap, sensitive}. pc is safe to store: it holds only cleaned text.
+ * If the ticket holds payment card, IBAN or SSN numbers, pc is null and sensitive lists the kinds (skip the case).
  */
 export async function buildPracticeCase(t, llm, { keep = [], shared = '', allowSensitive = false, sensitive = [] } = {}) {
   const value = practiceValue(t, { allowSensitive, sensitive });
-  const { ticket: c, map } = await cleanTicket(t, llm, { keep, shared });
+  const { ticket: c, map, sensitive: found } = await cleanTicket(t, llm, { keep, shared });
+  if (found.length) return { pc: null, piiMap: [], sensitive: found };
   const customer = await buildCustomerCard(c, llm);
   const pc = {
     key: c.key,
@@ -21,7 +23,7 @@ export async function buildPracticeCase(t, llm, { keep = [], shared = '', allowS
     debrief: c.thread.map((m) => ({ from: m.from, author: m.author || (m.from === 'customer' ? 'Customer' : 'Agent'), public: m.public !== false, body: m.body })),
     value,
   };
-  return { pc, piiMap: map };
+  return { pc, piiMap: map, sensitive: [] };
 }
 
 /** For the debrief: the turn (1-based) at which each fact came out in a run, or null. */

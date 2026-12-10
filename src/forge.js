@@ -1,65 +1,28 @@
 // Wire the Forge platform into the service: Forge SQL, KVS, LLMs, async events and product APIs.
-import api, { route, assumeTrustedRoute } from '@forge/api';
+import api, { assumeTrustedRoute } from '@forge/api';
 import sql, { migrationRunner } from '@forge/sql';
 import { kvs } from '@forge/kvs';
-import { chat } from '@forge/llm';
+import * as forgeLlmApi from '@forge/llm';
 import { Queue } from '@forge/events';
 import { forgeSqlDriver } from './store/db.js';
 import { makeRepo } from './store/repo.js';
 import { makeSettings } from './store/settings.js';
 import { forgeLlm } from './engine/llm.js';
+import { pickModels, modelLister } from './engine/models.js';
 import { makeJsm } from './jira/jsm.js';
 import { makeConfluence } from './jira/confluence.js';
 import { makeService } from './service.js';
+import { makeUsers } from './jira/users.js';
 
 const caseQueue = new Queue({ key: 'case-builder' });
 const turnQueue = new Queue({ key: 'practice-turns' });
 const driver = forgeSqlDriver(sql, migrationRunner);
+// list() is in @forge/llm 1.1.0; the lister caches the answer and never caches a failure for long
+const listModels = modelLister(typeof forgeLlmApi.list === 'function' ? forgeLlmApi.list : null);
 
 // Paths below are built by our own code from fixed templates plus encoded values, so they are trusted routes.
 const jiraAs = (who) => (path, opts) => api[who]().requestJira(assumeTrustedRoute(path), opts);
 const confAs = (who) => (path, opts) => api[who]().requestConfluence(assumeTrustedRoute(path), opts);
-
-function makeUsers(settings, { userContext }) {
-  const leadCache = new Map();
-  return {
-    async isLead(accountId) {
-      if (!accountId) return false;
-      if (leadCache.has(accountId)) return leadCache.get(accountId);
-      const { leadGroup } = await settings.get();
-      let lead = false;
-      try {
-        const r = await api.asApp().requestJira(route`/rest/api/3/user/groups?accountId=${accountId}`, { headers: { Accept: 'application/json' } });
-        if (r.ok) lead = (await r.json()).some((g) => g.name === leadGroup);
-      } catch { /* fall through to the admin check */ }
-      if (!lead && userContext) {
-        try {
-          const r = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, { headers: { Accept: 'application/json' } });
-          if (r.ok) lead = !!(await r.json()).permissions?.ADMINISTER?.havePermission;
-        } catch { /* not a Jira admin */ }
-      }
-      leadCache.set(accountId, lead);
-      return lead;
-    },
-    async names(ids) {
-      const out = {};
-      for (let i = 0; i < ids.length; i += 50) {
-        const chunk = ids.slice(i, i + 50);
-        const qs = chunk.map((a) => `accountId=${encodeURIComponent(a)}`).join('&');
-        try {
-          const r = await api.asApp().requestJira(assumeTrustedRoute(`/rest/api/3/user/bulk?maxResults=50&${qs}`), { headers: { Accept: 'application/json' } });
-          if (r.ok) for (const u of (await r.json()).values || []) out[u.accountId] = u.displayName;
-        } catch { /* names are cosmetic */ }
-      }
-      return out;
-    },
-    async search(q) {
-      const r = await api.asUser().requestJira(route`/rest/api/3/user/search?query=${String(q || '')}&maxResults=10`, { headers: { Accept: 'application/json' } });
-      if (!r.ok) return [];
-      return (await r.json()).filter((u) => u.accountType === 'atlassian' && u.active !== false).map((u) => ({ accountId: u.accountId, displayName: u.displayName }));
-    },
-  };
-}
 
 /** userContext: true inside a resolver or Rovo action (asUser works), false in consumers and scheduled jobs. */
 export async function forgeService({ userContext = false } = {}) {
@@ -69,11 +32,15 @@ export async function forgeService({ userContext = false } = {}) {
   return makeService({
     repo,
     settings,
-    llmFor: (model) => forgeLlm(chat, { model }),
+    llmFor: (model) => forgeLlm(forgeLlmApi.chat, { model }),
+    resolveModels: async (s) => pickModels(s, await listModels()),
     jsmApp: makeJsm(jiraAs('asApp')),
     jsmUser: userContext ? makeJsm(jiraAs('asUser')) : makeJsm(jiraAs('asApp')),
+    // background work (case building, grading context, SOPs) reads Confluence as the app; trainee KB reads go as the
+    // user, so a trainee only ever sees pages they could open themselves
     confluence: makeConfluence(confAs('asApp')),
-    users: makeUsers(settings, { userContext }),
+    confluenceUser: makeConfluence(confAs(userContext ? 'asUser' : 'asApp')),
+    users: makeUsers(settings, { userContext, jiraApp: jiraAs('asApp'), jiraUser: userContext ? jiraAs('asUser') : null }),
     enqueue: {
       async buildCase(caseIds) {
         for (let i = 0; i < caseIds.length; i += 50) {
@@ -83,4 +50,11 @@ export async function forgeService({ userContext = false } = {}) {
       async runTurn(turnId) { await turnQueue.push({ body: { turnId } }); },
     },
   });
+}
+
+/** avi:forge:installed:app: remember who installed the app (they are a lead). KVS only, so it cannot break the install. */
+export async function recordInstaller(event) {
+  const id = event?.installerAccountId || event?.context?.installerAccountId;
+  if (id) await makeSettings(kvs).setInstaller(id);
+  return { ok: true };
 }

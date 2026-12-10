@@ -6,8 +6,10 @@
 //   settings,                  // store/settings.js
 //   llmFor(model),             // -> llm (engine/llm.js)
 //   jsmApp, jsmUser,           // jira/jsm.js as the app (case building) and as the user (JQL preview, track build)
-//   confluence,                // jira/confluence.js (as the app)
-//   users: { isLead(accountId), names(accountIds) -> {id: name}, search(q) -> [{accountId, displayName}] },
+//   confluence,                // jira/confluence.js as the app (case building, grading context, SOPs)
+//   confluenceUser,            // optional: jira/confluence.js as the user, for trainee KB reads (default: confluence)
+//   users: { isLead(accountId), leadReason?(accountId) -> string, names(accountIds) -> {id: name}, search(q) -> [...] },
+//   resolveModels(settings),   // optional: -> {strong, fast} model ids (default: engine/models.js pickModels without a list)
 //   enqueue: { buildCase(caseIds[]), runTurn(turnId) },
 //   prebuilt,                  // optional: demo cases keyed 'packId:ticketKey' (default: src/demo/prebuilt.js)
 //   now()
@@ -21,18 +23,52 @@ import { weakSpots, nextPicks, readiness } from './engine/coach.js';
 import { BM25 } from './engine/bm25.js';
 import { packById, PACKS } from './demo/packs.js';
 import { PREBUILT } from './demo/prebuilt.js';
+import { pickModels } from './engine/models.js';
+import { withBudget } from './engine/llm.js';
+import { SAMPLE_PREFIX, isSample, sampleName, sampleTeamPlan, SAMPLE_PEOPLE } from './demo/sample-team.js';
 
 export class AppError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const fail = (code, msg) => { throw new AppError(code, msg); };
 const MAX_MSG = 4000;
 const answered = (t) => t.status === 'done' || t.status === 'replied';
+const DEMO_PACK = 'it';
+const DEMO_FIRST_TICKET = 'ITSD-4102';
+const caseLabel = (c) => `Practice case ${c?.caseNo ?? '?'}`;
+const today = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 export function makeService(deps) {
   const { repo, settings, llmFor, users, enqueue } = deps;
   const prebuilt = deps.prebuilt || PREBUILT;
   const now = deps.now || (() => Date.now());
 
-  const requireLead = async (accountId) => { if (!(await users.isLead(accountId))) fail('forbidden', 'Only Ride-Along leads can do this.'); };
+  const confluenceUser = deps.confluenceUser || deps.confluence;
+  const requireLead = async (accountId) => {
+    if (await users.isLead(accountId)) return;
+    const why = users.leadReason ? await users.leadReason(accountId) : '';
+    fail('forbidden', `Only Ride-Along leads can do this.${why ? ` ${why}` : ''}`);
+  };
+  // Trainees never see the real ticket key before the debrief (they could open the real ticket in Jira and read the fix).
+  const shownKey = (c, lead) => (lead ? c.key : caseLabel(c));
+  const modelsFor = async (s) => (deps.resolveModels ? deps.resolveModels(s) : pickModels(s, null));
+  const capMessage = (cap) => `Ride-Along has used today's AI limit for this site (${cap} model calls). Practice opens again tomorrow (UTC), or a lead can raise the limit in Settings.`;
+  // Every model call counts against the per-site daily cap. Forge LLM use is billed to the app owner.
+  const budget = (s) => async () => {
+    const used = await repo.bumpLlmCalls(today(now()), 1);
+    if (used > s.llmDailyCap) throw new AppError('llm_cap', capMessage(s.llmDailyCap));
+  };
+  const checkCap = async (s) => { if ((await repo.llmCalls(today(now()))) >= s.llmDailyCap) fail('llm_cap', capMessage(s.llmDailyCap)); };
+  /** Model clients for one job: strong (speak, grade) and fast (reveal, solved), budgeted, with summed usage. */
+  const modelsForJob = async (s) => {
+    const { strong, fast } = await modelsFor(s);
+    const baseStrong = llmFor(strong);
+    const baseFast = fast === strong ? baseStrong : llmFor(fast);
+    const bases = [...new Set([baseStrong, baseFast])];
+    const guard = budget(s);
+    const llm = withBudget(baseStrong, guard);
+    const quick = baseFast === baseStrong ? llm : withBudget(baseFast, guard);
+    const usage = () => bases.reduce((a, b) => ({ calls: a.calls + b.usage.calls, input: a.input + b.usage.input, output: a.output + b.usage.output }), { calls: 0, input: 0, output: 0 });
+    return { llm, quick, usage };
+  };
   const loadRunFor = async (accountId, runId) => {
     const run = await repo.getRun(runId);
     if (!run) fail('not_found', 'Practice run not found.');
@@ -44,6 +80,7 @@ export function makeService(deps) {
     const own = pc.kbArticles || [];
     const s = await settings.get();
     let extra = [];
+    if (!s.kbSpaceKey) return own; // no KB space set: never search the whole site
     try {
       const hits = await deps.confluence.search(text, { spaceKey: s.kbSpaceKey, limit: 3 });
       extra = await deps.confluence.pages(hits.map((h) => h.id).filter((id) => !own.some((k) => k.id === id)).slice(0, 2));
@@ -51,10 +88,33 @@ export function makeService(deps) {
     return [...own, ...extra];
   };
 
+  // Demo tracks use prebuilt cases (scripts/prebuild-demo.mjs), so they are ready at once with no model calls.
+  async function buildDemoTrack(accountId, packId, name, trackSettings = {}) {
+    const s = await settings.get();
+    const pack = packById(packId) || fail('bad_request', 'Unknown demo pack.');
+    const id = await repo.createTrack({ name: name || pack.title, source: 'demo', settings: { allowSensitive: false, ...trackSettings, packId: pack.id }, sop: pack.sop, kb: pack.kb, createdBy: accountId });
+    const toBuild = [];
+    let ready = 0;
+    for (const t of pack.tickets.slice(0, s.maxCasesPerTrack)) {
+      const cid = await repo.addCase({ trackId: id, key: t.key, requestType: t.request_type, summary: t.summary });
+      const pre = prebuilt[`${pack.id}:${t.key}`];
+      if (pre) { await repo.saveCase(cid, structuredClone(pre), 'ready'); ready++; } else toBuild.push(cid);
+    }
+    if (toBuild.length) await enqueue.buildCase(toBuild);
+    else await repo.setTrackStatus(id, 'ready');
+    return { id, cases: ready + toBuild.length, ready };
+  }
+  /** The site's IT desk demo track: an existing one (oldest first) or a new one. */
+  async function ensureDemoTrack(accountId) {
+    const demos = (await repo.listTracks()).filter((t) => t.source === 'demo' && t.settings?.packId === DEMO_PACK).sort((a, b) => a.createdAt - b.createdAt);
+    const auto = demos.find((t) => t.settings?.autoDemo) || demos[0];
+    if (auto) return { id: auto.id, created: false };
+    const r = await buildDemoTrack(accountId, DEMO_PACK, 'IT desk demo', { autoDemo: true });
+    return { id: r.id, created: true };
+  }
+
   // ------------------------------------------------------------------ views (what the UI may see)
   // During practice the real ticket key stays hidden: the trainee sees "Practice case N" (its place in the track). The debrief reveals the key.
-  const practiceLabels = (cases) => Object.fromEntries(cases.map((c, i) => [c.id, `Practice case ${i + 1}`]));
-  const labelFor = async (pc) => practiceLabels((await repo.listCases(pc.trackId)).filter((c) => c.status === 'ready'))[pc.id] || 'Practice case';
   const traineeCaseView = (pc, { label = 'Practice case', reveal = false } = {}) => ({ id: pc.id, key: reveal ? pc.key : label, label, requestType: pc.requestType, summary: pc.summary, opening: pc.customer?.opening || '', customerName: pc.debrief?.[0]?.author || 'Customer' });
   // newDetails: how many customer details this turn drew out (a count only; reactions such as "Connected!" do not count).
   // Leads in a preview also see which details came out, as text from the customer card.
@@ -67,6 +127,7 @@ export function makeService(deps) {
       grade: t.grade ? { errors: t.grade.errors, good: t.grade.good, ...(active ? {} : { why: t.grade.why }) } : null,
       error: t.status === 'failed' ? 'The model call failed. Send the reply again.' : null,
       newDetails: rel.filter((id) => card[id]?.kind !== 'reaction').length,
+      ...(t.override ? { overridden: { note: t.override.note } } : {}),
       ...(lead ? { released: t.released, releasedFacts: rel.map((id) => ({ id, detail: card[id]?.detail || id, kind: card[id]?.kind || 'fact' })) } : {}),
     };
   };
@@ -75,33 +136,65 @@ export function makeService(deps) {
     // ---------------------------------------------------------------- context
     async context(accountId) {
       const s = await settings.get();
-      return { accountId, isLead: await users.isLead(accountId), turnLimit: s.turnLimit, packs: PACKS.map((p) => ({ id: p.id, title: p.title, tickets: p.tickets.length })) };
+      const isLead = await users.isLead(accountId);
+      const leadReason = !isLead && users.leadReason ? await users.leadReason(accountId) : '';
+      return { accountId, isLead, leadReason, canStartDemo: isLead || s.selfServeDemo, turnLimit: s.turnLimit, packs: PACKS.map((p) => ({ id: p.id, title: p.title, tickets: p.tickets.length })) };
     },
 
     // ---------------------------------------------------------------- trainee
+    /**
+     * Trainee home. A lead also sees every track they are not assigned to (assigned: false), so a lead on a fresh
+     * site can practise at once. Trainees get "Case N" in key (label holds the same); leads get the real key.
+     */
     async home(accountId) {
-      const trackIds = await repo.myTracks(accountId);
+      const lead = await users.isLead(accountId);
+      const s = await settings.get();
+      const mine = await repo.myTracks(accountId);
+      const all = lead ? await repo.listTracks() : [];
+      const trackIds = [...new Set([...mine, ...all.map((t) => t.id)])];
       const runs = await repo.runsFor(accountId);
       const solved = new Set(runs.filter((r) => r.status === 'solved').map((r) => r.caseId));
       const tracks = [];
       const allCases = [];
       const labels = {}; // caseId -> "Practice case N"; real ticket keys stay hidden until the debrief
       for (const id of trackIds) {
-        const tr = await repo.getTrack(id); if (!tr) continue;
+        const tr = all.find((t) => t.id === id) || await repo.getTrack(id); if (!tr) continue;
         const cases = (await repo.listCases(id, { full: true })).filter((c) => c.status === 'ready');
-        Object.assign(labels, practiceLabels(cases));
+        if (!mine.includes(id) && !cases.length) continue;
         allCases.push(...cases);
-        tracks.push({ id, name: tr.name, cases: cases.map((c) => ({ id: c.id, key: labels[c.id], label: labels[c.id], requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
+        tracks.push({ id, name: tr.name, assigned: mine.includes(id), source: tr.source, cases: cases.map((c) => ({ id: c.id, key: shownKey(c, lead), label: caseLabel(c), caseNo: c.caseNo, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
       }
-      const graded = await repo.gradedTurns(accountId);
+      const graded = (await repo.gradedTurns(accountId)).filter((t) => !t.override);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
       const caseById = Object.fromEntries(allCases.map((c) => [c.id, c]));
       return {
+        isLead: lead,
+        canStartDemo: lead || s.selfServeDemo,
+        unassignedTracks: tracks.filter((t) => !t.assigned).length,
         tracks,
-        runs: runs.slice(0, 30).map((r) => ({ id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt, endedAt: r.endedAt, key: labels[r.caseId], label: labels[r.caseId], summary: caseById[r.caseId]?.summary })),
+        runs: runs.slice(0, 30).map((r) => { const c = caseById[r.caseId]; return { id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt, endedAt: r.endedAt, key: c ? shownKey(c, lead) : undefined, label: c ? caseLabel(c) : undefined, summary: c?.summary }; }),
         weakSpots: spots,
-        picks: nextPicks(allCases, spots, solved).map((p) => ({ ...p, key: labels[p.caseId], label: labels[p.caseId] })),
+        picks: nextPicks(allCases, spots, solved).map((p) => ({ ...p, key: shownKey(caseById[p.caseId], lead), label: caseLabel(caseById[p.caseId]) })),
       };
+    },
+
+    /**
+     * Judge / first-run path: build the IT desk demo track from prebuilt cases if there is none, assign the caller,
+     * and open a practice run on a good first ticket. Idempotent: the same track and the same open run come back.
+     * Returns {runId, trackId, caseId, created}. With {start: false}: {trackId, created} only.
+     */
+    async startDemo(accountId, { start = true } = {}) {
+      const lead = await users.isLead(accountId);
+      const s = await settings.get();
+      if (!lead && !s.selfServeDemo) fail('forbidden', 'The demo is turned off on this site. Ask your team lead to assign a practice track.');
+      const { id: trackId, created } = await ensureDemoTrack(accountId);
+      if (!(await repo.myTracks(accountId)).includes(trackId)) await repo.assign(trackId, accountId, accountId);
+      if (!start) return { trackId, created };
+      const cases = (await repo.listCases(trackId)).filter((c) => c.status === 'ready');
+      if (!cases.length) fail('busy', 'The demo track is still being built. Try again in a minute.');
+      const first = cases.find((c) => c.key === DEMO_FIRST_TICKET) || cases[0];
+      const run = await service.startRun(accountId, first.id);
+      return { runId: run.id, trackId, caseId: first.id, created };
     },
 
     async startRun(accountId, caseId, { kind = 'practice' } = {}) {
@@ -123,7 +216,7 @@ export function makeService(deps) {
       const c = await repo.getCase(run.caseId);
       const s = await settings.get();
       const lead = await users.isLead(accountId);
-      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, case: traineeCaseView(c, { label: await labelFor(c) }), turns: (await repo.turnsForRun(runId)).map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active' })) };
+      return { id: run.id, kind: run.kind, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, turnLimit: s.turnLimit, caseLabel: caseLabel(c), case: traineeCaseView({ ...c, key: shownKey(c, lead) }, { label: caseLabel(c), reveal: true }), turns: (await repo.turnsForRun(runId)).map((t) => turnView(t, { lead: lead && run.kind === 'preview', pc: c, active: run.status === 'active' })) };
     },
 
     async send(accountId, runId, text, { inline = false } = {}) {
@@ -135,6 +228,7 @@ export function makeService(deps) {
       const turns = await repo.turnsForRun(runId);
       if (turns.some((t) => t.status === 'pending')) fail('busy', 'The customer is still answering your last reply.');
       const s = await settings.get();
+      if (run.kind === 'practice' || run.kind === 'preview') await checkCap(s);
       const done = turns.filter(answered).length;
       if (done >= s.turnLimit) fail('closed', 'Turn limit reached.');
       // a failed turn is replaced by the new one
@@ -169,10 +263,12 @@ export function makeService(deps) {
     async debrief(accountId, runId) {
       const run = await loadRunFor(accountId, runId);
       if (run.status === 'active') fail('closed', 'Finish or end the run to see the real ticket.');
+      // the trainee has now seen the real ticket: later solves of this case no longer count for readiness
+      if (run.kind === 'practice' && run.accountId === accountId) await repo.markDebriefSeen(accountId, run.caseId);
       const c = await repo.getCase(run.caseId);
       const turns = (await repo.turnsForRun(runId)).filter(answered);
       return {
-        case: traineeCaseView(c, { label: await labelFor(c), reveal: true }), status: run.status,
+        case: traineeCaseView(c, { label: caseLabel(c), reveal: true }), status: run.status,
         realThread: c.debrief, resolution: c.resolution,
         myRun: { opening: c.customer.opening, turns: turns.map((t) => turnView(t, { pc: c })) },
         facts: factTimeline(c, turns.map((t) => t.released)),
@@ -187,15 +283,34 @@ export function makeService(deps) {
         const ids = String(q || '').trim() ? idx.search(q, 6) : tr.kb.map((k) => k.id);
         return ids.map((id) => tr.kb.find((k) => k.id === id)).map((k) => ({ id: k.id, title: k.title, excerpt: k.body.slice(0, 180) }));
       }
+      // Jira tracks: the KB articles linked to the case, plus a search inside the configured KB space only (as the user).
+      const pc = await repo.getCase(run.caseId);
+      const own = (pc.kbArticles || []).map((k) => ({ id: k.id, title: k.title, excerpt: String(k.body || '').slice(0, 180) }));
+      const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+      const ownHits = words.length ? own.filter((k) => words.some((w) => `${k.title} ${k.excerpt}`.toLowerCase().includes(w))) : own;
       const s = await settings.get();
-      return deps.confluence.search(q, { spaceKey: s.kbSpaceKey, limit: 6 });
+      if (!s.kbSpaceKey || !words.length) return ownHits;
+      let hits = [];
+      try { hits = await confluenceUser.search(q, { spaceKey: s.kbSpaceKey, limit: 6 }); } catch { hits = []; }
+      return [...ownHits, ...hits.filter((h) => !ownHits.some((o) => o.id === h.id))].slice(0, 8);
     },
 
+    /** One KB article: a demo article, a page linked to the case, or a page inside the configured KB space. Never any other page. */
     async kbArticle(accountId, runId, id) {
       const run = await loadRunFor(accountId, runId);
       const tr = await repo.getTrack(run.trackId);
       if (tr.source === 'demo') return tr.kb.find((k) => k.id === id) || fail('not_found', 'Article not found.');
-      return deps.confluence.page(String(id).replace(/^PAGE-/, ''));
+      const want = `PAGE-${String(id || '').replace(/^PAGE-/, '')}`;
+      if (!/^PAGE-\d+$/.test(want)) fail('not_found', 'Article not found.');
+      const pc = await repo.getCase(run.caseId);
+      const linked = (pc.kbArticles || []).find((k) => k.id === want);
+      if (linked) return linked;
+      const s = await settings.get();
+      if (!s.kbSpaceKey) fail('not_found', 'This article is not linked to the practice ticket.');
+      let page;
+      try { page = await confluenceUser.page(want.slice(5), { spaceKey: s.kbSpaceKey }); } catch { page = null; }
+      if (!page) fail('not_found', 'This article is not in the knowledge base space.');
+      return page;
     },
 
     // ---------------------------------------------------------------- background: one practice turn
@@ -207,13 +322,17 @@ export function makeService(deps) {
         const pc = await repo.getCase(run.caseId);
         const track = await repo.getTrack(run.trackId);
         const s = await settings.get();
-        const llm = llmFor(s.model);
+        const { llm, quick, usage: jobUsage } = await modelsForJob(s);
         const state = run.state;
         const kbPool = await kbPoolFor(track, pc, t.trainee);
+        const factKind = Object.fromEntries((pc.customer.facts || []).map((f) => [f.id, f.kind]));
         const customerPart = (async () => {
-          const { release, kind } = await reveal(pc.customer, state, t.trainee, llm);
+          const picked = await reveal(pc.customer, state, t.trainee, quick);
+          const { kind } = picked;
           let verdict = null, why = '';
-          if (kind === 'fix_proposal') ({ verdict, why } = await solvedCheck(pc, kbPool, state, t.trainee, llm));
+          if (kind === 'fix_proposal') ({ verdict, why } = await solvedCheck(pc, kbPool, state, t.trainee, quick));
+          // a reaction ("it works now!") only comes out when the fix really solved it
+          const release = picked.release.filter((id) => factKind[id] !== 'reaction' || verdict === 'solved');
           const r = await speak(pc.customer, state, t.trainee, release, llm, verdict);
           return { ...r, release, kind, verdict, why };
         })();
@@ -228,7 +347,8 @@ export function makeService(deps) {
         const grade = await gradePart;
         const ok = grade && !grade.failed ? grade : null;
         await repo.saveGrade(turnId, { grade: ok, mark: ok?.mark || null });
-        const usage = { calls: run.usage.calls + llm.usage.calls, input: run.usage.input + llm.usage.input, output: run.usage.output + llm.usage.output };
+        const u = jobUsage();
+        const usage = { calls: run.usage.calls + u.calls, input: run.usage.input + u.input, output: run.usage.output + u.output };
         await repo.saveRunState(run.id, cust.state, usage);
         return { done: true, verdict: cust.verdict };
       } catch (e) {
@@ -259,30 +379,19 @@ export function makeService(deps) {
       await requireLead(accountId);
       const s = await settings.get();
       const trackSettings = { allowSensitive: !!allowSensitive, packId: packId || null };
-      if (source === 'demo') {
-        const pack = packById(packId) || fail('bad_request', 'Unknown demo pack.');
-        const id = await repo.createTrack({ name: name || pack.title, source, settings: trackSettings, sop: pack.sop, kb: pack.kb, createdBy: accountId });
-        // demo cases are prebuilt (scripts/prebuild-demo.mjs), so a demo track is ready at once with no model calls
-        const toBuild = [];
-        let ready = 0;
-        for (const t of pack.tickets.slice(0, s.maxCasesPerTrack)) {
-          const cid = await repo.addCase({ trackId: id, key: t.key, requestType: t.request_type, summary: t.summary });
-          const pre = prebuilt[`${pack.id}:${t.key}`];
-          if (pre) { await repo.saveCase(cid, structuredClone(pre), 'ready'); ready++; } else toBuild.push(cid);
-        }
-        if (toBuild.length) await enqueue.buildCase(toBuild);
-        else await repo.setTrackStatus(id, 'ready');
-        return { id, cases: ready + toBuild.length, ready };
-      }
+      if (source === 'demo') return buildDemoTrack(accountId, packId, name, trackSettings);
       if (source !== 'jsm') fail('bad_request', 'Pick a source.');
       if (!String(jql || '').trim()) fail('bad_request', 'Enter a JQL filter of solved tickets.');
       const keys = await deps.jsmUser.searchKeys(jql, s.maxCasesPerTrack);
       if (!keys.length) fail('bad_request', 'The JQL filter found no tickets.');
       let sop = [];
-      try { sop = await deps.confluence.sops({ label: s.sopLabel, spaceKey: s.sopSpaceKey || s.kbSpaceKey }); } catch { sop = []; }
+      const sopSpace = s.sopSpaceKey || s.kbSpaceKey;
+      // SOPs are read only from a configured space, never by label across the whole site
+      if (sopSpace) { try { sop = await deps.confluence.sops({ label: s.sopLabel, spaceKey: sopSpace }); } catch { sop = []; } }
       const id = await repo.createTrack({ name: name || 'Practice track', source, projectKey, jql, settings: trackSettings, sop, kb: [], createdBy: accountId });
       const caseIds = [];
-      for (const k of keys) caseIds.push(await repo.addCase({ trackId: id, key: k.key, requestType: '', summary: k.summary }));
+      // the raw summary is not stored: it may hold personal data until the case is cleaned
+      for (const k of keys) caseIds.push(await repo.addCase({ trackId: id, key: k.key, requestType: '', summary: '' }));
       await enqueue.buildCase(caseIds);
       return { id, cases: caseIds.length, sops: sop.length };
     },
@@ -299,7 +408,8 @@ export function makeService(deps) {
       const tr = await repo.getTrack(trackId) || fail('not_found', 'Track not found.');
       const cases = await repo.listCases(trackId, { full: true });
       const assignees = await repo.trackAssignees(trackId);
-      const names = await users.names(assignees);
+      const names = await users.names(assignees.filter((a) => !isSample(a)));
+      for (const a of assignees) if (isSample(a)) names[a] = sampleName(a);
       return {
         id: tr.id, name: tr.name, source: tr.source, jql: tr.jql, status: tr.status, sops: tr.sop.length,
         cases: cases.map((c) => ({ id: c.id, key: c.key, requestType: c.requestType, summary: c.summary, status: c.status, score: c.score, error: c.error, reasons: c.value?.reasons || [], facts: c.customer?.facts?.length || 0 })),
@@ -345,15 +455,21 @@ export function makeService(deps) {
           if (ticket.kb_used.length) kbArticles = await deps.confluence.pages(ticket.kb_used);
         }
         const value = practiceValue(ticket, { allowSensitive: track.settings.allowSensitive, sensitive: s.sensitiveTypes });
+        // skipped cases keep no summary text: it was never cleaned
         if (!value.usable) {
-          await repo.saveCase(caseId, { key: ticket.key, requestType: ticket.request_type, summary: ticket.summary, value }, 'skipped');
+          await repo.saveCase(caseId, { key: ticket.key, requestType: ticket.request_type, summary: '', value }, 'skipped');
         } else {
-          const llm = llmFor(s.model);
+          const { llm } = await modelsForJob(s);
           const shared = [...track.kb, ...track.sop].map((d) => `${d.id} ${d.title || ''}\n${d.body || ''}`).join('\n');
-          const { pc, piiMap } = await buildPracticeCase(ticket, llm, { keep: s.keepTerms, shared, allowSensitive: track.settings.allowSensitive, sensitive: s.sensitiveTypes });
-          if (kbArticles.length) pc.kbArticles = kbArticles;
-          await settings.savePiiMap(caseId, piiMap);
-          await repo.saveCase(caseId, pc, 'ready');
+          const { pc, sensitive } = await buildPracticeCase(ticket, llm, { keep: s.keepTerms, shared, allowSensitive: track.settings.allowSensitive, sensitive: s.sensitiveTypes });
+          if (!pc) {
+            const why = `holds ${sensitive.map((x) => ({ card: 'a payment card number', iban: 'a bank account number (IBAN)', ssn: 'a social security number' }[x] || x)).join(', ')}`;
+            await repo.saveCase(caseId, { key: ticket.key, requestType: ticket.request_type, summary: '', value: { ...value, usable: false, reasons: [...(value.reasons || []), why] } }, 'skipped');
+          } else {
+            if (kbArticles.length) pc.kbArticles = kbArticles;
+            // the real -> fake personal-data map is not stored anywhere (data minimisation)
+            await repo.saveCase(caseId, pc, 'ready');
+          }
         }
       } catch (e) {
         await repo.failCase(caseId, e.message || String(e));
@@ -377,16 +493,31 @@ export function makeService(deps) {
       return service.trackDetail(accountId, trackId);
     },
 
-    /** Stats for one trainee (lead or the trainee themselves). */
+    /**
+     * Stats for one trainee (lead or the trainee themselves).
+     * Grades a lead overrode are left out of marks, weak spots and readiness. Readiness counts only solves made
+     * before the trainee opened that case's debrief (the real ticket); firstTry* count each case's first attempt.
+     */
     async traineeStats(viewerId, traineeId) {
-      if (viewerId !== traineeId) await requireLead(viewerId);
+      const lead = viewerId !== traineeId ? (await requireLead(viewerId), true) : await users.isLead(viewerId);
       const runs = await repo.runsFor(traineeId);
       const ended = runs.filter((r) => r.status !== 'active');
       const solvedRuns = runs.filter((r) => r.status === 'solved');
-      const graded = await repo.gradedTurns(traineeId);
+      const allGraded = await repo.gradedTurns(traineeId);
+      const graded = allGraded.filter((t) => !t.override);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
       const marks = graded.map((t) => t.mark);
       const solvedCases = new Set(solvedRuns.map((r) => r.caseId));
+      const seen = await repo.debriefViews(traineeId);
+      const honestSolves = new Set(solvedRuns.filter((r) => !seen.has(r.caseId) || (r.endedAt ?? r.startedAt) <= seen.get(r.caseId)).map((r) => r.caseId));
+      // first attempt per case: attempt 1, or the oldest run when the attempt number is missing
+      const firstByCase = new Map();
+      for (const r of [...runs].sort((a, b) => a.startedAt - b.startedAt)) {
+        const cur = firstByCase.get(r.caseId);
+        if (!cur || (r.attempt === 1 && cur.attempt !== 1)) firstByCase.set(r.caseId, r);
+      }
+      const firsts = [...firstByCase.values()].filter((r) => r.status !== 'active');
+      const firstTrySolved = firsts.filter((r) => r.status === 'solved').length;
       const tracks = [];
       const marksConfirmed = (await repo.readyMarks()).filter((m) => m.accountId === traineeId);
       const pool = [];
@@ -395,15 +526,20 @@ export function makeService(deps) {
         const cases = (await repo.listCases(tid, { full: true })).filter((c) => c.status === 'ready');
         pool.push(...cases);
         const reps = ended.filter((r) => r.trackId === tid).length; // practice reps on this track so far
-        tracks.push({ id: tid, name: tr.name, ...readiness(cases.map((c) => c.id), solvedCases, marks), confirmed: marksConfirmed.some((m) => m.trackId === tid), reps });
+        tracks.push({ id: tid, name: tr.name, ...readiness(cases.map((c) => c.id), honestSolves, marks), confirmed: marksConfirmed.some((m) => m.trackId === tid), reps });
       }
       const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, c) => a + c, 0) / xs.length) * 10) / 10 : null);
+      const poolById = Object.fromEntries(pool.map((c) => [c.id, c]));
       return {
-        accountId: traineeId, runs: runs.length, ended: ended.length, solved: solvedRuns.length,
+        accountId: traineeId, sample: isSample(traineeId), runs: runs.length, ended: ended.length, solved: solvedRuns.length,
+        firstTryEnded: firsts.length, firstTrySolved,
+        firstTrySolveRate: firsts.length ? Math.round((firstTrySolved / firsts.length) * 100) : null,
+        gradedTurns: allGraded.length, overriddenTurns: allGraded.length - graded.length,
         solveRate: ended.length ? Math.round((solvedRuns.length / ended.length) * 100) : null,
         turnsToSolve: avg(solvedRuns.map((r) => r.state.turns.length)),
         greenRate: marks.length ? Math.round((marks.filter((m) => m === 'green').length / marks.length) * 100) : null,
-        weakSpots: spots, tracks, picks: nextPicks(pool, spots, solvedCases),
+        weakSpots: spots, tracks,
+        picks: nextPicks(pool, spots, solvedCases).map((p) => ({ ...p, key: shownKey(poolById[p.caseId], lead), label: caseLabel(poolById[p.caseId]) })),
         endedAt: ended.map((r) => r.endedAt || r.startedAt),
         recentRuns: runs.slice(0, 10).map((r) => ({ id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt })),
         cost: runs.reduce((a, r) => ({ calls: a.calls + r.usage.calls, input: a.input + r.usage.input, output: a.output + r.usage.output }), { calls: 0, input: 0, output: 0 }),
@@ -413,11 +549,14 @@ export function makeService(deps) {
     async dashboard(accountId) {
       await requireLead(accountId);
       const ids = [...new Set((await repo.allAssignments()).map((a) => a.accountId))];
-      const names = await users.names(ids);
+      // sample trainees are named here; their fake ids never go to Jira
+      const names = await users.names(ids.filter((id) => !isSample(id)));
       const trainees = [];
-      for (const id of ids) trainees.push({ name: names[id] || id, ...(await service.traineeStats(accountId, id)) });
-      const graded = trainees.reduce((a, t) => a + t.weakSpots.turns, 0);
-      const overrides = await repo.overrideCount();
+      for (const id of ids) trainees.push({ name: isSample(id) ? sampleName(id) : (names[id] || id), ...(await service.traineeStats(accountId, id)) });
+      const graded = trainees.reduce((a, t) => a + t.gradedTurns, 0);
+      const overrides = trainees.reduce((a, t) => a + t.overriddenTurns, 0);
+      const firstEnded = trainees.reduce((a, t) => a + t.firstTryEnded, 0);
+      const firstSolved = trainees.reduce((a, t) => a + t.firstTrySolved, 0);
       // the numbers a lead reads first: practice volume, who is ready, and how many reps it took
       const weekAgo = now() - 7 * 86400000;
       const repsWeek = trainees.reduce((a, t) => a + t.endedAt.filter((at) => at >= weekAgo).length, 0);
@@ -431,8 +570,10 @@ export function makeService(deps) {
         readyPending: trainees.filter((t) => t.tracks.some((tr) => tr.ready && !tr.confirmed)).length,
         repsToReady: median,
         overrideRate: graded ? Math.round((overrides / graded) * 100) : null,
+        firstTrySolveRate: firstEnded ? Math.round((firstSolved / firstEnded) * 100) : null,
+        sampleTrainees: trainees.filter((t) => t.sample).length,
       };
-      return { trainees, overrides, gradedTurns: graded, summary };
+      return { trainees, overrides, gradedTurns: graded, summary, sampleLoaded: summary.sampleTrainees > 0 };
     },
 
     async confirmReady(accountId, traineeId, trackId) {
@@ -441,19 +582,69 @@ export function makeService(deps) {
       return { ok: true };
     },
 
+    /** A lead marks a grade as wrong. The turn then leaves marks, weak spots, readiness and the override rate. */
     async overrideGrade(accountId, turnId, note) {
       await requireLead(accountId);
-      await repo.overrideGrade(turnId, accountId, note);
-      return { ok: true };
+      const t = await repo.getTurn(turnId);
+      if (!t) fail('not_found', 'Turn not found.');
+      if (t.status !== 'done' || !t.grade) fail('bad_request', 'This reply has no grade to override.');
+      await repo.overrideGrade(turnId, accountId, String(note || '').slice(0, 1000));
+      return { ok: true, turnId, overridden: { note: String(note || '').slice(0, 1000) } };
+    },
+    async clearOverride(accountId, turnId) {
+      await requireLead(accountId);
+      await repo.clearOverride(turnId);
+      return { ok: true, turnId };
     },
 
-    async getSettings(accountId) { await requireLead(accountId); return settings.get(); },
+    // ---------------------------------------------------------------- lead: sample team
+    /** Fictional, labelled trainees ("Sample: Alex Kim") with finished runs on the IT desk demo track. Replaces an older sample. */
+    async loadSampleTeam(accountId) {
+      await requireLead(accountId);
+      await repo.deleteAccountsWithPrefix(SAMPLE_PREFIX);
+      const { id: trackId } = await ensureDemoTrack(accountId);
+      const track = await repo.getTrack(trackId);
+      const cases = (await repo.listCases(trackId, { full: true })).filter((c) => c.status === 'ready' && c.customer);
+      if (!cases.length) fail('busy', 'The demo track is still being built. Try again in a minute.');
+      let runCount = 0;
+      for (const { person, runs, debriefSeen } of sampleTeamPlan(cases, [...track.kb, ...track.sop], now())) {
+        await repo.assign(trackId, person.id, accountId);
+        for (const r of runs) {
+          const c = cases.find((x) => x.id === r.caseId);
+          const runId = await repo.insertRun({ caseId: r.caseId, trackId, accountId: person.id, status: r.status, state: r.state, startedAt: r.startedAt, endedAt: r.endedAt, attempt: r.attempt });
+          for (let i = 0; i < r.turns.length; i++) {
+            const t = r.turns[i];
+            await repo.insertTurn({ runId, n: i + 1, accountId: person.id, requestType: c.requestType, trainee: t.trainee, reply: t.reply, released: t.released, kind: t.kind, verdict: t.verdict, grade: t.grade, mark: t.mark, createdAt: t.createdAt });
+          }
+          runCount++;
+        }
+        for (const v of debriefSeen) await repo.markDebriefSeen(person.id, v.caseId, v.at);
+        if (person.confirmed) await repo.confirmReady(person.id, trackId, accountId);
+      }
+      return { trackId, trainees: SAMPLE_PEOPLE.length, runs: runCount };
+    },
+    /** Delete every sample row (assignments, runs, turns, overrides, readiness, debrief views). Real data is untouched. */
+    async removeSampleTeam(accountId) {
+      await requireLead(accountId);
+      const runs = await repo.deleteAccountsWithPrefix(SAMPLE_PREFIX);
+      return { ok: true, runsDeleted: runs };
+    },
+
+    async getSettings(accountId) {
+      await requireLead(accountId);
+      const s = await settings.get();
+      const models = await modelsFor(s);
+      // read-only extras (saveSettings ignores them): the models in use and today's model calls
+      return { ...s, modelsInUse: models, llmCallsToday: await repo.llmCalls(today(now())) };
+    },
     async saveSettings(accountId, patch) { await requireLead(accountId); return settings.save(patch || {}); },
 
     // ---------------------------------------------------------------- scheduled
     async cleanup() {
       const s = await settings.get();
-      return { deleted: await repo.deleteRunsBefore(now() - s.retentionDays * 86400000) };
+      const deleted = await repo.deleteRunsBefore(now() - s.retentionDays * 86400000);
+      await repo.deleteOrphans(today(now() - 90 * 86400000));
+      return { deleted };
     },
   };
   return service;

@@ -15,14 +15,53 @@ const STREET = ['14 Elm Row', '220 Station Road', '7 Quarry Lane', '91 Canal Str
 function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Luhn check for payment card numbers. */
+export function luhn(digits) {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return digits.length >= 13 && digits.length <= 19 && sum % 10 === 0;
+}
+
+/** ISO 13616 mod-97 check for IBANs. */
+export function ibanOk(raw) {
+  const v = raw.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(v)) return false;
+  const moved = (v.slice(4) + v.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let rem = 0;
+  for (const ch of moved) rem = (rem * 10 + Number(ch)) % 97;
+  return rem === 1;
+}
+
+const ipv6Ok = (v) => {
+  const groups = v.split(':');
+  if (!/[0-9a-f]/i.test(v) || groups.some((g) => g.length > 4)) return false;
+  if (v.includes('::')) return v.split('::').length === 2 && groups.filter(Boolean).length >= 2 && /[a-f]|::/i.test(v) && !/^\d{1,2}::?\d{1,2}$/.test(v);
+  return groups.length === 8 && groups.every(Boolean);
+};
+
+// Values that make a ticket unsafe to practise on at all: the case is skipped, not cleaned.
+export const SENSITIVE_TYPES = ['card', 'iban', 'ssn'];
+
 export function regexFinds(text) {
   const out = [];
-  for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) out.push({ value: m[0], type: 'email' });
-  for (const m of text.matchAll(/(?<![\w.])\+?\d[\d ().-]{7,}\d(?![\w.])/g)) {
+  const taken = new Set();
+  const add = (value, type) => { const v = value.trim(); if (!taken.has(v)) { taken.add(v); out.push({ value: v, type }); } };
+  for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) add(m[0], 'email');
+  for (const m of text.matchAll(/(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])/g)) if (luhn(m[0].replace(/\D/g, ''))) add(m[0], 'card');
+  for (const m of text.matchAll(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g)) if (ibanOk(m[0])) add(m[0], 'iban');
+  for (const m of text.matchAll(/\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g)) add(m[0], 'ssn');
+  for (const m of text.matchAll(/(?<![\w-])\+?\d[\d ().-]{7,}\d(?![\w.])/g)) {
     const digits = m[0].replace(/\D/g, '');
-    if (digits.length >= 8 && digits.length <= 15 && !/^\d{4}-\d\d-\d\d/.test(m[0]) && !/^[\d.]+$/.test(m[0])) out.push({ value: m[0].trim(), type: 'phone' });
+    if (taken.has(m[0].trim()) || out.some((o) => SENSITIVE_TYPES.includes(o.type) && o.value.includes(m[0].trim()))) continue;
+    if (digits.length >= 8 && digits.length <= 15 && !/^\d{4}-\d\d-\d\d/.test(m[0]) && !/^[\d.]+$/.test(m[0])) add(m[0], 'phone');
   }
-  for (const m of text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) out.push({ value: m[0], type: 'ip' });
+  for (const m of text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) add(m[0], 'ip');
+  for (const m of text.matchAll(/\b[0-9A-Fa-f]{2}(?:([:-])[0-9A-Fa-f]{2})(?:\1[0-9A-Fa-f]{2}){4}\b/g)) add(m[0], 'mac');
+  for (const m of text.matchAll(/(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])/g)) if (ipv6Ok(m[0]) && !taken.has(m[0])) add(m[0], 'ipv6');
   return out;
 }
 
@@ -33,19 +72,19 @@ export function buildMap(items, { keep = [] } = {}) {
   const keepLc = new Set(keep.map((k) => k.toLowerCase()));
   const pick = (list, seed) => { for (let i = 0; i < list.length; i++) { const v = list[(seed + i) % list.length]; if (!used.has(v)) { used.add(v); return v; } } return `${list[seed % list.length]} ${used.size}`; };
   const sameShape = (v, seed) => v.replace(/\d/g, (d, i) => String((Number(d) + 3 + ((seed >>> (i % 16)) & 7)) % 10)).replace(/[a-z]/g, (c, i) => String.fromCharCode(97 + ((c.charCodeAt(0) - 97 + 5 + (seed % 7) + i) % 26)));
-  let ipN = 0, phoneN = 0, ticketN = 0;
+  let ipN = 0, phoneN = 0, ticketN = 0, macN = 0;
   // people first, so emails can reuse fake names
   const order = { person: 0, company: 1, place: 1, address: 1 };
   const sorted = [...items].sort((a, b) => (order[a.type] ?? 2) - (order[b.type] ?? 2));
   // A fake value must never be one of the real values (a real "Jordan" must not appear as someone's fake name).
-  for (const { value } of items) for (const w of String(value || '').split(/\s+/)) used.add(w);
+  for (const { value } of items) for (const w of String(value || '').split(/[\s,]+/)) used.add(w);
   for (const { value, type } of sorted) {
     const v = String(value || '').trim();
     if (v.length < 2 || map.has(v) || keepLc.has(v.toLowerCase())) continue;
     const seed = hash(v);
     let fake;
     if (type === 'person') {
-      const parts = v.split(/\s+/);
+      const parts = v.split(/[\s,]+/).filter(Boolean); // "Fitzgerald, Siobhan" is two names
       const f = pick(FIRST, seed); let l = LAST[(seed >>> 8) % LAST.length]; for (let i = 1; used.has(l) && i < LAST.length; i++) l = LAST[((seed >>> 8) + i) % LAST.length];
       fake = parts.length > 1 ? `${f} ${l}` : f;
       if (parts.length > 1 && parts[0].length > 2 && !map.has(parts[0]) && !keepLc.has(parts[0].toLowerCase())) map.set(parts[0], f);
@@ -56,6 +95,8 @@ export function buildMap(items, { keep = [] } = {}) {
       fake = person ? `${person[1].toLowerCase().replace(/\s+/g, '.')}@example.com` : `contact${map.size + 1}@example.com`;
     } else if (type === 'phone') fake = `+1 555 01${String(10 + (phoneN++ % 90))}`;
     else if (type === 'ip') fake = `10.20.${30 + Math.floor(ipN / 200)}.${10 + (ipN++ % 200)}`;
+    else if (type === 'ipv6') fake = `fd00:db8::${(++ipN).toString(16)}`;
+    else if (type === 'mac') fake = `02:00:5e:00:00:${(++macN % 256).toString(16).padStart(2, '0')}`;
     else if (type === 'ticket') fake = `REF-${1000 + (++ticketN)}`;
     else if (type === 'company') fake = pick(COMPANY, seed);
     else if (type === 'place') fake = pick(PLACE, seed);
@@ -83,7 +124,9 @@ export function applyMap(text, map) {
 }
 
 /**
- * Clean a ticket. Returns {ticket: cleaned copy, map: [[real, fake], ...]}.
+ * Clean a ticket. Returns {ticket: cleaned copy, map: [[real, fake], ...], sensitive: [types]}.
+ * sensitive lists payment card, IBAN or SSN finds: the caller skips such a ticket.
+ * If the model pass fails, this throws: a ticket is never stored half-cleaned.
  * keep: values that must stay (product names, KB titles, system names the lead lists).
  * shared: the text of the team's KB and SOP pages; a found value that also appears there stays.
  * Known Jira author names are always replaced, even when a KB page names them.
@@ -92,16 +135,19 @@ export async function cleanTicket(t, llm, { keep = [], shared = '' } = {}) {
   const texts = [t.summary || '', ...t.thread.map((m) => m.body), t.resolution || ''];
   const all = texts.join('\n\n');
   const inShared = (v) => !!shared && new RegExp(`(?<![A-Za-z0-9])${esc(v)}(?![A-Za-z0-9])`, 'i').test(shared);
-  const items = regexFinds(all).filter((it) => !inShared(it.value));
+  const found = regexFinds(all);
+  const sensitive = [...new Set(found.filter((it) => SENSITIVE_TYPES.includes(it.type)).map((it) => it.type))];
+  const items = found.filter((it) => SENSITIVE_TYPES.includes(it.type) || !inShared(it.value));
   const names = new Set([t.customer?.name, ...t.thread.map((m) => m.author)].filter(Boolean));
   for (const n of names) items.push({ value: n, type: 'person' });
-  try {
-    const r = await llm.json(PII_SYS, PII(all), PII_SCHEMA);
-    for (const it of r.items || []) {
-      if (!it?.value || !all.includes(it.value) || inShared(it.value)) continue;
-      items.push({ value: it.value, type: it.type === 'employee_id' || it.type === 'username' ? 'id' : it.type });
-    }
-  } catch { /* regex and known names still apply; the lead preview is the second check */ }
+  let r;
+  try { r = await llm.json(PII_SYS, PII(all), PII_SCHEMA); } catch (e) { throw new Error(`Personal data check failed, case not saved: ${e.message || e}`); }
+  for (const it of r?.items || []) {
+    if (!it?.value || !all.includes(it.value)) continue;
+    // a person's name is always replaced, even when a KB page names them; other values that the KB shares stay
+    if (it.type !== 'person' && inShared(it.value)) continue;
+    items.push({ value: it.value, type: it.type === 'employee_id' || it.type === 'username' ? 'id' : it.type });
+  }
   const map = buildMap(items, { keep });
   const A = (s) => applyMap(s, map);
   const cleaned = {
@@ -111,5 +157,5 @@ export async function cleanTicket(t, llm, { keep = [], shared = '' } = {}) {
     customer: { ...(t.customer || {}), name: A(t.customer?.name || 'Customer') },
     thread: t.thread.map((m) => ({ ...m, author: A(m.author || ''), body: A(m.body) })),
   };
-  return { ticket: cleaned, map: [...map.entries()] };
+  return { ticket: cleaned, map: [...map.entries()], sensitive };
 }

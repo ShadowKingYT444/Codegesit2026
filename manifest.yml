@@ -171,6 +171,11 @@ modules:
       resolver:
         function: run-turn
         method: turn
+  trigger:
+    - key: ride-along-installed
+      function: installed
+      events:
+        - avi:forge:installed:app
   scheduledTrigger:
     - key: retention-cleanup
       function: cleanup
@@ -186,6 +191,8 @@ modules:
       timeoutSeconds: 900
     - key: cleanup
       handler: index.cleanup
+    - key: installed
+      handler: index.installed
     - key: action-start-practice
       handler: index.startPractice
     - key: action-weak-spots
@@ -215,6 +222,16 @@ app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
   runtime:
     name: nodejs22.x
+  # app.rovo (tag, description, keywords) becomes required for rovo:mcp / rovo:skill apps from 2027-01-05, but
+  # @forge/manifest 13.10.0 (latest, checked 2026-12-10) and 13.11.0-next.4 reject it ("app should NOT have additional
+  # property 'rovo'"). Uncomment once the Forge CLI schema accepts it:
+  # rovo:
+  #   tag: Training
+  #   description: Practise on your team's solved tickets with an AI customer; grades quote your KB and SOPs.
+  #   keywords:
+  #     - training
+  #     - onboarding
+  #     - service desk
 permissions:
   scopes:
     - read:jira-work
@@ -222,5 +239,6 @@ permissions:
     - read:servicedesk-request
     - read:confluence-content.all
     - read:page:confluence
+    - read:space:confluence
     - search:confluence
     - storage:app

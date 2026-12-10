@@ -28,6 +28,17 @@ export const MIGRATIONS = [
   ['v011_readiness', `CREATE TABLE IF NOT EXISTS readiness (
     account_id VARCHAR(128) NOT NULL, track_id VARCHAR(40) NOT NULL, confirmed_by VARCHAR(128) NOT NULL, confirmed_at BIGINT NOT NULL,
     PRIMARY KEY (account_id, track_id))`],
+  // per-site daily model call counter (the LLM cap)
+  ['v012_llm_usage', `CREATE TABLE IF NOT EXISTS llm_usage (
+    day VARCHAR(10) PRIMARY KEY, calls INT NOT NULL)`],
+  // attempt number per trainee and case (1 = first try), for first-try solve rates
+  ['v013_runs_attempt', 'ALTER TABLE runs ADD COLUMN attempt INT'],
+  // first time a trainee opened the debrief (the real ticket) of a case: solves after that do not count for readiness
+  ['v014_debrief_views', `CREATE TABLE IF NOT EXISTS debrief_views (
+    account_id VARCHAR(128) NOT NULL, case_id VARCHAR(40) NOT NULL, seen_at BIGINT NOT NULL,
+    PRIMARY KEY (account_id, case_id))`],
+  // case number inside its track: trainees see "Case 3", never the real ticket key, until the debrief
+  ['v015_cases_no', 'ALTER TABLE cases ADD COLUMN case_no INT'],
 ];
 
 /** driver: {query(sql, params) -> rows[], exec(sql, params) -> void, migrate(list) -> void} */
