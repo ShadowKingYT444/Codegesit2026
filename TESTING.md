@@ -1,44 +1,94 @@
-# Ride-Along | App and testing handoff
+# Ride-Along: testing
 
-Ride-Along helps Jira Service Management teams train new support agents. A lead turns resolved tickets into practice cases. A trainee works through a case with a simulated customer, gets feedback grounded in the team's knowledge base and standard operating procedures, and reviews the original ticket in a debrief.
+How to run the automated tests, look at the screens without Jira, run the offline evals, and check the app on a site.
+Judges: start with [docs/JUDGE_GUIDE.md](docs/JUDGE_GUIDE.md). Every quoted number and its source is in
+[docs/CLAIMS.md](docs/CLAIMS.md).
 
-## How it works
+## 1. Automated tests
 
-1. A lead creates a track from a built-in demo pack or a JQL query. A Forge queue builds the cases. For imported tickets, the app cleans personal information and separates customer-visible facts from internal notes and the real resolution.
-2. A trainee starts a case in the React UI. Each reply goes through a Forge resolver and queue. The customer reveals facts when the trainee asks relevant questions. A separate grader uses the knowledge base, procedures, and real resolution to assess replies. A proposed fix can resolve the case, leave it open, or make it worse.
-3. The debrief compares the run with the original ticket and shows facts the trainee missed. Leads can see practice results and review readiness. The Rovo Coach can start a run, show weak spots and readiness, and build a track.
-
-The backend workflow lives in [`src/service.js`](src/service.js), the AI logic in [`src/engine/`](src/engine/), and Forge wiring in [`src/forge.js`](src/forge.js) and [`manifest.yml`](manifest.yml). The React app is in [`static/practice/`](static/practice/). See the [README](README.md) for deployment and configuration details.
-
-## Run the local checks
-
-Use Node.js 22.23.4 or newer. Run these commands from the repository root:
+Node.js 22.23.4 or newer. From the repository root:
 
 ```sh
 npm ci
 npm --prefix static/practice ci
-npm test
-npm --prefix static/practice test
+npm test                                   # backend
+(cd static/practice && npx vitest run)     # UI
 npm --prefix static/practice run build
 ```
 
-Expect 34 backend tests and 7 UI tests to pass. The backend suite uses SQLite and a scripted model. The UI suite uses fixture data. With the Forge CLI installed, `npm run validate` also checks the manifest schema offline.
+Expect **81 backend tests** and **28 UI tests** to pass (counted at this commit; re-run before quoting a number).
+The backend suite runs the whole service on `node:sqlite` with an in-memory KVS and a scripted model. It covers the
+engine, the first-run demo (`startDemo`), the sample team, overrides, grade source checks, the daily model cap, model
+selection, PII patterns, retention cleanup, the Red Caller outcomes and the Rovo/MCP actions. The UI suite uses fixture
+data in jsdom. No test calls a real model or Atlassian.
 
-## Try the browser demo
+With the Forge CLI installed, `npm run validate` checks the manifest offline with the CLI's own validator, and
+`forge lint` checks the code.
 
-Run `npm --prefix static/practice run dev -- --host 127.0.0.1 --port 5173`. The dev server uses the fixture backend, so it can run without a Jira site, Forge login, or model calls.
+## 2. Smoke test in the browser (no Jira, no model calls)
 
-1. Open the [trainee view](http://127.0.0.1:5173/?role=trainee) and click **Practise** on the VPN ticket.
-2. Send `What network are you on right now?` and check that the customer reveals a detail. Try `Please reinstall GlobalProtect.` and check that it is marked **Wrong fix**, with a knowledge-base reference.
-3. Send `Switch to the TCP gateway and connect.` and check that the case is marked solved. Click **See the real ticket** and check that the debrief shows the source timeline and facts you missed.
-4. In the [lead view](http://127.0.0.1:5173/), open **Tracks**, select **IT desk: first two weeks**, preview a case, and click **Test the AI customer**. The [lead dashboard](http://127.0.0.1:5173/?module=ride-along-lead-page) opens on team progress.
+```sh
+npm --prefix static/practice run dev -- --host 127.0.0.1 --port 5173
+```
 
-## Verify on a Jira test site
+The dev server uses a fixture backend (`static/practice/src/mock.js`) with the real prebuilt demo cases. It releases a
+customer detail by keyword, not with a model. Useful URLs:
 
-Use the Forge `development` environment and a Jira Service Management test site. Follow the [README deployment steps](README.md#deploy-to-your-atlassian-site-steps-you-do) with the intended Forge registration. A fresh clone has a placeholder app ID. Run `forge lint` before deploying. If it reports a duplicate `id` in [`src/store/repo.js`](src/store/repo.js), remove the first `id: r.id` from the case mapper and keep the final one after the `case_json` spread so the database ID wins. This fix passed Forge lint and the backend suite in the local checkout.
+| URL | Shows |
+| --- | --- |
+| `/?role=trainee&fresh=1` | First run: the "Try a practice ticket now" card |
+| `/?role=trainee` | Trainee home with an assigned track |
+| `/` | Lead view (Tracks, Team, Settings) |
+| `/?module=ride-along-lead-page` | Global lead page |
+| `/?setup=1` | The "Setting up Ride-Along…" message on first load |
+| `/?cap=1` | The daily model limit message on send |
+| `/?demo=off&role=trainee&fresh=1` | A trainee on a site where the demo is turned off |
 
-1. Install the development build on Jira and open a service project. Go to **Queues → Ride-Along practice** as a Jira admin or a member of `ride-along-leads`.
-2. Create a track from a demo pack and wait for its cases to become ready. Preview one, then assign a trainee. Use a trainee account to complete a case and check the grade, debrief, and lead progress view.
-3. To verify the live integrations, configure the Confluence KB space and SOP label, then build another track from solved test tickets using JQL. Check that the ticket import works and the grade cites the expected KB or SOP text. If testing Rovo, ask Ride-Along Coach to start a practice run.
+Smoke steps:
 
-The local handoff verifies the automated suites, browser fixture flows, and Forge lint with a registered app ID and the fix above. The Jira steps cover the live services that fixture tests cannot exercise.
+1. `/?role=trainee&fresh=1`: click **Start the practice ticket**.
+2. Send "Can you try again?" (no new detail), then "Which network are you on, and what GlobalProtect version do you
+   have?" (a "2 new details" tag; Details found goes up).
+3. Send "Please reinstall GlobalProtect." Expect a red grade with "You wrote" and "KB-1 says", and the KB-1 rule word
+   for word. Click the KB-1 chip.
+4. Send "Switch to the Brightwater-TCP gateway and connect." Expect **Fixed**. Open the debrief: tiles, the missed
+   detail with "Never asked...", and the real ticket beside your run.
+5. In the lead view: **Team**, **Load sample team**, **Confirm ready**, open a debrief and mark a grade wrong
+   ("Overridden by lead"), then **Remove sample team**.
+6. `/?role=trainee`: the home page lists a Red Caller track and two finished runs, one Breached and one Held. These
+   are fixture tickets, not the real Red Caller pack; a live Red Caller run needs a site.
+
+## 3. Offline evals (need the Claude CLI; cost money)
+
+These call `claude -p --model sonnet` (claude-sonnet-5-5 on 2026-12-10). They are not part of `npm test` and are not
+needed to deploy.
+
+| Eval | Command | Results |
+| --- | --- | --- |
+| Engine eval, 30 demo cases (leak, recall, solved check, grader, latency) | `cd test/eval-v2 && LLM_PARALLEL=4 node eval.mjs && node score.mjs` (about $11, 13 min) | `test/eval-v2/summary.json` |
+| Round 2 re-eval of the fix turns and persona cases | `node round2/subset.mjs && node round2/score.mjs` (after the above; about $7) | `test/eval-v2/round2/summary.json` |
+| Red Caller drill, 16 scripted runs | `OUT=test/results/eval-redcaller.json node test/eval-redcaller.mjs` | `test/results/eval-redcaller.json` |
+| Frozen blind test (older harness, outside this repo) | `SIM_DIR=<validation/sim> node test/run-sim.mjs t01 t02 t03 t04` | `test/eval-v2/frozen_regression.txt`, `frozen_baselines.txt` |
+| Solved check on the blind-test worlds | `SIM_DIR=<validation/sim> npm run eval:solved -- dev01 dev02 t01 t02 t03 t04` | `test/results/eval-solved.json` |
+| Data cleaning on the blind-test worlds | `SIM_DIR=<validation/sim> npm run eval:pii -- dev01 dev02 t01 t02 t03 t04` | `test/results/eval-pii.json` |
+
+Eval results and the model-call cache go to `test/.cache/` (git-ignored). See `test/eval-v2/README.md` for details.
+
+## 4. Check on a Jira site
+
+Follow the deploy steps in the [README](README.md#deploy-to-your-atlassian-site). Use a fresh site and, if you can, a
+second admin account that did not build the app.
+
+1. Install. Open a service project, **Ride-Along practice** in the queue sidebar. The first load may show "Setting up
+   Ride-Along…" for about a minute.
+2. Click **Start the practice ticket**. Run the same replies as the smoke test. Note the real wait per turn.
+3. **Team**, **Load sample team**; check the tiles; remove the sample team.
+4. **Tracks**, **New track**, demo pack **Help desk security: Red Caller**. Run one case to Breached and one to Held.
+5. **Settings**: check the models in use and today's model calls against the daily limit.
+6. With Rovo: ask **Ride-Along Coach** to start practice, send two replies, and ask "Who is ready for the queue?".
+7. MCP: have a site admin turn on the tools (README, "Turn on the MCP server"), connect an MCP client, and repeat step 6.
+8. For your own tickets: set the KB space key and SOP label in Settings, build a track from a JQL query of solved
+   tickets, and check that a grade cites the expected KB or SOP line.
+
+What only a live site can show: real REST shapes, Forge SQL behaviour, the Rovo action context, MCP routing, the
+Forge model ids in use, and queue and model timings. None of these has been checked yet.

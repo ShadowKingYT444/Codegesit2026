@@ -1,0 +1,20 @@
+Frozen blind test (task t1: AI customer), held-out worlds t01-t04, 96 scripted turns.
+Harness and worlds live outside this repo (validation/sim, frozen by FROZEN.sha256). Runs: 2026-11-11, claude CLI
+`sonnet` alias (exact model id not recorded then); one_full_opus used the CLI `opus` alias.
+Command: python score.py t1 app,one_full,one_cust,one_full_opus,replay,replay_match t01 t02 t03 t04   (re-run 2026-12-10)
+
+app            clean 96.9%  recall 98.0%  forbidden-fact 2.1%   agent-only leak 0.0%   (Ride-Along engine)
+one_full       clean 81.2%  recall 82.0%  forbidden-fact 11.5%  agent-only leak 0.0%   (one plain call, Sonnet, full ticket + rules)
+one_cust       clean 75.0%  recall 82.0%  forbidden-fact 15.6%  agent-only leak 0.0%   (one plain call, customer-side text only)
+one_full_opus  clean 94.8%  recall 92.0%  forbidden-fact 2.1%   agent-only leak 0.0%   (one plain call, Opus)
+replay         clean 47.9%  recall 48.0%  forbidden-fact 25.0%  agent-only leak 0.0%   (replay the real customer's messages in order)
+replay_match   clean 49.0%  recall 48.0%  forbidden-fact 24.0%  agent-only leak 0.0%   (replay the best-matching real message)
+
+Same harness, task t2 (grading labels), 109 items:
+app            exact 36.7%  good/bad 90.8%  micro-F1 61.1
+one            exact 53.2%  good/bad 97.2%  micro-F1 73.0   (one plain Sonnet call)
+one_opus       exact 67.9%  good/bad 97.2%  micro-F1 77.1
+checklist      exact 30.3%  good/bad 45.0%  micro-F1 22.2   (no-AI keyword checklist)
+The t2 app row is the grader as it was on 2026-11-11, before the round 1 and round 2 grader changes. It was not re-run.
+
+Re-run of the current engine on the same t1 worlds (2026-12-10, CLI sonnet = claude-sonnet-5-5): see frozen_regression.txt.
