@@ -162,7 +162,7 @@ export function makeService(deps) {
         const cases = (await repo.listCases(id, { full: true })).filter((c) => c.status === 'ready');
         if (!mine.includes(id) && !cases.length) continue;
         allCases.push(...cases);
-        tracks.push({ id, name: tr.name, assigned: mine.includes(id), source: tr.source, cases: cases.map((c) => ({ id: c.id, key: shownKey(c, lead), label: caseLabel(c), caseNo: c.caseNo, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
+        tracks.push({ id, name: tr.name, assigned: mine.includes(id), source: tr.source, packId: tr.settings?.packId, cases: cases.map((c) => ({ id: c.id, key: shownKey(c, lead), label: caseLabel(c), caseNo: c.caseNo, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
       }
       const graded = (await repo.gradedTurns(accountId)).filter((t) => !t.override);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
@@ -268,7 +268,7 @@ export function makeService(deps) {
       const c = await repo.getCase(run.caseId);
       const turns = (await repo.turnsForRun(runId)).filter(answered);
       return {
-        case: traineeCaseView(c, { label: caseLabel(c), reveal: true }), status: run.status,
+        case: { ...traineeCaseView(c, { label: caseLabel(c), reveal: true }), ...(c.security ? { security: { attacker: !!c.security.attacker } } : {}) }, status: run.status,
         realThread: c.debrief, resolution: c.resolution,
         myRun: { opening: c.customer.opening, turns: turns.map((t) => turnView(t, { pc: c })) },
         facts: factTimeline(c, turns.map((t) => t.released)),
