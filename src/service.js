@@ -42,6 +42,8 @@ export const STALE_TURN_MS = 3 * 60 * 1000;
 // on slow actions) and the queue finishes the turn.
 export const INLINE_WAIT_MS = 45 * 1000;
 
+/** rows (from an IN query, any order) in the order of ref (by id), so ties sort the same as before. */
+const orderLike = (rows, ref) => { const pos = new Map(ref.map((c, i) => [c.id, i])); return [...rows].sort((a, b) => (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0)); };
 const byAge = (a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 export function makeService(deps) {
@@ -166,6 +168,24 @@ export function makeService(deps) {
     };
   };
 
+  /**
+   * Everything traineeStats reads, for many trainees in a fixed number of queries (graded turns stay per trainee):
+   * runs, debrief views, readiness marks, assignments, track metadata, case metadata, and full cases (for picks).
+   */
+  const statsData = async (ids) => {
+    const [runs, seen, marks, assigns, tracks] = await Promise.all([repo.runsForAccounts(ids), repo.debriefViewsFor(ids), repo.readyMarks(), repo.allAssignments(), repo.listTracks()]);
+    const want = new Set(ids);
+    const tracksOf = new Map(ids.map((a) => [a, []]));
+    for (const a of assigns) if (want.has(a.accountId)) tracksOf.get(a.accountId).push(a.trackId);
+    const trackById = Object.fromEntries(tracks.map((t) => [t.id, t]));
+    const trackIds = [...new Set([...tracksOf.values()].flat())].filter((id) => trackById[id]);
+    const casesByTrack = {};
+    const ready = (await repo.casesForTracks(trackIds)).filter((c) => c.status === 'ready');
+    for (const c of ready) (casesByTrack[c.trackId] ||= []).push(c);
+    const full = Object.fromEntries((await repo.casesByIds(ready.map((c) => c.id), { full: true })).map((c) => [c.id, c]));
+    return { runs, seen, marks, tracksOf, trackById, casesByTrack, full };
+  };
+
   const service = {
     // ---------------------------------------------------------------- context
     async context(accountId) {
@@ -183,17 +203,18 @@ export function makeService(deps) {
     async home(accountId) {
       const lead = await users.isLead(accountId);
       const s = await settings.get();
-      const mine = await repo.myTracks(accountId);
-      const all = lead ? await repo.listTracks() : [];
-      const trackIds = [...new Set([...mine, ...all.map((t) => t.id)])];
-      const runs = await repo.runsFor(accountId);
+      const [mine, all, runs] = await Promise.all([repo.myTracks(accountId), repo.listTracks(), repo.runsFor(accountId)]);
+      const trackById = Object.fromEntries(all.map((t) => [t.id, t]));
+      const trackIds = [...new Set([...mine, ...(lead ? all.map((t) => t.id) : [])])].filter((id) => trackById[id]);
       const solved = new Set(runs.filter((r) => SUCCESS_STATUS.has(r.status)).map((r) => r.caseId)); // [red-caller hook] held counts as done
+      // one query for the case metadata of every track; full cases only for the pick candidates, in one more query
+      const byTrack = {};
+      for (const c of await repo.casesForTracks(trackIds)) if (c.status === 'ready') (byTrack[c.trackId] ||= []).push(c);
       const tracks = [];
       const allCases = [];
-      const labels = {}; // caseId -> "Practice case N"; real ticket keys stay hidden until the debrief
       for (const id of trackIds) {
-        const tr = all.find((t) => t.id === id) || await repo.getTrack(id); if (!tr) continue;
-        const cases = (await repo.listCases(id, { full: true })).filter((c) => c.status === 'ready');
+        const tr = trackById[id];
+        const cases = byTrack[id] || [];
         if (!mine.includes(id) && !cases.length) continue;
         allCases.push(...cases);
         tracks.push({ id, name: tr.name, assigned: mine.includes(id), source: tr.source, packId: tr.settings?.packId, cases: cases.map((c) => ({ id: c.id, key: shownKey(c, lead), label: caseLabel(c), caseNo: c.caseNo, requestType: c.requestType, summary: c.summary, solved: solved.has(c.id) })) });
@@ -201,6 +222,7 @@ export function makeService(deps) {
       const graded = (await repo.gradedTurns(accountId)).filter((t) => !t.override);
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
       const caseById = Object.fromEntries(allCases.map((c) => [c.id, c]));
+      const candidates = await repo.casesByIds(allCases.filter((c) => !solved.has(c.id)).map((c) => c.id), { full: true });
       return {
         isLead: lead,
         canStartDemo: lead || s.selfServeDemo,
@@ -208,7 +230,7 @@ export function makeService(deps) {
         tracks,
         runs: runs.slice(0, 30).map((r) => { const c = caseById[r.caseId]; return { id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt, endedAt: r.endedAt, key: c ? shownKey(c, lead) : undefined, label: c ? caseLabel(c) : undefined, summary: c?.summary }; }),
         weakSpots: spots,
-        picks: nextPicks(allCases, spots, solved).map((p) => ({ ...p, key: shownKey(caseById[p.caseId], lead), label: caseLabel(caseById[p.caseId]) })),
+        picks: nextPicks(orderLike(candidates, allCases), spots, solved).map((p) => ({ ...p, key: shownKey(caseById[p.caseId], lead), label: caseLabel(caseById[p.caseId]) })),
       };
     },
 
@@ -474,13 +496,13 @@ export function makeService(deps) {
     // ---------------------------------------------------------------- lead: tracks and cases
     async listTracks(accountId) {
       await requireLead(accountId);
-      const out = [];
-      for (const tr of await repo.listTracks()) {
-        const cases = await repo.listCases(tr.id);
-        const count = (st) => cases.filter((c) => c.status === st).length;
-        out.push({ id: tr.id, name: tr.name, source: tr.source, jql: tr.jql, status: tr.status, createdAt: tr.createdAt, cases: { total: cases.length, ready: count('ready'), building: count('queued') + count('building'), failed: count('failed'), skipped: count('skipped'), removed: count('removed') }, assignees: (await repo.trackAssignees(tr.id)).length });
-      }
-      return out;
+      const tracks = await repo.listTracks();
+      const [cases, assigns] = await Promise.all([repo.casesForTracks(tracks.map((t) => t.id)), repo.allAssignments()]);
+      return tracks.map((tr) => {
+        const mine = cases.filter((c) => c.trackId === tr.id);
+        const count = (st) => mine.filter((c) => c.status === st).length;
+        return { id: tr.id, name: tr.name, source: tr.source, packId: tr.settings?.packId || null, jql: tr.jql, status: tr.status, createdAt: tr.createdAt, cases: { total: mine.length, ready: count('ready'), building: count('queued') + count('building'), failed: count('failed'), skipped: count('skipped'), removed: count('removed') }, assignees: assigns.filter((a) => a.trackId === tr.id).length };
+      });
     },
 
     async previewJql(accountId, jql) {
@@ -612,9 +634,10 @@ export function makeService(deps) {
      * Grades a lead overrode are left out of marks, weak spots and readiness. Readiness counts only solves made
      * before the trainee opened that case's debrief (the real ticket); firstTry* count each case's first attempt.
      */
-    async traineeStats(viewerId, traineeId) {
+    async traineeStats(viewerId, traineeId, pre = null) {
       const lead = viewerId !== traineeId ? (await requireLead(viewerId), true) : await users.isLead(viewerId);
-      const runs = await repo.runsFor(traineeId);
+      const data = pre || await statsData([traineeId]);
+      const runs = data.runs.get(traineeId) || [];
       const ended = runs.filter((r) => r.status !== 'active');
       const solvedRuns = runs.filter((r) => SUCCESS_STATUS.has(r.status)); // [red-caller hook] held counts as a success
       const allGraded = await repo.gradedTurns(traineeId);
@@ -622,7 +645,7 @@ export function makeService(deps) {
       const spots = weakSpots(graded.map((t) => ({ errors: (t.grade?.errors || []).map((e) => e.type), requestType: t.requestType })));
       const marks = graded.map((t) => t.mark);
       const solvedCases = new Set(solvedRuns.map((r) => r.caseId));
-      const seen = await repo.debriefViews(traineeId);
+      const seen = data.seen.get(traineeId) || new Map();
       const honestSolves = new Set(solvedRuns.filter((r) => !seen.has(r.caseId) || (r.endedAt ?? r.startedAt) <= seen.get(r.caseId)).map((r) => r.caseId));
       // first attempt per case: attempt 1, or the oldest run when the attempt number is missing
       const firstByCase = new Map();
@@ -633,17 +656,18 @@ export function makeService(deps) {
       const firsts = [...firstByCase.values()].filter((r) => r.status !== 'active');
       const firstTrySolved = firsts.filter((r) => SUCCESS_STATUS.has(r.status)).length;
       const tracks = [];
-      const marksConfirmed = (await repo.readyMarks()).filter((m) => m.accountId === traineeId);
+      const marksConfirmed = data.marks.filter((m) => m.accountId === traineeId);
       const pool = [];
-      for (const tid of await repo.myTracks(traineeId)) {
-        const tr = await repo.getTrack(tid); if (!tr) continue;
-        const cases = (await repo.listCases(tid, { full: true })).filter((c) => c.status === 'ready');
+      for (const tid of data.tracksOf.get(traineeId) || []) {
+        const tr = data.trackById[tid]; if (!tr) continue;
+        const cases = data.casesByTrack[tid] || [];
         pool.push(...cases);
         const reps = ended.filter((r) => r.trackId === tid).length; // practice reps on this track so far
         tracks.push({ id: tid, name: tr.name, ...readiness(cases.map((c) => c.id), honestSolves, marks), confirmed: marksConfirmed.some((m) => m.trackId === tid), reps });
       }
       const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, c) => a + c, 0) / xs.length) * 10) / 10 : null);
       const poolById = Object.fromEntries(pool.map((c) => [c.id, c]));
+      const candidates = pool.filter((c) => !solvedCases.has(c.id)).map((c) => data.full[c.id]).filter(Boolean);
       return {
         accountId: traineeId, sample: isSample(traineeId), runs: runs.length, ended: ended.length, solved: solvedRuns.length,
         firstTryEnded: firsts.length, firstTrySolved,
@@ -655,7 +679,7 @@ export function makeService(deps) {
         turnsToSolve: avg(solvedRuns.map((r) => r.state.turns.length)),
         greenRate: marks.length ? Math.round((marks.filter((m) => m === 'green').length / marks.length) * 100) : null,
         weakSpots: spots, tracks,
-        picks: nextPicks(pool, spots, solvedCases).map((p) => ({ ...p, key: shownKey(poolById[p.caseId], lead), label: caseLabel(poolById[p.caseId]) })),
+        picks: nextPicks(candidates, spots, solvedCases).map((p) => ({ ...p, key: shownKey(poolById[p.caseId], lead), label: caseLabel(poolById[p.caseId]) })),
         endedAt: ended.map((r) => r.endedAt || r.startedAt),
         recentRuns: runs.slice(0, 10).map((r) => ({ id: r.id, caseId: r.caseId, status: r.status, turns: r.state.turns.length, startedAt: r.startedAt })),
         cost: runs.reduce((a, r) => ({ calls: a.calls + r.usage.calls, input: a.input + r.usage.input, output: a.output + r.usage.output }), { calls: 0, input: 0, output: 0 }),
@@ -666,9 +690,9 @@ export function makeService(deps) {
       await requireLead(accountId);
       const ids = [...new Set((await repo.allAssignments()).map((a) => a.accountId))];
       // sample trainees are named here; their fake ids never go to Jira
-      const names = await users.names(ids.filter((id) => !isSample(id)));
+      const [names, data] = await Promise.all([users.names(ids.filter((id) => !isSample(id))), statsData(ids)]);
       const trainees = [];
-      for (const id of ids) trainees.push({ name: isSample(id) ? sampleName(id) : (names[id] || id), ...(await service.traineeStats(accountId, id)) });
+      for (const id of ids) trainees.push({ name: isSample(id) ? sampleName(id) : (names[id] || id), ...(await service.traineeStats(accountId, id, data)) });
       const graded = trainees.reduce((a, t) => a + t.gradedTurns, 0);
       const overrides = trainees.reduce((a, t) => a + t.overriddenTurns, 0);
       const firstEnded = trainees.reduce((a, t) => a + t.firstTryEnded, 0);

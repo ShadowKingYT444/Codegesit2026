@@ -37,7 +37,8 @@ export function makeRepo(d, now = () => Date.now()) {
       return id;
     },
     getTrack: async (id) => track(await one('SELECT * FROM tracks WHERE id = ?', [id])),
-    listTracks: async () => (await d.query('SELECT * FROM tracks ORDER BY created_at DESC, id')).map(track),
+    /** Track metadata only: sop and kb come back empty (they are big). Use getTrack for the documents. */
+    listTracks: async () => (await d.query('SELECT id, name, source, project_key, jql, settings_json, status, created_by, created_at FROM tracks ORDER BY created_at DESC, id')).map(track),
     setTrackStatus: (id, status) => d.exec('UPDATE tracks SET status = ? WHERE id = ?', [status, id]),
     setTrackContent: (id, { sop, kb }) => d.exec('UPDATE tracks SET sop_json = ?, kb_json = ? WHERE id = ?', [J(sop), J(kb), id]),
     async deleteTrack(id) {
@@ -103,6 +104,14 @@ export function makeRepo(d, now = () => Date.now()) {
     saveRunState: (id, state, usage) => d.exec('UPDATE runs SET state_json = ?, usage_json = ? WHERE id = ?', [J(state), J(usage), id]),
     endRun: (id, status) => d.exec('UPDATE runs SET status = ?, ended_at = ? WHERE id = ?', [status, now(), id]),
     runsFor: async (accountId, kind = 'practice') => (await d.query('SELECT * FROM runs WHERE account_id = ? AND kind = ? ORDER BY started_at DESC, id', [accountId, kind])).map(run),
+    /** Practice runs of several accounts in one query: Map accountId -> runs, newest first. */
+    async runsForAccounts(accountIds, kind = 'practice') {
+      const list = [...new Set(accountIds || [])];
+      const out = new Map(list.map((a) => [a, []]));
+      if (!list.length) return out;
+      for (const r of (await d.query(`SELECT * FROM runs WHERE kind = ? AND account_id IN (${list.map(() => '?').join(',')}) ORDER BY started_at DESC, id`, [kind, ...list])).map(run)) out.get(r.accountId).push(r);
+      return out;
+    },
     allRuns: async (kind = 'practice') => (await d.query('SELECT * FROM runs WHERE kind = ? ORDER BY started_at DESC, id', [kind])).map(run),
 
     // turns
@@ -165,6 +174,14 @@ export function makeRepo(d, now = () => Date.now()) {
     async markDebriefSeen(accountId, caseId, at = now()) {
       if (await one('SELECT seen_at FROM debrief_views WHERE account_id = ? AND case_id = ?', [accountId, caseId])) return;
       try { await d.exec('INSERT INTO debrief_views (account_id, case_id, seen_at) VALUES (?,?,?)', [accountId, caseId, at]); } catch { /* a parallel call won */ }
+    },
+    /** Debrief views of several accounts: Map accountId -> Map caseId -> seenAt. */
+    async debriefViewsFor(accountIds) {
+      const list = [...new Set(accountIds || [])];
+      const out = new Map(list.map((a) => [a, new Map()]));
+      if (!list.length) return out;
+      for (const r of await d.query(`SELECT account_id, case_id, seen_at FROM debrief_views WHERE account_id IN (${list.map(() => '?').join(',')})`, list)) out.get(r.account_id).set(r.case_id, Number(r.seen_at));
+      return out;
     },
     debriefViews: async (accountId) => new Map((await d.query('SELECT case_id, seen_at FROM debrief_views WHERE account_id = ?', [accountId])).map((r) => [r.case_id, Number(r.seen_at)])),
 

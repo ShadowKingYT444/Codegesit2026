@@ -279,3 +279,23 @@ test('cleanup removes overrides and readiness rows left by deleted runs and trac
   await app.svc.cleanup();
   assert.equal((await app.repo.readyMarks()).length, 0);
 });
+
+test('dashboard, home and listTracks: bulk queries (no per-track or per-trainee case loads); listTracks has packId', async () => {
+  const app = await prebuiltApp();
+  await app.svc.startDemo(LEAD);
+  await app.svc.loadSampleTeam(LEAD);
+  app.sql.length = 0;
+  const d = await app.svc.dashboard(LEAD);
+  assert.equal(d.trainees.length, 5);
+  assert.ok(app.sql.length <= 15, `dashboard used ${app.sql.length} SQL calls`);
+  assert.ok(d.trainees.every((t) => Array.isArray(t.picks)));
+  app.sql.length = 0;
+  const home = await app.svc.home(LEAD);
+  assert.ok(app.sql.length <= 8, `home used ${app.sql.length} SQL calls`);
+  assert.equal(home.tracks[0].packId, 'it');
+  assert.ok(home.picks.length > 0);
+  const tracks = await app.svc.listTracks(LEAD);
+  assert.equal(tracks[0].packId, 'it');
+  assert.equal(tracks[0].assignees, 5);
+  assert.ok(!app.sql.some((q) => /^SELECT \* FROM tracks/.test(q) && !/WHERE id/.test(q)), 'track lists skip the KB and SOP columns');
+});
