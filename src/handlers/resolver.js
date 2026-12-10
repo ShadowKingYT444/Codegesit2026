@@ -5,6 +5,18 @@ import { AppError } from '../service.js';
 
 const resolver = new Resolver();
 
+/** A short, safe reason for an unexpected error: Atlassian API status codes and model errors, never stack traces or bodies. */
+export function publicReason(e) {
+  const msg = String(e?.message || '');
+  const api = msg.match(/^(Jira|Confluence|JSM) (\d{3}) on (\/[\w/.-]*)/);
+  if (api) return `${api[1]} answered ${api[2]}${api[2] === '401' || api[2] === '403' ? ' (the app or you may lack access)' : ''}.`;
+  const status = Number(e?.status || e?.statusCode || 0);
+  if (status === 429) return 'Atlassian is rate limiting the app. Wait a minute and try again.';
+  if (e?.name === 'ForgeLlmAPIError' || /forge.?llm|model/i.test(msg)) return `The AI model call failed${status ? ` (${status})` : ''}. Try again.`;
+  if (status >= 400) return `An Atlassian API call failed (${status}).`;
+  return '';
+}
+
 // name -> (service, accountId, payload) => result
 const CALLS = {
   context: (s, a) => s.context(a),
@@ -34,6 +46,10 @@ const CALLS = {
   traineeStats: (s, a, p) => s.traineeStats(a, p.accountId),
   confirmReady: (s, a, p) => s.confirmReady(a, p.accountId, p.trackId),
   overrideGrade: (s, a, p) => s.overrideGrade(a, p.turnId, p.note),
+  clearOverride: (s, a, p) => s.clearOverride(a, p.turnId),
+  startDemo: (s, a) => s.startDemo(a),
+  loadSampleTeam: (s, a) => s.loadSampleTeam(a),
+  removeSampleTeam: (s, a) => s.removeSampleTeam(a),
   getSettings: (s, a) => s.getSettings(a),
   saveSettings: (s, a, p) => s.saveSettings(a, p.settings),
 };
@@ -46,7 +62,8 @@ for (const [name, fn] of Object.entries(CALLS)) {
     } catch (e) {
       if (e instanceof AppError) return { ok: false, error: { code: e.code, message: e.message } };
       console.error(`resolver ${name} failed`, e);
-      return { ok: false, error: { code: 'internal', message: 'Something went wrong. Try again.' } };
+      const why = publicReason(e);
+      return { ok: false, error: { code: 'internal', message: why ? `Something went wrong: ${why}` : 'Something went wrong. Try again.' } };
     }
   });
 }

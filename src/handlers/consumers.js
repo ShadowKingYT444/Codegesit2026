@@ -1,6 +1,6 @@
 // Async event consumers: case building (one event per ticket) and practice turns (model calls up to 5 minutes).
 import Resolver from '@forge/resolver';
-import { forgeService } from '../forge.js';
+import { forgeService, recordInstaller } from '../forge.js';
 
 const caseResolver = new Resolver();
 caseResolver.define('build', async ({ payload }) => {
@@ -21,4 +21,14 @@ export async function cleanup() {
   const r = await s.cleanup();
   console.log(`retention: deleted ${r.deleted} old practice runs`);
   return r;
+}
+
+// App lifecycle trigger (avi:forge:installed:app): records the installer as a lead. Never throws.
+export async function installed(event) {
+  try {
+    return await recordInstaller(event);
+  } catch (e) {
+    console.error('installed trigger failed', e);
+    return { ok: false };
+  }
 }

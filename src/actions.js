@@ -5,18 +5,35 @@ import { ERROR_INFO } from './engine/grader.js';
 const pct = (x) => (x == null ? 'no data yet' : `${x}%`);
 
 /** start-practice: pick the best next case for the caller (optionally for one request type) and open a run. */
+const NO_TRACK = 'You have no practice track yet. Ask your team lead to assign one in Ride-Along.';
+const noTrackText = (home) => (home.canStartDemo ? `${NO_TRACK} You can also try the IT desk demo: ask me to start practice, or open Ride-Along and choose the demo.` : NO_TRACK);
+
+const runText = (run, why = '') => `Practice run ${run.id} ready: ${run.case.requestType}, "${run.case.summary}".${why}\n${run.case.customerName} (the customer) wrote: "${run.case.opening}"\nReply to the customer with send-practice-reply, or open Ride-Along in your service project. The run also waits there under "Continue".`;
+
 export const startPractice = async (s, me, p) => {
-  const home = await s.home(me);
-  const cases = home.tracks.flatMap((t) => t.cases);
-  if (!cases.length) return 'You have no practice track yet. Ask your team lead to assign one in Ride-Along.';
+  let home = await s.home(me);
+  let cases = home.tracks.flatMap((t) => t.cases);
   const want = String(p.requestType || '').toLowerCase();
+  let demoNote = '';
+  if (!cases.length) {
+    // a lead (or anyone, when the site allows the self-serve demo) gets the IT desk demo track instead of a dead end
+    if (!home.isLead && !home.canStartDemo) return NO_TRACK;
+    demoNote = ' (IT desk demo track: fictional tickets, set up just now.)';
+    if (!want) {
+      const demo = await s.startDemo(me);
+      return runText(await s.runView(me, demo.runId), demoNote);
+    }
+    await s.startDemo(me, { start: false });
+    home = await s.home(me);
+    cases = home.tracks.flatMap((t) => t.cases);
+  }
   let pick = home.picks.find((x) => !want || x.requestType.toLowerCase().includes(want));
   if (!pick) pick = cases.find((c) => !c.solved && (!want || c.requestType.toLowerCase().includes(want)));
   if (!pick) return `No unsolved practice ticket matches "${p.requestType}".`;
   const caseId = pick.caseId || pick.id;
   const run = await s.startRun(me, caseId);
   const why = pick.reasons?.length ? ` Picked because: ${pick.reasons.join('; ')}.` : '';
-  return `Practice run ${run.id} ready: ${run.case.requestType}, "${run.case.summary}".${why}\n${run.case.customerName} (the customer) wrote: "${run.case.opening}"\nReply to the customer with send-practice-reply, or open Ride-Along in your service project. The run also waits there under "Continue".`;
+  return runText(run, why + demoNote);
 };
 
 /** weak-spots: error rates by type and request type for the caller, or for a trainee if the caller is a lead. */
@@ -55,18 +72,20 @@ export const buildTrack = async (s, me, p) => {
 const gradeText = (t) => {
   if (!t.grade) return 'Grade: not available for this reply.';
   const label = { green: 'good reply', amber: 'one minor issue', red: 'needs work' }[t.mark] || t.mark;
-  const errs = (t.grade.errors || []).map((e) => `- ${ERROR_INFO[e.type]?.label || e.type}: you wrote "${e.quote}". Rule: ${e.source}`);
-  return [`Grade: ${label}.`, ...errs, t.grade.errors?.length ? '' : (t.grade.good || '')].filter(Boolean).join('\n');
+  // quote and source are checked against the reply and the KB/SOP text; an unverified one is left out, never invented
+  const errs = (t.grade.errors || []).map((e) => `- ${ERROR_INFO[e.type]?.label || e.type}${e.quote ? `: you wrote "${e.quote}"` : ''}.${e.source ? ` Rule: ${e.source}` : ''}`);
+  const over = t.overridden ? `A lead overrode this grade${t.overridden.note ? `: ${t.overridden.note}` : ''}.` : '';
+  return [`Grade: ${label}.`, ...errs, t.grade.errors?.length ? '' : (t.grade.good || ''), over].filter(Boolean).join('\n');
 };
 
 /** list-practice-tickets: the caller's practice tickets, solved or not, and the suggested next ones. */
 export const listPracticeTickets = async (s, me, p) => {
   const home = await s.home(me);
-  if (!home.tracks.length) return 'You have no practice track yet. Ask your team lead to assign one in Ride-Along.';
+  if (!home.tracks.length) return noTrackText(home);
   const want = String(p.track || '').toLowerCase();
   const tracks = home.tracks.filter((t) => !want || t.name.toLowerCase().includes(want));
   if (!tracks.length) return `No practice track matches "${p.track}".`;
-  const lines = tracks.map((t) => `${t.name}:\n${t.cases.map((c) => `- ${c.key} [${c.requestType}] ${c.summary}${c.solved ? ' (solved)' : ''}`).join('\n')}`);
+  const lines = tracks.map((t) => `${t.name}${t.assigned === false ? ' (not assigned to you; you can practise as a lead)' : ''}:\n${t.cases.map((c) => `- ${c.key} [${c.requestType}] ${c.summary}${c.solved ? ' (solved)' : ''}`).join('\n')}`);
   const picks = home.picks.length ? `\nSuggested next: ${home.picks.map((x) => x.key).join(', ')}.` : '';
   return lines.join('\n') + picks;
 };

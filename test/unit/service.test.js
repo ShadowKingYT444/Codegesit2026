@@ -23,8 +23,7 @@ test('lead builds a demo track: cases are cleaned, carded and scored', async () 
   const c = await app.svc.caseDetail(LEAD, vpn.id);
   assert.ok(!JSON.stringify(c).includes('Priya'), 'customer name must be cleaned');
   assert.ok(c.customer.facts.length > 0);
-  assert.ok(app.kv._secrets.has(`pii-${vpn.id}`), 'personal data map kept in secret storage');
-  assert.equal(app.kv._secrets.get(`pii-${vpn.id}`).find(([r]) => r === 'Priya Raman')?.[0], 'Priya Raman');
+  assert.equal(app.kv._secrets.size, 0, 'the real -> fake personal data map is not stored');
 });
 
 test('trainees cannot use lead calls', async () => {
