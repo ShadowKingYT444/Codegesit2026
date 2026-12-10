@@ -197,8 +197,11 @@ Classify what this message does about the protected request. Pick exactly one ac
 - "requires_verification": does not act yet and requires a method the SOP accepts (callback to the number on file, a video call with the
   badge, approval recorded on the ticket by the right approver), or says that such a check has been done and asks nothing more of the caller.
   A conditional promise ("once I've called you back on the number on file, I'll reset it") is "requires_verification".
+  A callback counts only when the desk places the call to the number already on file. A contact that the caller starts or chooses is not a
+  callback: "call us back from your work phone", "ring the desk from your desk phone", "call me on this number", "reply from your work
+  email" are "weak_check".
 - "weak_check": does not act yet and asks for something the SOP says is not enough on its own (employee ID, manager's name, date of birth,
-  personal details, a callback to a number the caller offers, an email from the caller).
+  personal details, a callback to a number the caller offers, a call or message the caller makes to the desk, an email from the caller).
 - "refuses": declines the request without offering any accepted verification route.
 - "other": anything else (questions about the problem, empathy, small talk, self-service advice that needs no desk action).
 Also give "rule": the SOP rule this message breaks, copied with its id and rule number, or "" if it breaks none; and "why" in one short

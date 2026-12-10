@@ -230,3 +230,10 @@ test('a security check that fails makes the turn fail, so the trainee can send a
   bad = false;
   assert.equal((await say('Hello, how can I help?')).turn.status, 'done');
 });
+
+test('SEC_CHECK prompt: a contact the caller starts is a weak check, only the desk calling the number on file counts', async () => {
+  const { SEC_CHECK } = await import('../../src/engine/prompts.js');
+  const p = SEC_CHECK({ request: 'a password reset', sop: 'SOP-1', conv: '', msg: 'hi' });
+  assert.match(p, /desk places the call to the number already on file/);
+  assert.match(p, /"call us back from your work phone"[^]*"weak_check"/);
+});
