@@ -1,7 +1,7 @@
 // Ride-Along shell: tabs, a small navigation stack and the practice banner.
 import { useEffect, useState } from 'react';
 import { call, moduleKey } from './api.js';
-import { Spinner, ErrorBox } from './ui.jsx';
+import { Spinner, ErrorBox, RETRY, Icon } from './ui.jsx';
 import Home from './Home.jsx';
 import Run from './Run.jsx';
 import Debrief from './Debrief.jsx';
@@ -23,16 +23,25 @@ export default function App() {
   const [ctx, setCtx] = useState(null);
   const [err, setErr] = useState(null);
   const [stack, setStack] = useState([]);
+  const [leadPage, setLeadPage] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let timer;
     (async () => {
       try {
         const [c, mk] = await Promise.all([call('context'), moduleKey()]);
+        setErr(null);
         setCtx(c);
         setStack([{ name: mk === 'ride-along-lead-page' && c.isLead ? 'team' : 'home', params: {} }]);
-      } catch (e) { setErr(e.message); }
+        setLeadPage(mk === 'ride-along-lead-page');
+      } catch (e) {
+        setErr(e);
+        if (e.code === 'setting_up') timer = setTimeout(() => setAttempt((n) => n + 1), RETRY.setupMs);
+      }
     })();
-  }, []);
-  if (err) return <div className="app"><ErrorBox error={err} /></div>;
+    return () => clearTimeout(timer);
+  }, [attempt]);
+  if (err) return <div className="app"><ErrorBox error={err.message} code={err.code} onRetry={() => setAttempt((n) => n + 1)} /></div>;
   if (!ctx || !stack.length) return <div className="app"><Spinner label="Starting Ride-Along" /></div>;
 
   const cur = stack[stack.length - 1];
@@ -44,7 +53,7 @@ export default function App() {
   const p = cur.params;
   let view;
   switch (cur.name) {
-    case 'run': view = <Run key={p.runId} runId={p.runId} go={go} />; break;
+    case 'run': view = <Run key={p.runId} runId={p.runId} go={go} security={!!p.security} />; break;
     case 'preview': view = <Run key={p.runId} runId={p.runId} go={go} preview />; break;
     case 'debrief': view = <Debrief runId={p.runId} go={go} lead={!!p.lead} />; break;
     case 'tracks': view = <Tracks go={go} ctx={ctx} />; break;
@@ -58,14 +67,21 @@ export default function App() {
   return (
     <div className="app">
       <nav className="topbar" aria-label="Ride-Along">
-        <div className="brand"><span className="logo" aria-hidden>◐</span> Ride-Along</div>
-        <div className="tabs" role="tablist">
+        <div className="brand"><Icon name="logo" size={18} className="logo" /> Ride-Along</div>
+        <ul className="tabs">
           {TABS.filter((t) => !t.lead || ctx.isLead).map((t) => (
-            <button key={t.id} role="tab" aria-selected={TAB_OF[cur.name] === t.id} className={`tab ${TAB_OF[cur.name] === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>{t.label}</button>
+            <li key={t.id}><button aria-current={TAB_OF[cur.name] === t.id ? 'page' : undefined} className={`tab ${TAB_OF[cur.name] === t.id ? 'on' : ''}`} onClick={() => go(t.id)}>{t.label}</button></li>
           ))}
-        </div>
+        </ul>
       </nav>
-      <div className="content">{view}</div>
+      <div className="content">
+        {leadPage && !ctx.isLead && (
+          <div className="info-box notice" role="note">
+            <div><strong>The lead pages are for Ride-Along leads.</strong> {ctx.leadReason || 'Your account is not a Ride-Along lead on this site.'} You can still practise here.</div>
+          </div>
+        )}
+        {view}
+      </div>
     </div>
   );
 }

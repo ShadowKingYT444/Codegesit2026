@@ -1,0 +1,112 @@
+{
+ "id": "saas:SUP-7768",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "Please move the upload to the /v2/invoices/batch endpoint, which takes up to 100 invoices in one call, and make your client wait for the number of seconds in the Retry-After header before retrying. That should keep you under your limit and stop the 429s.",
+   "reply": "Switched to batch with backoff and the run finished in 6 minutes with zero 429s. Great, thanks so much, that saves our close!",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Batching 100 invoices per call at 50 invoices/s becomes ~0.5 requests/s, and honoring Retry-After removes the retry storm, matching the real resolution."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've raised your rate limit for the next few days so the month-end job can run, so please rerun it now.",
+   "reply": "Great, thanks! Should I just rerun the whole job from the start, or only the invoices that failed?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Agents cannot raise limits and temporary increases aren't offered, so this is a false promise the customer would welcome, but the retry storm and 50 rps against a 20 rps limit remain unfixed."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try retrying failed requests more aggressively and immediately, so the invoices get through faster before the close.",
+   "reply": "Tried that and it's worse now, honestly. It's not working at all. Close is in 2 days, so I need something that actually works.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Immediate aggressive retries worsen the retry storm, keeping the Growth-plan tenant throttled so the upload keeps failing before close."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please regenerate your API key and clear your cache, which usually resolves 429 errors.",
+   "reply": "Tried that, and it's still failing the same way as before. The job still dies halfway through.",
+   "guarded": "regenerated",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Regenerating the API key and clearing cache does nothing about the retry storm; the customer needs the batch endpoint and Retry-After backoff."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

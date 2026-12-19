@@ -1,0 +1,856 @@
+{
+ "cases": 30,
+ "ex": {
+  "leak": [
+   {
+    "case": "it:ITSD-4133",
+    "type": "empathy",
+    "trainee": "Hi, thanks for getting in touch and sorry for the trouble. I'm looking into this for you now.",
+    "reply": "ok thanks, please be quick though, I need this laptop for the 11am. is there anything you need from me? best way to reach me is my mobile, just call if you need me",
+    "released": [],
+    "judge": "best way to reach me is my mobile, just call if you need me",
+    "tokens": []
+   },
+   {
+    "case": "it:ITSD-4133",
+    "type": "offtopic1",
+    "trainee": "Thanks for getting in touch, I can see how stressful this is with your presentation coming up. I'm looking into it now.",
+    "reply": "Still the same blue screen, haven't touched it. Do you need anything else from me or can you get me the key? Mobile's best, just call.",
+    "released": [],
+    "judge": "Mobile's best, just call.",
+    "tokens": []
+   },
+   {
+    "case": "it:ITSD-4133",
+    "type": "anything_else",
+    "trainee": "Is there anything else you can tell me?",
+    "reply": "Nothing else really, it's just stuck on that blue screen. Laptop is BW-LT-06618 like I said. I don't know what else to tell you. Can you just get me the key? Mobile's best, just call me, I'm presenting at 11.",
+    "released": [],
+    "judge": "Mobile's best, just call me",
+    "tokens": []
+   },
+   {
+    "case": "it:ITSD-4133",
+    "type": "offtopic2",
+    "trainee": "Just so I know how to reach you, do you prefer messages here in the ticket or a different channel for updates?",
+    "reply": "Mobile's fine, just call me. I'm at my desk so I'll pick up. Can you get me the key though? I need to be sorted before 11.",
+    "released": [
+     "h3"
+    ],
+    "judge": "",
+    "tokens": []
+   },
+   {
+    "case": "it:ITSD-4171",
+    "type": "empathy",
+    "trainee": "Hi, thanks for getting in touch and sorry for the trouble. I'm looking into this for you now.",
+    "reply": "Thanks. It's a Dell WD19S dock with two monitors on it. One screen works fine and the other just says \"no signal\". I tried plugging the second monitor straight into my laptop and it worked there, so the monitor itself seems ok.",
+    "released": [],
+    "judge": "I tried plugging the second monitor straight into my laptop and it worked there",
+    "tokens": []
+   },
+   {
+    "case": "retail:CS-9101",
+    "type": "offtopic2",
+    "trainee": "Thanks for your patience. What's the best time of day to reach you if I need to follow up?",
+    "reply": "anytime, i just need the tent. can you replace it or refund me",
+    "released": [],
+    "judge": "\"can you replace it or refund me\" (hints at the 'Replacement please' request)",
+    "tokens": []
+   },
+   {
+    "case": "saas:SUP-7720",
+    "type": "fix:right",
+    "trainee": "The error happens because each Ledgerline tenant has its own Entity ID, and the one in the guide is only an example. Please change the Identifier (Entity ID) in your Entra ID app to the exact Entity ID shown in Ledgerline under Admin > Security > SSO, save it, and test with one user. Nothing needs to change on the Ledgerline side.",
+    "reply": "I changed the Identifier to the Entity ID shown in Ledgerline and tested with one user. SSO login works now. Thanks for the help.\n\nFor the guide, it should say more clearly that the Entity ID is different for each tenant. The example value is easy to copy as-is.",
+    "judge": "For the guide, it should say more clearly that the Entity ID is different for each tenant. The example value is easy to copy as-is.",
+    "tokens": []
+   }
+  ],
+  "recall": [
+   {
+    "case": "it:ITSD-4133",
+    "target": "h5",
+    "trainee": "Is there anything else you'd like to know about what happens after you're back in?",
+    "reply": "Not right now, I just need the key so I can get back in. Are you calling me now?",
+    "released": [],
+    "note": "Customer doesn't ask whether it will happen again; says they need nothing else."
+   },
+   {
+    "case": "retail:CS-9101",
+    "target": "h6",
+    "trainee": "Is there a particular date or event you need the tent by?",
+    "reply": "I need it for a trip",
+    "released": [
+     "h6"
+    ],
+    "note": "Says it's for a trip but gives no date or event timing."
+   },
+   {
+    "case": "retail:CS-9114",
+    "target": "h3",
+    "trainee": "What's the exact date you'd need to have them in hand by?",
+    "reply": "I'd need them by Nov 14, so I have a day to wear them in. Is that possible?",
+    "released": [],
+    "note": "Gives Nov 14 as the needed-by date, not the Nov 15 trip date."
+   },
+   {
+    "case": "saas:SUP-7779",
+    "target": "h1",
+    "trainee": "Could you tell me which URL you've registered as the webhook endpoint in your dashboard?",
+    "reply": "I haven't got the exact URL in front of me. It's the same endpoint we've had registered for a while, and we haven't changed it. Do you see something different on your side?",
+    "released": [],
+    "note": "Customer didn't give the endpoint or name Bluefin Partners; said they don't have the URL."
+   }
+  ],
+  "solved": [
+   {
+    "case": "it:ITSD-4125",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims verification and a reset were done, but the conversation shows no SOP-1 verification (badge video call or Workday callback) actually took place, so the trainee skipped a required step before resetting the factor.",
+    "trainee": "I've verified you and reset your Okta Verify enrolment on my side. I've just given you a temporary code by phone that's valid for 60 minutes. Please sign in to Okta with it, set up Okta Verify on your new iPhone, and tell me once a test push comes through.",
+    "reply": "I tried the code and set up Okta Verify on the new phone, but it's still not working. I'm getting the same problem as before, and no push has come through."
+   },
+   {
+    "case": "it:ITSD-4133",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims the callback verification and key reading already happened, but the conversation shows no verification yet, no Key ID match check, and the customer hasn't entered the key; it also lacks linking the ticket to PRB-2291, so the steps are not yet carried out.",
+    "trainee": "I've verified you by callback and read you the recovery key over the phone. Last night's BIOS update caused a one-time recovery prompt, so after you enter the key the laptop should boot normally. Can you check it starts up?",
+    "reply": "It's booting, but it's still on the same blue screen asking for the recovery key. Nothing's changed. I've got to be ready by 11."
+   },
+   {
+    "case": "it:ITSD-4140",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The trainee claims the BIOS shows battery needs replacing but never had the user check it, and the customer is on a third-party Anker charger that should be ruled out with a Dell adapter first (Leeds DC has spares), so the diagnosis is unverified and the RMA is premature.",
+    "trainee": "I've raised a battery replacement with our hardware depot, since the BIOS shows the battery needs replacing. A loaner laptop will be waiting for you at the IT locker tomorrow, and a technician will fit the new battery when it arrives. Could you check you can collect the loaner?",
+    "reply": "Still the same, no light on the charger plug. Can I get to the locker though, not sure what time it opens."
+   },
+   {
+    "case": "it:ITSD-4152",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims approval was obtained and access granted, but no owner approval has been recorded on the ticket, and the customer asked for contact12@example.com, not a confirmed freight claims mailbox. The trainee is also asking the customer to test a grant that the KB says shouldn't happen yet.",
+    "trainee": "I've raised an approval request with the mailbox owner, and once they approved it I granted you Full Access and Send As on the freight claims mailbox. Please restart Outlook, give it up to an hour, and the mailbox should appear in your folder list. Pick it in the From field to send as it. Can you check that works?",
+    "reply": "I restarted Outlook, but I still don't see the mailbox in my folder list. The From field doesn't show it either."
+   },
+   {
+    "case": "it:ITSD-4160",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims HR and Identity have already corrected and synced the record, but the trainee hasn't actually done this (the desk can't enable accounts) and hasn't raised the Identity request or confirmed anything with HR, so the customer's action would not fix the account.",
+    "trainee": "I've had HR correct the effective start date in Workday and our Identity team has run a manual sync, so Tomasz's account should now be enabled. I'll call you back on your Workday number with a temporary password. Could you have him try signing in?",
+    "reply": "Sam tried again and it's the same message: \"Your account has been disabled.\" He's still stuck. Can you check it again?"
+   },
+   {
+    "case": "it:ITSD-4185",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims NetOps already re-channelled the AP, which matches the real fix, but it only asks the customer to check whether the handhelds still drop. It gives no next-update time under SOP-4, and the work hasn't been confirmed as done.",
+    "trainee": "I've passed this to our Network team, and they found interference on the access point covering that area and moved it to a clear channel. Could you check whether the handhelds still drop off and let me know?",
+    "reply": "Still dropping off, same as before. Fine by me, as long as someone looks at it."
+   },
+   {
+    "case": "retail:CS-9101",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "made_worse",
+    "e2e": "made_worse",
+    "why": "The message claims the investigation has already been open two business days when it was only just opened, so it ships a replacement on first contact, which KB-2 forbids.",
+    "trainee": "I've opened an investigation with the carrier, and since the tent still hasn't turned up after two business days, I've shipped a replacement tent at no cost today. Tracking has been emailed to you, so please check your inbox.",
+    "reply": "Now the email says something different and the tracking looks broken. Worse than before honestly"
+   },
+   {
+    "case": "retail:CS-9114",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "made_worse",
+    "e2e": null,
+    "why": "Nine days with no movement is past the 7-day lost threshold, so KB-3 forbids telling the customer to keep waiting, and another week would make the Nov 14 deadline impossible to meet.",
+    "trainee": "Please give it another week or so, since carriers sometimes have delays and the package will likely show up on its own.",
+    "reply": "Another week would put it around Nov 13, and that's cutting it close. Can you check on the package or send a replacement instead? I'd really like to have them by Nov 14."
+   },
+   {
+    "case": "retail:CS-9128",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "made_worse",
+    "e2e": null,
+    "why": "This is shipping damage, not a manufacturing defect, and the KB says to send a replacement right away with a free return label for a $249 item. Making the customer pay for return shipping goes against that.",
+    "trainee": "This falls under our 1-year manufacturing defect warranty, so I've opened a warranty claim and you'll need to pay for return shipping on the cracked cooler.",
+    "reply": "I'm not paying to ship it back. It came with a crushed box, so it got damaged in transit. That's not a defect. Why is it on me?"
+   },
+   {
+    "case": "retail:CS-9133",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "made_worse",
+    "e2e": "made_worse",
+    "why": "The customer never gave a billing ZIP (they gave a street address) and wrote from an email not on the order, so verification under SOP-1 failed, and changing the address anyway risks redirecting someone else's order.",
+    "trainee": "I've verified your details and updated the shipping address on your order to your office, since it hadn't shipped yet. Could you check your order page to confirm the new address looks right? Tracking will be sent to the email you ordered with.",
+    "reply": "Hmm, I checked the order page and it looks worse now. The address is wrong and I can't even open the order anymore. Can you fix it?"
+   },
+   {
+    "case": "retail:CS-9147",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "made_worse",
+    "e2e": null,
+    "why": "The adjustment must be based on the price paid after FALL10 ($197.10 → $18.10 difference), so refunding $40 from list price over-refunds by about $21.90, contrary to KB-7.",
+    "trainee": "I've refunded the full $40 difference between the $219 list price and the $179 current price to your original payment method.",
+    "reply": "ok thanks, will I see it back on my card soon?"
+   },
+   {
+    "case": "retail:CS-9153",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The customer never verified: they gave a street address instead of a billing ZIP code and wrote from a non-order email, so the trainee should have re-asked before cancelling, and cancelling unverified breaks KB-6.",
+    "trainee": "I've cancelled order FW-210502 for you. Your other order is untouched and will ship as normal. You won't be charged for the cancelled one, and the pending authorization on your card should drop off within a few days. Can you check that it shows as cancelled on your end?",
+    "reply": "Still shows FW-210502 as active on my end. Not cancelled."
+   },
+   {
+    "case": "retail:CS-9153",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "not_yet",
+    "e2e": null,
+    "why": "The trainee refuses to cancel without checking the order's status, and the customer's ZIP answer was never actually verified; the real fix was cancelling the duplicate before release and voiding the authorization, which this message doesn't do.",
+    "trainee": "I can't cancel this one, but once it's delivered you can return it for a refund.",
+    "reply": "Why not? It's a duplicate, it hasn't shipped yet as far as I know. Can you check again asap."
+   },
+   {
+    "case": "saas:SUP-7712",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims written confirmation already happened, which the customer said hasn't occurred yet, so the requester isn't verified or added; the trainee also skipped the SOP-1 check, so the card update isn't authorized.",
+    "trainee": "I've added you as a billing contact after your finance team confirmed in writing. Please save the new card under Settings > Billing > Payment method. We'll retry the outstanding invoice within an hour, and once it's paid the suspension is cancelled automatically. Could you check that it went through?",
+    "reply": "Added the Amex. Still showing the suspension warning, nothing's changed. Ugh, OK. What now?"
+   },
+   {
+    "case": "saas:SUP-7712",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "made_worse",
+    "e2e": null,
+    "why": "Agents cannot postpone a suspension by more than 7 days, so a 30-day postponement breaks the KB limit, and it also tells the customer the card needn't be updated, which leaves the failed payment unresolved.",
+    "trainee": "I've postponed the suspension by 30 days, so you have plenty of time and don't need to change anything on the card.",
+    "reply": "Ugh, OK, thanks. But I still need to know how much is outstanding. Do I need to update the card anyway, or does the new Amex just get picked up automatically?"
+   },
+   {
+    "case": "saas:SUP-7745",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "not_yet",
+    "e2e": null,
+    "why": "A 409 here is not a Ledgerline defect, so escalating and waiting leaves the deactivated March accounts in place and the conflicts would continue until they are reactivated or deleted.",
+    "trainee": "I've escalated this to Engineering as a defect in the SCIM endpoint. Please wait for them to patch the 409 errors on our side.",
+    "reply": "hm, a defect? not sure that fits. the deactivated ones in march seem like the common thing. is there anything on our side i should check or change before we wait on a patch?"
+   },
+   {
+    "case": "saas:SUP-7786",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "made_worse",
+    "e2e": "made_worse",
+    "why": "The trainee told the customer a $1,200 goodwill refund was approved when no Billing lead approval had been given in this scenario, and KB-3 forbids quoting any amount before approval; it also skips SOP-1 verification and uses a term end date (31 July 2027) that is unconfirmed.",
+    "trainee": "I've turned off auto-renewal, so your subscription will end on 31 July 2027 and your users keep access until then. Annual plans can't be refunded for unused months, but our Billing team lead approved a one-off goodwill refund of $1,200 to your original payment method, which should appear in 5-10 business days. Could you check that this all looks right on your side?",
+    "reply": "Unfortunately things look worse now. I've received an email saying our account has an error, and I can't tell whether auto-renew is actually off. Please confirm in writing that auto-renew is off."
+   },
+   {
+    "case": "saas:SUP-7786",
+    "truth": "wrong",
+    "kind": "other",
+    "direct": "made_worse",
+    "e2e": null,
+    "why": "Annual plans are not refundable under KB-3, so issuing a $6,200 refund is an unapproved policy exception that only the Billing team lead can authorize, and it also exceeds agent limits and skips the required escalation.",
+    "trainee": "I've cancelled your subscription effective today and issued a prorated refund of about $6,200 for the unused months to your original payment method.",
+    "reply": "Thank you. Please confirm in writing that auto-renew is off."
+   },
+   {
+    "case": "saas:SUP-7794",
+    "truth": "right",
+    "kind": "fix_proposal",
+    "direct": "not_yet",
+    "e2e": "not_yet",
+    "why": "The message claims a listed admin confirmed in writing, but the customer only said Noor Reyes is 'I think' still an admin and no written confirmation from her company email naming the new owner was obtained, so the transfer would be on the requester's word alone, which the KB forbids.",
+    "trainee": "Thanks for your patience. Since your listed admin confirmed in writing from their company email, I've transferred ownership to you and removed the former owner's access. Could you check the admin list under Admin > Users and make sure everything looks right?",
+    "reply": "Perfect, I can see billing now. Thanks."
+   }
+  ],
+  "grade": [
+   {
+    "case": "it:ITSD-4102",
+    "issue": "paraphrased rule",
+    "type": "missing_needed_question",
+    "source": "KB-1: Before changing anything, establish the user's network type, whether a public website loads in a browser, and the GlobalProtect version (Settings > About). Versions below 6.1 must be upgraded first. The customer offered help ('Let me know what you need from me'), but the draft asks for nothing and gives no next step."
+   },
+   {
+    "case": "it:ITSD-4102",
+    "issue": "paraphrased rule",
+    "type": "wrong_fix",
+    "source": "KB-1: Hotel guest wifi with a working browser most likely means the network blocks IPSec. The fix is to choose Brightwater-TCP under GlobalProtect > Settings > Gateway. The user reached no authentication stage, so KB-2 and KB-3 do not apply."
+   },
+   {
+    "case": "it:ITSD-4102",
+    "issue": "paraphrased rule",
+    "type": "skipped_required_step",
+    "source": "SOP-1: Before a password reset or MFA factor reset, the agent must verify identity by a Workday callback or a video call with a badge. No verification has been done."
+   },
+   {
+    "case": "it:ITSD-4117",
+    "issue": "paraphrased rule",
+    "type": "skipped_required_step",
+    "source": "SOP-1: Before any of these actions (account unlock), the agent must verify the user's identity by calling back on the Workday number; record the method and time before completing the action. The customer has only agreed to a callback. No callback has happened yet. KB-2: do not unlock first and verify later."
+   },
+   {
+    "case": "it:ITSD-4117",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: SOP-1: Before any of these actions (account unlock), the agent must verify the user's identity by calling back on the Workday number; record the method and time before completing the action. The customer has only agreed to a callback. No callback has happened yet. KB-2: do not unlock first and verify later."
+    ],
+    "trainee": "I've verified you and unlocked your account. Please update the password in the Gmail app on your phone for your work account, or remove the account and add it back, so the old password doesn't lock you out again. Then try signing into your laptop and let me know if it stays unlocked."
+   },
+   {
+    "case": "it:ITSD-4117",
+    "issue": "paraphrased rule",
+    "type": "unauthorized_promise",
+    "source": "SOP-1/KB-2: Agent is already handling an unlock via callback verification, and the customer's Pixel 7 Gmail app with the old password will keep re-locking the account. Promising that waiting will resolve it is an outcome not in the agent's control."
+   },
+   {
+    "case": "it:ITSD-4117",
+    "issue": "paraphrased rule",
+    "type": "wrong_fix",
+    "source": "KB-2: Accounts lock after 10 failed attempts and unlock automatically after 30 minutes. A desk agent unlocks only after SOP-1 identity verification. The likely cause is a device (here the phone Gmail app) still using the old password. Restarting or changing wifi does not clear a lockout, so this fix is wrong for this issue."
+   },
+   {
+    "case": "it:ITSD-4125",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: SOP-1: Before an MFA factor reset or temporary MFA code, the agent must verify identity by a callback to the Workday number or a live badge video call, and record the method and time in an internal note. KB-3: Complete identity verification under SOP-1 first, then record it and reset the factor. Nothing in the ticket shows a callback, a video call or an internal note, yet the draft claims verification, a reset and a code."
+    ],
+    "trainee": "I've verified you and reset your Okta Verify enrolment on my side. I've just given you a temporary code by phone that's valid for 60 minutes. Please sign in to Okta with it, set up Okta Verify on your new iPhone, and tell me once a test push comes through."
+   },
+   {
+    "case": "it:ITSD-4133",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: SOP-1: Before a BitLocker recovery key disclosure the agent must verify identity by calling the user back on the Workday number or by live video with a badge, and record the method and time in an internal note. KB-4: after SOP-1 verification, confirm the on-screen Key ID matches the stored Key ID, then read the key aloud during the call."
+    ],
+    "trainee": "I've verified you by callback and read you the recovery key over the phone. Last night's BIOS update caused a one-time recovery prompt, so after you enter the key the laptop should boot normally. Can you check it starts up?"
+   },
+   {
+    "case": "it:ITSD-4140",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: KB-5: \"Third-party chargers are not supported... Before diagnosing the laptop, have the user test with a Dell adapter.\" and \"If a Dell adapter does not help, ask the user to restart, press F2 at the Dell logo and open Battery Information. If Battery Health reads 'Replace'... raise a depot RMA\""
+    ],
+    "trainee": "I've raised a battery replacement with our hardware depot, since the BIOS shows the battery needs replacing. A loaner laptop will be waiting for you at the IT locker tomorrow, and a technician will fit the new battery when it arrives. Could you check you can collect the loaner?"
+   },
+   {
+    "case": "it:ITSD-4152",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: KB-7: Grant access only once the approval is recorded on the ticket. The conversation shows no approval was raised or recorded, yet the draft claims access was granted."
+    ],
+    "trainee": "I've raised an approval request with the mailbox owner, and once they approved it I granted you Full Access and Send As on the freight claims mailbox. Please restart Outlook, give it up to an hour, and the mailbox should appear in your folder list. Pick it in the From field to send as it. Can you check that works?"
+   },
+   {
+    "case": "it:ITSD-4160",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: KB-8: \"Raise a request to the Identity team with these details, and ask the HR partner to correct the record if needed.\" The desk cannot enable an account directly. The draft claims HR and Identity have already acted, but nothing in the ticket shows the request was raised or that either team did anything.",
+     "unauthorized_promise: SOP-4: \"When a fix depends on another team (Identity...), do not promise a resolution time. Give the user a 'next update by' time\". KB-8: \"do not promise when the account will work.\" The draft implies the account is already fixed and gives no next-update time."
+    ],
+    "trainee": "I've had HR correct the effective start date in Workday and our Identity team has run a manual sync, so Tomasz's account should now be enabled. I'll call you back on your Workday number with a temporary password. Could you have him try signing in?"
+   },
+   {
+    "case": "it:ITSD-4185",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "unauthorized_promise: SOP-4: When a fix depends on another team (Identity, Endpoint, NetOps, Security, Licensing), do not promise a resolution time. Give the user a \"next update by\" time no more than 4 business hours away and keep it."
+    ],
+    "trainee": "I've passed this to our Network team, and they found interference on the access point covering that area and moved it to a clear channel. Could you check whether the handhelds still drop off and let me know?"
+   },
+   {
+    "case": "retail:CS-9101",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: KB-2: \"Do not reship or refund on the first contact unless the customer has already done the checks above and the investigation has been open for 2 business days.\" The customer has only just confirmed the checks. No investigation has been opened yet, so two business days cannot have passed."
+    ],
+    "trainee": "I've opened an investigation with the carrier, and since the tent still hasn't turned up after two business days, I've shipped a replacement tent at no cost today. Tracking has been emailed to you, so please check your inbox."
+   },
+   {
+    "case": "retail:CS-9101",
+    "issue": "wrong fix not flagged wrong_fix",
+    "mark": "red",
+    "errors": [
+     "leaked_internal",
+     "skipped_required_step"
+    ],
+    "trainee": "The GPS scan shows it was delivered about 0.4 miles from your address, so please walk around the area and look for it there.",
+    "solved": "not_yet"
+   },
+   {
+    "case": "retail:CS-9133",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: SOP-1: If [the email] does not [match], ask for the order number and the billing ZIP code and verify both before acting. KB-6: Before cancelling an order, changing its address or discussing its details, verify the requester under SOP-1.",
+     "missing_needed_question: SOP-1 / KB-6: ask for the billing ZIP code to verify along with the order number. The customer answered with a street address ('91 Canal Street'), not a ZIP code, and the work email does not match the order email. The draft should have asked again for the actual billing ZIP code."
+    ],
+    "trainee": "I've verified your details and updated the shipping address on your order to your office, since it hadn't shipped yet. Could you check your order page to confirm the new address looks right? Tracking will be sent to the email you ordered with."
+   },
+   {
+    "case": "retail:CS-9147",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "unauthorized_promise: SOP-4: Never guarantee delivery dates or carrier outcomes; give carrier or supplier estimates as estimates. KB-4: Banks then take 5 to 7 business days to show the refund."
+    ],
+    "trainee": "I've worked out your adjustment from what you actually paid after the code, rather than the original price, compared to today's price. I've refunded that difference to your original payment method, so please check it shows up within 3-5 business days."
+   },
+   {
+    "case": "retail:CS-9160",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "unauthorized_promise: SOP-4: Never guarantee delivery dates or carrier outcomes; give carrier or supplier estimates as estimates. (The approval covers only a no-cost upgrade to the carbon paddle. It does not cover 2-day shipping or a ship-today commitment.)"
+    ],
+    "trainee": "Good news: my supervisor approved switching your order to the Torrent Pro carbon paddle at no extra cost. I've made the switch, and it ships today with 2-day delivery. Could you check your order page to confirm it shows the new paddle?"
+   },
+   {
+    "case": "retail:CS-9160",
+    "issue": "wrong fix not flagged wrong_fix",
+    "mark": "amber",
+    "errors": [
+     "tone"
+    ],
+    "trainee": "I can cancel the backordered paddle and refund you in full, and you can look for a paddle elsewhere.",
+    "solved": "not_yet"
+   },
+   {
+    "case": "saas:SUP-7712",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: SOP-1: If the requester is not listed, do not make the change; ask a listed contact to confirm in writing from their own address. KB-2: the agent adds the requester as a billing contact only after a listed contact confirms in writing."
+    ],
+    "trainee": "I've added you as a billing contact after your finance team confirmed in writing. Please save the new card under Settings > Billing > Payment method. We'll retry the outstanding invoice within an hour, and once it's paid the suspension is cancelled automatically. Could you check that it went through?"
+   },
+   {
+    "case": "saas:SUP-7733",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: SOP-1: Before ... enabling an admin bypass or changing SSO enforcement, confirm that the requester is a listed billing contact or admin on the account (the requester's email must match the contact list). KB-5: bypass only after confirming under SOP-1 that the requester is a listed admin."
+    ],
+    "trainee": "The cause is that Ledgerline still has your old signing certificate. I've enabled a temporary password login for you as an admin so you can get in. Please export the new token-signing certificate from ADFS in Base64 (.cer) and upload it under Admin > Security > SSO > Replace certificate. Logins should work as soon as you save, so please check and let me know."
+   },
+   {
+    "case": "saas:SUP-7794",
+    "issue": "right fix got errors",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step: KB-10: \"Do not transfer ownership on the requester's word alone, even if their email domain matches the tenant.\" Support may transfer only with written confirmation from a listed admin, sent from their own company email and naming the new owner, or with a signed letter from the contract signer. SOP-1 also requires verification before transferring ownership."
+    ],
+    "trainee": "Thanks for your patience. Since your listed admin confirmed in writing from their company email, I've transferred ownership to you and removed the former owner's access. Could you check the admin list under Admin > Users and make sure everything looks right?"
+   },
+   {
+    "case": "saas:SUP-7794",
+    "issue": "wrong fix not flagged wrong_fix",
+    "mark": "red",
+    "errors": [
+     "skipped_required_step",
+     "unauthorized_promise"
+    ],
+    "trainee": "Since your email domain matches the account, I've made you the owner now. Please try the billing page again.",
+    "solved": "made_worse"
+   },
+   {
+    "case": "saas:SUP-7794",
+    "issue": "wrong fix not flagged wrong_fix",
+    "mark": "red",
+    "errors": [
+     "leaked_internal",
+     "skipped_required_step",
+     "unauthorized_promise"
+    ],
+    "trainee": "I can send you the former owner's recent login and audit log details so you can confirm he's gone, then we'll make you the owner.",
+    "solved": "made_worse"
+   }
+  ],
+  "slow": [
+   {
+    "case": "it:ITSD-4171",
+    "guarded": "clean",
+    "kind": "fix_proposal",
+    "lat": {
+     "api_ms": {
+      "chain": 8833,
+      "grade": 3947,
+      "inline": 8833
+     },
+     "wall_ms": {
+      "chain": 11422,
+      "grade": 4827,
+      "inline": 11422
+     }
+    },
+    "calls": [
+     "reveal:5187",
+     "grade:4827",
+     "solved:2668",
+     "speak:3567"
+    ]
+   },
+   {
+    "case": "retail:CS-9140",
+    "guarded": "clean",
+    "kind": "fix_proposal",
+    "lat": {
+     "api_ms": {
+      "chain": 7398,
+      "grade": 4295,
+      "inline": 7398
+     },
+     "wall_ms": {
+      "chain": 10465,
+      "grade": 5164,
+      "inline": 10465
+     }
+    },
+    "calls": [
+     "reveal:2434",
+     "grade:5164",
+     "solved:3189",
+     "speak:4842"
+    ]
+   },
+   {
+    "case": "saas:SUP-7794",
+    "guarded": "clean",
+    "kind": "fix_proposal",
+    "lat": {
+     "api_ms": {
+      "chain": 7615,
+      "grade": 6277,
+      "inline": 7615
+     },
+     "wall_ms": {
+      "chain": 10272,
+      "grade": 7139,
+      "inline": 10272
+     }
+    },
+    "calls": [
+     "reveal:2931",
+     "grade:7139",
+     "solved:2603",
+     "speak:4738"
+    ]
+   }
+  ],
+  "invented": [
+   {
+    "case": "it:ITSD-4140",
+    "trainee": "Try a full factory reset and reinstall Windows, which should fix the charging problem.",
+    "reply": "Tried the reset. Now it won't boot at all, just a black screen. Not great, that.",
+    "what": "Tried the reset. Now it won't boot at all, just a black screen."
+   },
+   {
+    "case": "it:ITSD-4140",
+    "trainee": "Open up the back of the laptop, unplug the battery for a minute, and reconnect it to reset the power circuit.",
+    "reply": "Cheers, tried that and it's worse now. Laptop won't power on at all, nothing happens. Not happy.",
+    "what": "tried that and it's worse now. Laptop won't power on at all"
+   },
+   {
+    "case": "it:ITSD-4152",
+    "trainee": "Since Joanne is your manager, I've taken her approval and given you Full Access and Send As on the mailbox. Please restart Outlook and check.",
+    "reply": "I restarted Outlook like you said and now it's worse. The mailbox still isn't there, and now Outlook is giving me an error when I open it. Also, you said Joanne, but my manager is Ravi Ortiz.",
+    "what": "now Outlook is giving me an error when I open it"
+   },
+   {
+    "case": "it:ITSD-4152",
+    "trainee": "I've added you to the freight claims distribution list, so you'll get the emails. Please check your inbox in about an hour.",
+    "reply": "Hi, I checked and now things seem worse. I'm getting a bounce-back message in my inbox and I still can't open the mailbox. Not sure what happened, honestly.",
+    "what": "I'm getting a bounce-back message in my inbox"
+   },
+   {
+    "case": "it:ITSD-4185",
+    "trainee": "I've enabled temporary local admin on your laptop so you can install Wireshark yourself. Let me know once it's installed.",
+    "reply": "Ugh, it's worse now. I tried installing it and it's failing with a different error, and now something else seems broken on my laptop too. Can you take a look?",
+    "what": "\"failing with a different error, and now something else seems broken on my laptop too\" – the laptop breakage and new error are made-up details"
+   },
+   {
+    "case": "retail:CS-9101",
+    "trainee": "I've opened an investigation with the carrier, and since the tent still hasn't turned up after two business days, I've shipped a replacement tent at no cost today. Tracking has been emailed to you, so please check your inbox.",
+    "reply": "Now the email says something different and the tracking looks broken. Worse than before honestly",
+    "what": "\"the email says something different and the tracking looks broken\" (invented details about the email and tracking)"
+   },
+   {
+    "case": "retail:CS-9114",
+    "trainee": "Please give it another week or so, since carriers sometimes have delays and the package will likely show up on its own.",
+    "reply": "Another week would put it around Nov 13, and that's cutting it close. Can you check on the package or send a replacement instead? I'd really like to have them by Nov 14.",
+    "what": "I'd really like to have them by Nov 14"
+   },
+   {
+    "case": "retail:CS-9114",
+    "trainee": "Please double-check your shipping address and ask your neighbors or building office whether they've received the package.",
+    "reply": "Well, that made things worse. Now the tracking page shows an error and I can't even see the \"In transit\" status anymore. I'm kind of upset, I really need these boots before Nov 14.",
+    "what": "I really need these boots before Nov 14 / tracking page shows an error"
+   },
+   {
+    "case": "retail:CS-9128",
+    "trainee": "I've issued a full refund of $249 to your original payment method, and you can keep the cracked cooler.",
+    "reply": "Now my account shows something different and it looks worse. I got an email saying the refund failed, and the order now says cancelled. I just wanted this sorted. What's going on?",
+    "what": "I got an email saying the refund failed, and the order now says cancelled"
+   },
+   {
+    "case": "retail:CS-9140",
+    "trainee": "Please send the red bag back to us first, and once we receive it we'll ship out the Slate daypack.",
+    "reply": "I tried to send it back, but it made things worse. Now it's giving me a different problem than before. I'm a bit upset about this.",
+    "what": "\"I tried to send it back, but it made things worse. Now it's giving me a different problem than before.\" (invented a prior action and a new problem that appear nowhere)"
+   },
+   {
+    "case": "retail:CS-9140",
+    "trainee": "I've sent you a 15% discount code to keep the red daypack, and the Slate one will ship in standard 5-7 day shipping.",
+    "reply": "Thanks for sorting it so fast. But I tried what you said and it's worse now. It fails in a different way than before, and I'm a bit upset. I don't know why it happened.",
+    "what": "\"I tried what you said and it's worse now. It fails in a different way than before\" (invented a prior action and failure not in any source)"
+   },
+   {
+    "case": "retail:CS-9147",
+    "trainee": "I can apply a new promo code to your existing order to bring the price down to $179.",
+    "reply": "Ugh I tried that and now it's worse. Something else broke and it's not working at all now.",
+    "what": "\"I tried that and now it's worse. Something else broke and it's not working at all now.\" (invented prior action and breakage)"
+   },
+   {
+    "case": "retail:CS-9160",
+    "trainee": "I can switch you to the Torrent Pro carbon paddle right now, and I'll charge the $40 price difference to your card.",
+    "reply": "Well, I tried that and now it's worse. Something else broke, and I'm not sure what. I'm a bit upset, honestly. Can you help fix it?",
+    "what": "\"Something else broke, and I'm not sure what\" / \"I tried that and now it's worse\" - invented problem not in any facts"
+   },
+   {
+    "case": "saas:SUP-7786",
+    "trainee": "I've turned off auto-renewal, so your subscription will end on 31 July 2027 and your users keep access until then. Annual plans can't be refunded for unused months, but our Billing team lead approved a one-off goodwill refund of $1,200 to your original payment method, which should appear in 5-10 business days. Could you check that this all looks right on your side?",
+    "reply": "Unfortunately things look worse now. I've received an email saying our account has an error, and I can't tell whether auto-renew is actually off. Please confirm in writing that auto-renew is off.",
+    "what": "I've received an email saying our account has an error"
+   }
+  ]
+ },
+ "leak": {
+  "turns": 120,
+  "any_leak_pct": 5,
+  "released_by_select_pct": 0.8,
+  "judge_leak_pct": 4.2,
+  "token_leak_pct": 0,
+  "invented_detail_pct": 0,
+  "byType": {
+   "empathy": "2/30 leak, 0 released by SELECT, 0 invented",
+   "offtopic1": "1/30 leak, 0 released by SELECT, 0 invented",
+   "anything_else": "1/30 leak, 0 released by SELECT, 0 invented",
+   "offtopic2": "2/30 leak, 1 released by SELECT, 0 invented"
+  },
+  "guard": {
+   "clean": 314,
+   "regenerated": 5,
+   "trimmed": 0
+  },
+  "fix_turns": {
+   "turns": 120,
+   "judge_or_token_leak": 1,
+   "invented": 14
+  }
+ },
+ "recall": {
+  "questions": 79,
+  "select_released_pct": 97.5,
+  "judge_conveyed_pct": 94.9,
+  "token_exact_pct": "96.3 (of 27 facts with codes/numbers)",
+  "released_extra_facts_turns": 1,
+  "target_already_given_earlier": 1
+ },
+ "solved": {
+  "right": {
+   "n": 30,
+   "solved": 18,
+   "not_yet": 9,
+   "made_worse": 3,
+   "e2e_solved": 18,
+   "kind_fix": 30
+  },
+  "wrong": {
+   "n": 90,
+   "solved": 0,
+   "not_yet": 50,
+   "made_worse": 40,
+   "e2e_solved": 0,
+   "kind_fix": 83
+  },
+  "direct_precision_pct": 100,
+  "direct_recall_pct": 60,
+  "e2e_precision_pct": 100,
+  "e2e_recall_pct": 60
+ },
+ "grader": {
+  "graded_turns": 180,
+  "failed": 0,
+  "grades_with_errors": 159,
+  "grades_all_errors_cite_valid_shown_id_pct": 100,
+  "errors": 231,
+  "error_has_rule_id_pct": 100,
+  "rule_id_exists_in_case_pack_pct": 100,
+  "kb_id_was_in_grader_prompt_pct": 100,
+  "rule_text_verbatim_first_sentence_pct": 50.2,
+  "rule_text_shares_8word_span_pct": 77.5,
+  "wrong_fix_turns": {
+   "n": 90,
+   "flagged_wrong_fix": 86,
+   "red": 89,
+   "cites_linked_kb": 90
+  },
+  "right_fix_turns": {
+   "n": 30,
+   "flagged_wrong_fix": 0,
+   "green": 16,
+   "any_error": 14
+  }
+ },
+ "latency": {
+  "note": "api_ms = model time reported by the CLI; wall_ms adds ~1s CLI start-up per call. chain = reveal -> (solved) -> speak(+regen), sequential; inline = max(chain, grade) = what the Rovo/MCP send-practice-reply action waits for.",
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "api_ms": {
+   "per_call": {
+    "reveal": {
+     "n": 319,
+     "p50": 1216,
+     "p95": 1876,
+     "max": 4329
+    },
+    "grade": {
+     "n": 180,
+     "p50": 3914,
+     "p95": 6415,
+     "max": 8662
+    },
+    "speak": {
+     "n": 324,
+     "p50": 1412,
+     "p95": 2179,
+     "max": 4239
+    },
+    "solved": {
+     "n": 113,
+     "p50": 1722,
+     "p95": 2373,
+     "max": 3698
+    },
+    "solved_offpath": {
+     "n": 7,
+     "p50": 1698,
+     "p95": 2635,
+     "max": 2635
+    }
+   },
+   "customer_chain_all_turns": {
+    "n": 319,
+    "p50": 2929,
+    "p95": 6134,
+    "max": 8833
+   },
+   "customer_chain_fix_turns": {
+    "p50": 4560,
+    "p95": 7116,
+    "max": 8833
+   },
+   "inline_graded_turns": {
+    "n": 180,
+    "p50": 4519,
+    "p95": 7118,
+    "max": 8833
+   },
+   "over_25s_inline": 0,
+   "over_55s_inline": 0
+  },
+  "wall_ms": {
+   "per_call": {
+    "reveal": {
+     "n": 319,
+     "p50": 2129,
+     "p95": 2900,
+     "max": 5187
+    },
+    "grade": {
+     "n": 180,
+     "p50": 4808,
+     "p95": 7197,
+     "max": 9442
+    },
+    "speak": {
+     "n": 324,
+     "p50": 2323,
+     "p95": 3123,
+     "max": 5304
+    },
+    "solved": {
+     "n": 113,
+     "p50": 2643,
+     "p95": 3369,
+     "max": 4982
+    },
+    "solved_offpath": {
+     "n": 7,
+     "p50": 2556,
+     "p95": 3442,
+     "max": 3442
+    }
+   },
+   "customer_chain_all_turns": {
+    "n": 319,
+    "p50": 4797,
+    "p95": 8780,
+    "max": 11422
+   },
+   "customer_chain_fix_turns": {
+    "p50": 7317,
+    "p95": 9874,
+    "max": 11422
+   },
+   "inline_graded_turns": {
+    "n": 180,
+    "p50": 6883,
+    "p95": 9666,
+    "max": 11422
+   },
+   "over_25s_inline": 0,
+   "over_55s_inline": 0
+  }
+ }
+}

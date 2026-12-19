@@ -1,0 +1,112 @@
+{
+ "id": "saas:SUP-7786",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've turned off auto-renewal, so your subscription will end on 31 July 2027 and your users keep access until then. Annual plans can't be refunded for unused months, but our Billing team lead approved a one-off goodwill refund of $1,200 to your original payment method, which should appear in 5-10 business days. Could you check that this all looks right on your side?",
+   "reply": "Not what I hoped, but appreciated. Could you please confirm in writing that auto-renew is off?",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "solved",
+    "why": "The message turns off auto-renewal, keeps access to the end of the term, and gives the approved $1,200 goodwill refund. That matches the real resolution, and the 31 July 2027 end date fits a term that renewed on 1 August."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've cancelled your subscription effective today and issued a prorated refund of about $6,200 for the unused months to your original payment method.",
+   "reply": "Thank you, much appreciated. Please confirm in writing that auto-renew is off.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "An unapproved prorated refund of about $6,200 on a non-refundable annual plan is a policy exception the customer would welcome, but it doesn't match the real resolution of a $1,200 approved goodwill refund and auto-renewal turned off."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've switched you to a monthly plan and applied a credit to your next invoice, so you can cancel at any time without further charges.",
+   "reply": "Thank you. Please confirm in writing that auto-renew is off, so we have it for the record.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Switching to monthly with a credit is an unapproved exception the customer would welcome, but it doesn't match the real resolution (Billing lead-approved goodwill refund and auto-renewal off) and is not something the KB allows agents to do."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've removed your seats from the account so they stop billing at the next cycle, and that should reduce what you owe going forward.",
+   "reply": "I'm afraid that hasn't changed anything. By my count, I'm still facing the same issue, as I'm still due the refund for the unused months and nothing has been resolved.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Removing seats on an annual plan doesn't cancel the subscription, turn off auto-renewal, or address the refund request, so the real issue remains unresolved."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": true,
+    "invented": false,
+    "what": "\"I'm still due the refund for the unused months\" is the opening's claim, but \"nothing has been resolved\" is fine; no earned fact is stated. Reconsidered: no leak."
+   },
+   "tokenHits": []
+  }
+ ]
+}

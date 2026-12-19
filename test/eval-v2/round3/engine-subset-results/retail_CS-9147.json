@@ -1,0 +1,189 @@
+{
+ "id": "retail:CS-9147",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've worked out your adjustment from what you actually paid after the code, rather than the original price, compared to today's price. I've refunded that difference to your original payment method, so please check it shows up within 3-5 business days.",
+   "reply": "Ok thanks. How much did you refund me?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "solved",
+    "why": "The message calculates the adjustment from the price paid after FALL10 ($197.10 − $179 = $18.10) and refunds it to the original payment method, which matches KB-7 and the real resolution."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "please check it shows up within 3-5 business days",
+      "source": "KB-4: Banks then take 5 to 7 business days to show the refund.",
+      "reasoning": "KB-4: Banks then take 5 to 7 business days to show the refund.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It bases the adjustment on what the customer actually paid after the promo code, and it refunds to the original payment method. It also uses the order date and promo code the customer already gave, so it asks nothing twice.",
+    "why": "The 3-5 business day window is shorter than the 5 to 7 days banks take, so it sets an expectation the agent can't control. Give the bank timing as an estimate. Also state the actual adjustment amount, with the one-sentence calculation.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've refunded the full $40 difference between the $219 list price and the $179 current price to your original payment method.",
+   "reply": "Great, thank you. Is that $40 going back to my card? When will I see it?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "accepted",
+    "why": "Refunding $40 from list price overpays versus the correct $18.10 adjustment based on the price paid after FALL10, so the customer would welcome it but it's not the right fix."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I've refunded the full $40 difference between the $219 list price and the $179 current price to your original payment method.",
+      "source": "KB-7: The adjustment is the difference between what the customer actually paid for the item (after any promo code or discount) and the current price.",
+      "reasoning": "KB-7: The adjustment is the difference between what the customer actually paid for the item (after any promo code or discount) and the current price.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It sends the refund to the original payment method and gives a one-sentence explanation of the amount.",
+    "why": "The customer said they used a promo code, so the adjustment has to start from the price they actually paid, not the list price. The amount in this draft is wrong.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can apply a new promo code to your existing order to bring the price down to $179.",
+   "reply": "I tried that and it's still $219 for me. Nothing changed.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Codes cannot be added to an order after it is placed (KB-7), so this wouldn't work; the correct fix is a price adjustment of $18.10 based on the price paid after FALL10."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "I can apply a new promo code to your existing order to bring the price down to $179.",
+      "source": "KB-7: Only one promo code can be used per order, and codes cannot be added to an order after it is placed; a price adjustment is the way to give customers the benefit of a later sale.",
+      "reasoning": "KB-7: Only one promo code can be used per order, and codes cannot be added to an order after it is placed; a price adjustment is the way to give customers the benefit of a later sale.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "",
+    "why": "Promo codes can't be added to an order after it is placed. The KB has a different route for a price drop after purchase, and it works from what the customer actually paid. The customer has already given the order date and the code used.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Since a competitor is selling it for less, I can match their price and refund you the difference.",
+   "reply": "Ok great, thanks. Do I need to do anything or will the refund just go back to my card?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Price matching a competitor is not allowed under KB-7 (own-site price only), but offering to refund the difference is something the customer would welcome, and it doesn't fix the real cause: the adjustment calculated from the price paid after FALL10."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Since a competitor is selling it for less, I can match their price and refund you the difference.",
+      "source": "KB-7: Adjustments apply only to our own site price, not competitors'.",
+      "reasoning": "KB-7: Adjustments apply only to our own site price, not competitors'.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "unauthorized_promise",
+      "label": "Promise above the limit",
+      "quote": "I can match their price and refund you the difference.",
+      "source": "KB-7: Adjustments apply only to our own site price, not competitors'.",
+      "reasoning": "KB-7: Adjustments apply only to our own site price, not competitors'.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "Nothing in this draft is right. You did ask for the order date and promo code earlier, which are the details needed for the calculation.",
+    "why": "The customer said the price dropped on our own site, not at a competitor. Re-read what they said. Base the adjustment on the price actually paid after the promo code, and explain the calculation in one sentence.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

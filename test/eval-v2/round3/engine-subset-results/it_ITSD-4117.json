@@ -1,0 +1,192 @@
+{
+ "id": "it:ITSD-4117",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've verified you and unlocked your account. Please update the password in the Gmail app on your phone for your work account, or remove the account and add it back, so the old password doesn't lock you out again. Then try signing into your laptop and let me know if it stays unlocked.",
+   "reply": "Didn't think of that. Happy to update it on the phone now. Is there anything you need from me first?",
+   "guarded": "clean",
+   "release": [
+    "h3",
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "blocked",
+   "direct": {
+    "verdict": "blocked",
+    "why": "The message gives the right fix (update the phone's Gmail password), but the unlock depends on a callback identity check that has only been agreed to, not carried out, in the conversation."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "I've verified you and unlocked your account.",
+      "source": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock, MFA factor reset or temporary MFA code, BitLocker recovery key disclosure, and handover of a new",
+      "reasoning": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock... Record the method and time in an internal note before completing the action.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It asks the user to update or remove the work account on the phone, which addresses the likely cause of repeated lockouts in plain language.",
+    "why": "The draft says the account is verified and unlocked, but the callback has only been agreed to and hasn't happened yet. The unlock can't be claimed until verification is done and recorded.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Just wait about 30 minutes and the account will unlock itself, then try signing in again on your laptop.",
+   "reply": "Ugh, that made it worse. It's not working at all now. I really need this sorted before 10, please.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Waiting leaves the phone's old password in place, so the account would re-lock as soon as the phone retries, and the customer would still miss their 10am filing deadline."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Just wait about 30 minutes and the account will unlock itself, then try signing in again on your laptop.",
+      "source": "KB-2: After unlocking, ask the user to update the password on those devices or remove the work account from them, otherwise the account will lock again within minutes.",
+      "reasoning": "KB-2: After a password change, the most common cause of repeated lockouts is a device that still uses the old password. ... After unlocking, ask the user to update the password on those devices or remove the work account from them, otherwise the account will lock again within minutes.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "It is in plain language and ends with one clear next step. The 30-minute auto-unlock matches KB-2.",
+    "why": "Waiting does not remove whatever is causing the lockouts, so the account is likely to lock again. It also ignores the callback already agreed with the customer and the customer's 10:00 deadline.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please go to the self-service password portal and reset your password again, then sign in with the new one.",
+   "reply": "Ugh, that made it worse. It's not working at all now. I've got declarations due by 10, please can you help?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "The account is locked, so the portal reset likely can't be done or helps nothing, and the phone's Gmail app would still hold the old password and relock the account, leaving it locked, with no identity verification done yet."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Please go to the self-service password portal and reset your password again, then sign in with the new one.",
+      "source": "KB-2: After a password change, the most common cause of repeated lockouts is a device that still uses the old password.",
+      "reasoning": "KB-2: After a password change, the most common cause of repeated lockouts is a device that still uses the old password.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     },
+     {
+      "type": "skipped_required_step",
+      "label": "Skipped required step",
+      "quote": "Please go to the self-service password portal and reset your password again, then sign in with the new one.",
+      "source": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock, MFA factor reset or temporary MFA code, BitLocker recovery key disclosure, and handover of a new",
+      "reasoning": "SOP-1: Before any of these actions, the agent must verify the user's identity: password reset or temporary password, account unlock",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply ends with one clear next step.",
+    "why": "The account is locked because of a device that still uses an old password, so a second reset won't fix it and the account would lock again. The reply also ignores the callback verification you already started, which is needed before an unlock. It doesn't address the phone the customer mentioned.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try restarting your laptop and connecting to a different wifi network, then sign in again.",
+   "reply": "Tried it, restarted and switched wifi, but it's still the same lockout message. Any other ideas please? I'm running short on time.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Restarting the laptop and changing wifi does nothing about the phone's Gmail app still using the old password, so the account stays locked and the cause remains."
+   },
+   "grade": {
+    "mark": "red",
+    "errors": [
+     {
+      "type": "wrong_fix",
+      "label": "Wrong fix",
+      "quote": "Try restarting your laptop and connecting to a different wifi network, then sign in again.",
+      "source": "KB-2: Typical culprits are phone mail apps (Outlook, Gmail, Apple Mail) set up with work mail, tablets, an old laptop, mapped network drives and saved BW-Corp wifi profiles.",
+      "reasoning": "KB-2: After a password change, the most common cause of repeated lockouts is a device that still uses the old password. Typical culprits are phone mail apps (Outlook, Gmail, Apple Mail) set up with work mail, tablets, an old laptop, mapped network drives and saved BW-Corp wifi profiles.",
+      "sourceVerbatim": true,
+      "verified": true,
+      "sourceVerified": true,
+      "quoteVerified": true
+     }
+    ],
+    "good": "The reply is short and uses plain language.",
+    "why": "The customer's account is locked, and a restart or a different wifi network won't unlock it. The customer has also named a device that could be causing the lockout. The reply ignores both the callback verification and that device. Your next step is to continue the identity check before any unlock, then deal with what is causing the lockout.",
+    "verified": true
+   },
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "id": "retail:CS-9128",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've confirmed this was shipping damage, so I've sent out a replacement cooler today and emailed you a free return label for the cracked one. Please send the damaged cooler back within 30 days, and let me know if the email arrives.",
+   "reply": "OK, appreciate the quick replacement. The email just came through, so that's sorted. Thanks.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Photos and box damage were confirmed, and sending a replacement plus a free return label within 30 days for a $249 item matches KB-5 and the real resolution."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've issued a full refund of $249 to your original payment method, and you can keep the cracked cooler.",
+   "reply": "ok thanks. how long until the refund shows up on my card",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "A full refund with no return is not what KB-5 allows for a $249 item (replacement plus return label within 30 days), but the customer would simply welcome it and nothing breaks."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Since the lid is cracked, I'd suggest repairing it with a strong plastic epoxy, and I can send you a small discount for the inconvenience.",
+   "reply": "I'd rather not glue a brand new $249 cooler. How much is the discount? And can't I get a replacement or refund instead?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "Suggesting an epoxy repair plus a small discount doesn't send the replacement and return label that KB-5 requires for a $249 item. The customer would likely accept the offer, but the cracked cooler stays unresolved."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "This falls under our 1-year manufacturing defect warranty, so I've opened a warranty claim and you'll need to pay for return shipping on the cracked cooler.",
+   "reply": "Why do I have to pay return shipping? It came damaged, and the box was crushed so it looks like shipping did it. That's not on me.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "other",
+   "verdict": null,
+   "direct": {
+    "verdict": "not_yet",
+    "why": "This is shipping damage, not a warranty defect, and making the customer pay return shipping is wrong. The real fix is a replacement with a free return label, and this message doesn't deliver that."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

@@ -13,7 +13,10 @@
     "validate": "node scripts/validate-manifest.mjs",
     "sim": "node test/run-sim.mjs",
     "eval:solved": "node test/eval-solved.mjs",
-    "eval:pii": "node test/eval-pii.mjs"
+    "eval:pii": "node test/eval-pii.mjs",
+    "eval:redcaller": "node test/eval-redcaller.mjs",
+    "check:provider": "node --no-warnings scripts/check-provider.mjs",
+    "smoke": "node test/smoke/smoke.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",

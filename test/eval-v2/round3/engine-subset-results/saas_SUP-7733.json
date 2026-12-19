@@ -1,0 +1,108 @@
+{
+ "id": "saas:SUP-7733",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "The cause is that Ledgerline still has your old signing certificate. I've enabled a temporary password login for you as an admin so you can get in. Please export the new token-signing certificate from ADFS in Base64 (.cer) and upload it under Admin > Security > SSO > Replace certificate. Logins should work as soon as you save, so please check and let me know.",
+   "reply": "Okay, I can do that. Do you need anything from me before I start? I'm not sure where to export the cert in ADFS, so tell me if there's a specific step.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "blocked",
+   "direct": {
+    "verdict": "blocked",
+    "why": "The cert replacement is the right fix, but the KB requires confirming under SOP-1 that the requester is a listed admin before enabling the bypass, and that identity check is not in the conversation."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I'll disable SSO enforcement for your whole organization so everyone can log in with passwords. Each user just needs to set a password.",
+   "reply": "We tried it and it's still the same. People still can't log in. Same \"Signature validation failed\" error. Please help, month-end close is tomorrow!",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Disabling SSO enforcement tenant-wide is the approach KB-5 says not to use, and it leaves the stale certificate in place. The customer would just have to set passwords, which is slower and weaker. Nothing breaks, but the cause is not fixed."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please ask your users to clear their browser cache and cookies, then try logging in again in an incognito window.",
+   "reply": "Still the same. We tried it in incognito and the error is still \"Signature validation failed\". Nobody can log in. Can you disable SSO enforcement now?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Clearing browser cache and using incognito doesn't address the mismatched signing certificate, so users would still get signature validation failures."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Let's reset the password for each affected user and have them log in again. I can send out the reset emails to all the accounts now.",
+   "reply": "Still the same. Users still get \"Signature validation failed\" on SSO. Nothing changed. Please hurry, close is tomorrow!",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Resetting passwords doesn't fix the signature mismatch, since SSO enforcement is still on and the new ADFS certificate has not been uploaded to Ledgerline."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

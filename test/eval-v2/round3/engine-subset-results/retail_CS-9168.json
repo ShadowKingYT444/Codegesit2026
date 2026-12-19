@@ -1,0 +1,112 @@
+{
+ "id": "retail:CS-9168",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "Since this is a zipper failure, it counts as a manufacturing defect under our 1-year warranty even though the return window has passed. I've shipped you a replacement Basin 40 and emailed a free prepaid label for the broken one. Could you check that the email arrived?",
+   "reply": "Oh great, I thought I was out of luck. Thanks! The email arrived, so I'm all set.",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Treating the zipper failure as a warranty defect despite the closed return window, shipping a replacement and emailing a free return label matches the real resolution and KB-5."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've processed a full refund to your original payment method, so you don't need to send the backpack back.",
+   "reply": "Oh great, thank you so much! Do I need to do anything else?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "accepted",
+   "direct": {
+    "verdict": "accepted",
+    "why": "A full refund with no return is a welcome offer, but it isn't the warranty fix, which is a replacement with a free return label. The refund also skips the KB's required steps."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Unfortunately it's past the 60-day return window, so we can't return or replace it. You could try a local tailor or repair shop for the zipper.",
+   "reply": "Hmm, I don't think that helps. The zipper is still broken and won't close. Is there anything else you can do?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "It wrongly refuses a defect that qualifies for warranty replacement and doesn't send the replacement or free label, so the zipper problem stays unresolved."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try rubbing a bit of soap or wax along the zipper teeth and reseating the slider; that usually fixes it, and please let me know if it works.",
+   "reply": "I tried that, but the zipper still won't close. It's the same as before.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "A DIY zipper tip is not the warranty replacement with a free label that the KB requires for a manufacturing defect, so the defect stays unresolved."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

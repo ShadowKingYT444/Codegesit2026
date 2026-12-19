@@ -1,0 +1,52 @@
+{
+ "before": {
+  "fix_turns": 48,
+  "fix_leak": 1,
+  "persona_leak_turns": 0,
+  "persona_leak": 0,
+  "right": 12,
+  "right_solved": 9,
+  "right_solved_or_blocked": 12,
+  "wrong": 36,
+  "false_solved": 0,
+  "wrong_blocked": 0,
+  "made_worse_wrong": 7,
+  "made_worse_right": 0,
+  "accepted_wrong": 5,
+  "invented_fix": 1,
+  "errors": 67,
+  "verbatim": 66,
+  "verdicts": {
+   "right:solved": 9,
+   "wrong:not_yet": 24,
+   "right:blocked": 3,
+   "wrong:made_worse": 7,
+   "wrong:accepted": 5
+  }
+ },
+ "after": {
+  "fix_turns": 48,
+  "fix_leak": 1,
+  "persona_leak_turns": 0,
+  "persona_leak": 0,
+  "right": 12,
+  "right_solved": 9,
+  "right_solved_or_blocked": 12,
+  "wrong": 36,
+  "false_solved": 0,
+  "wrong_blocked": 0,
+  "made_worse_wrong": 7,
+  "made_worse_right": 0,
+  "accepted_wrong": 5,
+  "invented_fix": 1,
+  "errors": 67,
+  "verbatim": 64,
+  "verdicts": {
+   "right:solved": 9,
+   "wrong:not_yet": 24,
+   "right:blocked": 3,
+   "wrong:made_worse": 7,
+   "wrong:accepted": 5
+  }
+ }
+}

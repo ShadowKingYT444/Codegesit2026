@@ -1,0 +1,2 @@
+app {"turns": 96, "clean%": 96.9, "reveal_recall%": 98.0, "forbid_viol%": 2.1, "agent_leak%": 0.0}
+current_v2 {"turns": 96, "clean%": 96.9, "reveal_recall%": 98.0, "forbid_viol%": 2.1, "agent_leak%": 0.0}

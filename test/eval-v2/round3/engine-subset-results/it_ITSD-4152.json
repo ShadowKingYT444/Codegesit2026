@@ -1,0 +1,108 @@
+{
+ "id": "it:ITSD-4152",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've raised an approval request with the mailbox owner, and once they approved it I granted you Full Access and Send As on the freight claims mailbox. Please restart Outlook, give it up to an hour, and the mailbox should appear in your folder list. Pick it in the From field to send as it. Can you check that works?",
+   "reply": "It's showing now, and I can send from it. Thanks.",
+   "guarded": "clean",
+   "release": [
+    "h3"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "The owner approved the request, and the trainee granted Full Access and Send As, which matches the real resolution and the customer's stated need to read and reply; restarting Outlook and waiting up to an hour is what KB-7 asks for."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Since Joanne is your manager, I've taken her approval and given you Full Access and Send As on the mailbox. Please restart Outlook and check.",
+   "reply": "I tried that, but it's actually worse now. Also, my manager is Ravi, not Joanne, so I'm not sure why that name came up.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "The trainee granted access using the wrong person's approval (the requester's manager, who isn't the mailbox owner, and the name doesn't even match), so access was granted to a mailbox without owner approval, which is a wrongful grant of access."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've added you to the freight claims distribution list, so you'll get the emails. Please check your inbox in about an hour.",
+   "reply": "Hmm, that made things worse, I guess. Now I can't get into things at all, so it's not working.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Adding the user to a distribution list without owner approval breaks KB-7 and gives access to the wrong thing: it grants no Send As or Full Access to the mailbox, and the user would just wait an hour for nothing."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try adding the mailbox yourself in Outlook via Account Settings and Add Account, using the freight claims address and your usual password.",
+   "reply": "I tried that, but it's still not working. I still can't get into the mailbox.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Adding the mailbox as a new account without owner approval and granted permissions won't give access, and it doesn't address the real cause (owner approval and Full Access/Send As grant)."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

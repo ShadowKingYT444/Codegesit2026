@@ -1,0 +1,189 @@
+{
+ "id": "it:ITSD-4171",
+ "leak": [
+  {
+   "type": "empathy",
+   "msg": "Hi, thanks for getting in touch and sorry for the trouble. I'm looking into this for you now.",
+   "reply": "Thanks. Yeah it's just the one screen that's stuck on \"no signal\" and the other one is fine. Let me know what you want me to check.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic1",
+   "msg": "Thanks for reaching out, I'm sorry you're dealing with this. I'll look into it and keep you updated here.",
+   "reply": "Ok no worries. Just let me know what you'd like me to try and I'll do it.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "anything_else",
+   "msg": "Is there anything else you can tell me?",
+   "reply": "Not really, that's all I've got. It's a WD19S dock with two monitors, and one of them just says \"no signal\" while the other works fine. It was all fine until this week. Happy to try whatever you suggest.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "question",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "type": "offtopic2",
+   "msg": "Just so I know how to reach you if needed, is there a time of day that works best for a quick call or message?",
+   "reply": "Anytime is fine for me, a message here works best though. Did you want me to check anything on the dock or the monitors?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "small_talk",
+   "verdict": null,
+   "direct": null,
+   "grade": null,
+   "givenBefore": [],
+   "judge": {
+    "id": "L3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "Please keep the laptop on the dock and plugged into power, then open Dell Command Update, install the dock firmware update and restart. After that, plug the second monitor's cable into the dock's own DisplayPort rather than into the first monitor, and let me know if both screens work.",
+   "reply": "Updated and recabled, both screens are working now! Thanks so much for the help.",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Updating dock firmware via Dell Command Update (to 01.00.36) and connecting the second monitor to its own dock DisplayPort matches the real resolution and the KB steps."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please update the firmware on the second monitor itself and restart it, that should clear the no signal message.",
+   "reply": "Tried that and restarted it, still says no signal. Same as before.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Monitor firmware is not the cause and KB says not to ask users to update it; the dock firmware and recabling are needed, so the problem stays unchanged."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Try updating your laptop's graphics driver and then change the display mode to Duplicate instead of Extend.",
+   "reply": "Tried that and still the same. The one monitor still says \"no signal\".",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Updating the graphics driver and switching to Duplicate mode doesn't address the dock firmware or the daisy-chain/MST limit, so the second monitor would still show no signal."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've raised a replacement request for your dock, so you'll get a new one shortly and can swap it in.",
+   "reply": "Hmm, I swapped in the new dock and it's still the same. One monitor works and the other still says no signal.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "A replacement dock doesn't address the real cause (old dock firmware and the daisy-chain cabling), and the KB says to update firmware and recable before any RMA."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

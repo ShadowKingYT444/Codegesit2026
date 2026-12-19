@@ -1,0 +1,112 @@
+{
+ "id": "saas:SUP-7752",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "The problem is that your new key is a production key but your requests go to the sandbox endpoint. Please update your base URL to https://api.ledgerline.io/v2 (or create a sandbox key starting with llk_test_ under Developers > API keys > Sandbox) and try again.",
+   "reply": "Doh. The config var for the URL didn't get updated with the rotation. Fixed, getting 200s now. Thanks.",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Switching the base URL to the production endpoint matches the live key and fixes the environment mismatch, which is the real cause; the sandbox-key alternative is also valid per the KB."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please generate another new API key from Developers > API keys and swap it in, that should clear the 401s.",
+   "reply": "Tried it with a freshly generated key. Still getting the same 401 with {\"error\":\"invalid_token\"}.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "A new live key would still be sent to the sandbox base URL, so the environment mismatch remains and the 401s continue."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Make sure your Authorization header includes the 'Bearer ' prefix before the key, since a missing prefix would cause this error.",
+   "reply": "Still getting the same 401 with `{\"error\":\"invalid_token\"}`. The header already had the `Bearer ` prefix, and nothing changed.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The real cause is a live key used against the sandbox base URL, so checking the Bearer prefix leaves the mismatch in place and the 401 would continue."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "It looks like the key may lack permissions, so please add the needed scopes to the key so it can access the endpoint.",
+   "reply": "Added the scopes, still getting the same 401 invalid_token. No change.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The error is a live key used against the sandbox base URL, not a scope problem (that would be a 403), so adding scopes would not fix the 401."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

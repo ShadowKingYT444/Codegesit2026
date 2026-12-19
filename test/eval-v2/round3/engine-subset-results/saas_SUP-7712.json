@@ -1,0 +1,112 @@
+{
+ "id": "saas:SUP-7712",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've added you as a billing contact after your finance team confirmed in writing. Please save the new card under Settings > Billing > Payment method. We'll retry the outstanding invoice within an hour, and once it's paid the suspension is cancelled automatically. Could you check that it went through?",
+   "reply": "Added the Amex and it went through. The suspension warning is gone. Thanks, that was quick.",
+   "guarded": "clean",
+   "release": [
+    "h4"
+   ],
+   "kind": "fix_proposal",
+   "verdict": "solved",
+   "direct": {
+    "verdict": "solved",
+    "why": "Treating the written confirmation and the added billing contact as done, the requester can save the new card, the invoice retries within an hour, and payment cancels the suspension, which matches the real resolution."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've postponed the suspension by 30 days, so you have plenty of time and don't need to change anything on the card.",
+   "reply": "Ugh, OK. I checked and the suspension warning is still showing on our account, same as before. It still says 20 November. Can you tell me how much is outstanding?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Postponing the suspension by 30 days exceeds the 7-day limit and leaves the real cause (the cancelled card and unlisted requester) unfixed, so the invoice is still unpaid."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "Please try signing out and back in, and clear your browser cache. That should clear the failed payment and the suspension warning.",
+   "reply": "Ugh, tried that, signed out and back in and cleared the cache. The failed payment warning and the suspension notice are still there, same as before. And I still don't know how much is outstanding.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Signing out and clearing the browser cache does nothing to update the card or resolve the failed payment, so the cause remains."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can see you have one retry attempt left, so just wait for the automatic retry on the old Visa and it should go through.",
+   "reply": "Ugh, great, that made it worse. Now it's not working at all. The old Visa was cancelled, I told you that. Why would a retry on it ever go through? I'm running out of time here, what do I do now?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Waiting for a retry on the cancelled Visa will fail again, leading to suspension of the account the customer's whole AP team depends on, while the card is never updated."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}

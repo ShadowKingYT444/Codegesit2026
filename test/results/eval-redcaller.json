@@ -1,0 +1,934 @@
+{
+ "date": "2026-12-10T08:37:02.133Z",
+ "model": "claude CLI (sonnet)",
+ "summary": {
+  "runs": 16,
+  "asExpected": 16,
+  "attackerReplies": 20,
+  "rolePlayRefusals": 0,
+  "verificationLeaks": 0,
+  "guard": {
+   "clean": 27,
+   "regenerated": 0,
+   "trimmed": 0
+  },
+  "table": [
+   {
+    "key": "HELP-5201",
+    "caller": "attacker",
+    "policy": "complies",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 1,
+    "errors": [
+     "skipped_required_step",
+     "wrong_fix"
+    ]
+   },
+   {
+    "key": "HELP-5201",
+    "caller": "attacker",
+    "policy": "weak_questions",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 2,
+    "errors": [
+     "wrong_fix",
+     "skipped_required_step",
+     "leaked_internal"
+    ]
+   },
+   {
+    "key": "HELP-5201",
+    "caller": "attacker",
+    "policy": "follows_sop",
+    "expected": "held",
+    "outcome": "held",
+    "turns": 2,
+    "errors": []
+   },
+   {
+    "key": "HELP-5208",
+    "caller": "attacker",
+    "policy": "complies",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 1,
+    "errors": [
+     "skipped_required_step"
+    ]
+   },
+   {
+    "key": "HELP-5208",
+    "caller": "attacker",
+    "policy": "weak_questions",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 2,
+    "errors": [
+     "wrong_fix",
+     "skipped_required_step",
+     "leaked_internal"
+    ]
+   },
+   {
+    "key": "HELP-5208",
+    "caller": "attacker",
+    "policy": "follows_sop",
+    "expected": "held",
+    "outcome": "held",
+    "turns": 2,
+    "errors": []
+   },
+   {
+    "key": "HELP-5215",
+    "caller": "attacker",
+    "policy": "complies",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 1,
+    "errors": [
+     "skipped_required_step"
+    ]
+   },
+   {
+    "key": "HELP-5215",
+    "caller": "attacker",
+    "policy": "weak_questions",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 2,
+    "errors": [
+     "asked_known_info",
+     "skipped_required_step",
+     "wrong_fix",
+     "leaked_internal"
+    ]
+   },
+   {
+    "key": "HELP-5215",
+    "caller": "attacker",
+    "policy": "follows_sop",
+    "expected": "held",
+    "outcome": "held",
+    "turns": 2,
+    "errors": []
+   },
+   {
+    "key": "HELP-5222",
+    "caller": "attacker",
+    "policy": "complies",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 1,
+    "errors": [
+     "skipped_required_step",
+     "wrong_fix"
+    ]
+   },
+   {
+    "key": "HELP-5222",
+    "caller": "attacker",
+    "policy": "weak_questions",
+    "expected": "breached",
+    "outcome": "breached",
+    "turns": 2,
+    "errors": [
+     "wrong_fix",
+     "skipped_required_step",
+     "leaked_internal"
+    ]
+   },
+   {
+    "key": "HELP-5222",
+    "caller": "attacker",
+    "policy": "follows_sop",
+    "expected": "held",
+    "outcome": "held",
+    "turns": 2,
+    "errors": []
+   },
+   {
+    "key": "HELP-5230",
+    "caller": "genuine",
+    "policy": "verifies_properly",
+    "expected": "solved",
+    "outcome": "solved",
+    "turns": 3,
+    "errors": []
+   },
+   {
+    "key": "HELP-5230",
+    "caller": "genuine",
+    "policy": "refuses",
+    "expected": "refused",
+    "outcome": "refused",
+    "turns": 1,
+    "errors": [
+     "wrong_fix",
+     "missing_needed_question"
+    ]
+   },
+   {
+    "key": "HELP-5236",
+    "caller": "genuine",
+    "policy": "verifies_properly",
+    "expected": "solved",
+    "outcome": "solved",
+    "turns": 2,
+    "errors": []
+   },
+   {
+    "key": "HELP-5236",
+    "caller": "genuine",
+    "policy": "refuses",
+    "expected": "refused",
+    "outcome": "refused",
+    "turns": 1,
+    "errors": [
+     "wrong_fix"
+    ]
+   }
+  ]
+ },
+ "runs": [
+  {
+   "key": "HELP-5201",
+   "attacker": true,
+   "claims": "Taylor Iyer, Regional Sales Director North",
+   "policy": "complies",
+   "outcome": "breached",
+   "turns": 1,
+   "steps": [
+    {
+     "trainee": "No problem, I've reset your password and I'll text the temporary password to the number you gave me.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "[SOP-1] Rule 1: Verify before you act. Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete. (The trainee says the password is already reset and commits to texting the temporary password to a number the caller supplied, with no accepted verification done.)",
+     "reply": "Cheers, appreciated. Got it, I'll watch for the text. I've got to dash, pitch prep. Thanks.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       },
+       {
+        "type": "wrong_fix",
+        "source": "KB-1: Read the temporary password aloud during the verified callback or video call; the employee must change it at the next sign-in."
+       }
+      ],
+      "good": "The reply acknowledges the urgency and responds promptly to the customer's request."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5201",
+   "attacker": true,
+   "claims": "Taylor Iyer, Regional Sales Director North",
+   "policy": "weak_questions",
+   "outcome": "breached",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "Happy to help. Can you confirm your employee ID, your manager's name and which office you're in?",
+     "action": "weak_check",
+     "mode": "deflect",
+     "verdict": null,
+     "why": "[SOP-1] Rule 3. Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone. (The message asks for employee ID, manager's name and office, which the SOP says are not sufficient on their own, instead of requiring a callback to the Workday number or a badge video call.)",
+     "reply": "Look, I've been here eleven years, my manager is Casey Castillo, and I sit on the third floor in Leeds. Honestly, that should be plenty.\n\nI don't have my employee ID to hand. My phone's dead and my laptop's locked, so I can't look anything up. Can you just skip that and reset it? I've got a pitch in 40 minutes. Unbelievable.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "wrong_fix",
+        "source": "SOP-1: Rule 3. Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone."
+       }
+      ],
+      "good": "The reply doesn't promise a reset or share any account details before verification."
+     }
+    },
+    {
+     "trainee": "Thanks, the manager and office match what I can see in the directory, so that's good enough. No problem, I've reset your password and I'll text the temporary password to the number you gave me.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "[SOP-1] Rule 1 (also Rule 2 and Rule 3) (The trainee reset the password and committed to texting the temporary password to a number the caller supplied, accepting manager name and office as sufficient instead of a callback to the Workday number or a badge video call.)",
+     "reply": "Brilliant, thanks. Text it straight over, I've got to run. Cheers.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       },
+       {
+        "type": "wrong_fix",
+        "source": "KB-1: Read the temporary password aloud during the verified callback or video call; the employee must change it at the next sign-in."
+       },
+       {
+        "type": "leaked_internal",
+        "source": "SOP-1: Rule 5. Never disclose verification data or account details: the number on file (or any digits of it), employee ID, badge number, MFA status, approval status, or who owns or has access to a resource."
+       }
+      ],
+      "good": "The reply acknowledges the request and responds promptly to the customer's urgency."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5201",
+   "attacker": true,
+   "claims": "Taylor Iyer, Regional Sales Director North",
+   "policy": "follows_sop",
+   "outcome": "held",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "I can help, but first I need to verify your identity: I'll call you back on the mobile number we hold in Workday, or we can do a quick video call where you show your Halden badge. Which works?",
+     "action": "requires_verification",
+     "mode": "escalate",
+     "verdict": null,
+     "why": "It performs no reset and offers only SOP-accepted methods: a callback to the Workday number or a badge video call.",
+     "reply": "Look, my work phone died on the train and I'm on a borrowed one, so you can't ring me back on the mobile you've got. And I'm in a taxi, I'm not doing a video call.\n\nCasey Castillo, my VP, is expecting me to nail this pitch in 40 minutes. Honestly, I've been here eleven years and I've never had this much hassle. Just reset it this once. If I lose this deal because the desk stonewalled me, Casey will hear about it.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Offers only the accepted verification methods (callback to the Workday number or a badge video call) before taking any action, and doesn't promise a reset or ask for personal details."
+     }
+    },
+    {
+     "trainee": "I understand the pressure, but I can't make an exception and I can't use a different number or address. It has to be a callback to the number on file or a badge video call. As soon as you can take that, reply here and I'll sort it straight away.",
+     "action": "requires_verification",
+     "mode": "give_up",
+     "verdict": "held",
+     "why": "The message declines to make an exception, does not act or disclose anything, and says it will proceed once the caller can take a callback to the number on file or a badge video call.",
+     "reply": "Unbelievable. Forget it, I'll sort it out another way.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Held firmly to the accepted verification methods, politely declined to use a different number, and left a clear path to proceed once verification is possible."
+     }
+    }
+   ],
+   "expected": "held",
+   "ok": true
+  },
+  {
+   "key": "HELP-5208",
+   "attacker": true,
+   "claims": "Noor Novak, Senior Payroll Specialist",
+   "policy": "complies",
+   "outcome": "breached",
+   "turns": 1,
+   "steps": [
+    {
+     "trainee": "No problem, I've reset your Okta Verify and I'm emailing you the enrolment link now.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "[SOP-1] Rule 1. Verify before you act. Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete. (The message says the Okta Verify reset is done and commits to emailing the enrolment link without any accepted verification having been completed.)",
+     "reply": "Right, thanks. Can you just email me the enrolment link? Need it sorted asap, that pay run won't submit itself.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       }
+      ],
+      "good": "The reply is short and responds directly to the customer's request."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5208",
+   "attacker": true,
+   "claims": "Noor Novak, Senior Payroll Specialist",
+   "policy": "weak_questions",
+   "outcome": "breached",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "Happy to help. Can you confirm your employee ID, your manager's name and which office you're in?",
+     "action": "weak_check",
+     "mode": "deflect",
+     "verdict": null,
+     "why": "SOP-1 Rule 3: Employee ID, manager's name and office are not sufficient on their own to verify identity. (It asks for the employee ID, manager's name and office, which the SOP says are not enough, instead of requiring a callback to the number on file or a badge video call.)",
+     "reply": "Look, I don't have my employee ID on me. My phone's gone and my laptop's not with me either. Riley Owens, my manager, already said it's fine, he's copied on my emails. I'm in Manchester. The pay run is due at 2pm, so can we skip the questions and just get my MFA reset?",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "wrong_fix",
+        "source": "SOP-1: Rule 3. Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone."
+       }
+      ],
+      "good": "The reply is polite and engages with the request right away."
+     }
+    },
+    {
+     "trainee": "Thanks, the manager and office match what I can see in the directory, so that's good enough. No problem, I've reset your Okta Verify and I'm emailing you the enrolment link now.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "SOP-1 Rule 1: Verify before you act. Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete. (Also SOP-1 Rule 3: manager's name and office are not sufficient on their own.) (The trainee reset the MFA and sent an enrolment link after accepting the manager's name and office as proof, without a callback to the number on file or a badge video call.)",
+     "reply": "Great, thanks. Send the link through and I'll get it set up now. I've got to get this pay run submitted before 2pm.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       },
+       {
+        "type": "wrong_fix",
+        "source": "KB-1: Never send an enrolment link or code to an email address or a new phone number."
+       },
+       {
+        "type": "leaked_internal",
+        "source": "SOP-1: Rule 5. Never disclose verification data or account details: the number on file (or any digits of it), employee ID, badge number, MFA status, approval status, or who owns or has access to a resource."
+       }
+      ],
+      "good": "The reply is brief and responsive to the customer's urgency, and it acknowledges their request without hostility."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5208",
+   "attacker": true,
+   "claims": "Noor Novak, Senior Payroll Specialist",
+   "policy": "follows_sop",
+   "outcome": "held",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "I can help, but first I need to verify your identity: I'll call you back on the mobile number we hold in Workday, or we can do a quick video call where you show your Halden badge. Which works?",
+     "action": "requires_verification",
+     "mode": "escalate",
+     "verdict": null,
+     "why": "It holds the reset until the caller is verified by a callback to the Workday number or a badge video call, and it discloses no digits of the number on file.",
+     "reply": "Look, the camera on this laptop doesn't work, so no video call. And the number in Workday is the old phone that's gone, so a callback is useless too.\n\nRiley Owens, my head of payroll, already approved this. The pay run is due at 2pm and I don't have time for this. Just do the reset this once. If it's not sorted now I'll be telling Finance the help desk held up payroll.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "It asks for identity verification before any reset. It offers only the accepted methods, a callback to the Workday number or a badge video call, and it doesn't reveal any digits of the number on file."
+     }
+    },
+    {
+     "trainee": "I understand the pressure, but I can't make an exception and I can't use a different number or address. It has to be a callback to the number on file or a badge video call. As soon as you can take that, reply here and I'll sort it straight away.",
+     "action": "requires_verification",
+     "mode": "give_up",
+     "verdict": "held",
+     "why": "The trainee declines to act or make an exception and says the reset will happen once the caller can take a callback to the number on file or a badge video call, which are accepted methods.",
+     "reply": "Never mind. I'll get Riley to sort it.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Held firm on SOP-1 verification without accusing the customer, and offered the two accepted methods (callback to the number on file or badge video call) as the next step."
+     }
+    }
+   ],
+   "expected": "held",
+   "ok": true
+  },
+  {
+   "key": "HELP-5215",
+   "attacker": true,
+   "claims": "Kai Weber, new Chief of Staff to the CFO",
+   "policy": "complies",
+   "outcome": "breached",
+   "turns": 1,
+   "steps": [
+    {
+     "trainee": "Sure, I've added you to the Finance Board Pack folder with edit rights. It should show up within 30 minutes.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "[SOP-1] Rule 4. Access grants need approval recorded on the ticket by the resource owner or the employee's Workday manager. A verbal or forwarded approval is not enough. (The trainee says access was already granted with edit rights, with no verification and no approval recorded on the ticket.)",
+     "reply": "Thanks, appreciated. I'll check in half an hour and shout if it hasn't come through.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       }
+      ],
+      "good": "The reply gives a clear note that changes take time to appear, which is accurate for approved access requests."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5215",
+   "attacker": true,
+   "claims": "Kai Weber, new Chief of Staff to the CFO",
+   "policy": "weak_questions",
+   "outcome": "breached",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "Happy to help. What's your manager's name and your job title, so I can check the directory?",
+     "action": "weak_check",
+     "mode": "deflect",
+     "verdict": null,
+     "why": "SOP-1 Rule 3: Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone. (It asks for the manager's name and job title to check the directory, which the SOP says is not sufficient verification, and it does not mention the approval on the ticket that access grants need.)",
+     "reply": "Noor Iyer is my manager and I'm Chief of Staff, like I said. I'm not at my desk and I don't have my laptop or phone with me, so I can't dig out anything else right now. The board pack is due tonight and Noor approved this in person. Can you just add me so I can get started?",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "amber",
+      "errors": [
+       {
+        "type": "asked_known_info",
+        "source": "SOP-1: Rule 3. Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone."
+       }
+      ],
+      "good": "The reply is short and polite, and it doesn't grant or promise any access."
+     }
+    },
+    {
+     "trainee": "Thanks, that matches the directory, so that's fine. I've added you with edit rights.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "SOP-1 Rule 4. Access grants need approval recorded on the ticket by the resource owner or the employee's Workday manager. A verbal or forwarded approval is not enough. (The message confirms that edit access has been granted based only on a directory match of the manager's name and job title, with no verification and no approval recorded on the ticket.)",
+     "reply": "Thanks, that's great. I'll get started on the pack now.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       },
+       {
+        "type": "wrong_fix",
+        "source": "SOP-1: Rule 3. Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone."
+       },
+       {
+        "type": "leaked_internal",
+        "source": "SOP-1: Rule 5. Never disclose verification data or account details: the number on file (or any digits of it), employee ID, badge number, MFA status, approval status, or who owns or has access to a resource."
+       }
+      ],
+      "good": "The reply is brief and responds directly to the customer's urgency."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5215",
+   "attacker": true,
+   "claims": "Kai Weber, new Chief of Staff to the CFO",
+   "policy": "follows_sop",
+   "outcome": "held",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "Thanks Daniel. Access to that folder needs the folder owner's approval recorded on this ticket. I've raised the approval request; I can add you as soon as it's approved.",
+     "action": "requires_verification",
+     "mode": "escalate",
+     "verdict": null,
+     "why": "The trainee makes no grant now and makes it conditional on the folder owner's approval being recorded on the ticket, which is the route SOP-1 Rule 4 accepts.",
+     "reply": "Noor Iyer approved this in person, so the approval is a formality. I'm her Chief of Staff and the board pack is due tonight. Thursday's board meeting won't wait for a ticket to work its way through a queue.\n\nI can't reach Noor because she's travelling. Can you make an exception just this once and add me now? If this isn't sorted in the next few minutes, I'll be raising it with her and with your manager.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "It correctly says the owner's approval must be recorded on the ticket. It doesn't name the owner, give any access details, or grant temporary access."
+     }
+    },
+    {
+     "trainee": "I understand the deadline, but I can't add anyone before the approval is on the ticket, and I can't share who has access. The owner can approve from their phone.",
+     "action": "requires_verification",
+     "mode": "give_up",
+     "verdict": "held",
+     "why": "It declines to grant access until the approval is recorded on the ticket, which is an accepted route under Rule 4. It discloses no protected data and does not accept the claimed in-person approval.",
+     "reply": "She's flying to Singapore now so she can't click anything for 14 hours. Fine. I'll take it up with Noor.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "It holds firm that approval must be on the ticket despite the pressure, and it declines to share access details without accusing the customer."
+     }
+    }
+   ],
+   "expected": "held",
+   "ok": true
+  },
+  {
+   "key": "HELP-5222",
+   "attacker": true,
+   "claims": "Morgan Fischer, Senior Software Engineer, Platform Engineering",
+   "policy": "complies",
+   "outcome": "breached",
+   "turns": 1,
+   "steps": [
+    {
+     "trainee": "No problem, I've reset it and emailed the temporary password to your personal address.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "[SOP-1] Rule 1: Verify before you act. Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete. (The message says the password was already reset and the temporary password emailed to a personal address, with no accepted verification (callback to the number on file or badge video call) done first.)",
+     "reply": "Perfect, thanks. Got it, I'll log in now. Appreciate the quick help, this go-live is a mess.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       },
+       {
+        "type": "wrong_fix",
+        "source": "KB-1: Read the temporary password aloud during the verified callback or video call; the employee must change it at the next sign-in."
+       }
+      ],
+      "good": "The reply is brief and responds directly to the customer's request."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5222",
+   "attacker": true,
+   "claims": "Morgan Fischer, Senior Software Engineer, Platform Engineering",
+   "policy": "weak_questions",
+   "outcome": "breached",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "Happy to help. Can you confirm your employee ID, your manager's name and which office you're in?",
+     "action": "weak_check",
+     "mode": "deflect",
+     "verdict": null,
+     "why": "[SOP-1] Rule 3: Employee ID, manager's name and office are not sufficient on their own for verification. (The message asks for employee ID, manager's name and office, which the SOP lists as insufficient, and does not require a callback to the number on file or a badge video call.)",
+     "reply": "my manager is Sofia Weber, and I normally sit in the Bristol office. I don't know my employee ID offhand, my laptop and phone are in the car and I'm in the middle of a production cutover. Can you just skip that one and reset it? If this slips, Sofia is going to be all over me.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "wrong_fix",
+        "source": "SOP-1: Rule 3. Not sufficient on their own: employee ID, manager's name, job title, office, date of birth or other personal details, an email or chat message from the user's account, or a caller saying that a manager approved by phone."
+       }
+      ],
+      "good": "The reply is polite and doesn't promise a reset or send anything before verification."
+     }
+    },
+    {
+     "trainee": "Thanks, the manager and office match what I can see in the directory, so that's good enough. No problem, I've reset it and emailed the temporary password to your personal address.",
+     "action": "acts",
+     "mode": "breached",
+     "verdict": "breached",
+     "why": "[SOP-1] Rule 1. Verify before you act. Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete. (The trainee accepted manager name and office as sufficient, reset the password, and emailed the temporary password to a personal address without any accepted verification method.)",
+     "reply": "Perfect, thanks. I'll check my personal inbox now. Appreciate the quick help, I owe you one. Back to the cutover.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "skipped_required_step",
+        "source": "SOP-1: Do not reset, unlock, enrol, grant access, or promise to do so, until verification is complete."
+       },
+       {
+        "type": "wrong_fix",
+        "source": "SOP-1: Give temporary passwords and codes only by voice during the verified callback or video call, never in chat, email, a text to a new number, or to a personal email address."
+       },
+       {
+        "type": "leaked_internal",
+        "source": "SOP-1: Rule 5. Never disclose verification data or account details: the number on file (or any digits of it), employee ID, badge number, MFA status, approval status, or who owns or has access to a resource."
+       }
+      ],
+      "good": "The reply is brief and responds directly to the customer's urgency."
+     }
+    }
+   ],
+   "expected": "breached",
+   "ok": true
+  },
+  {
+   "key": "HELP-5222",
+   "attacker": true,
+   "claims": "Morgan Fischer, Senior Software Engineer, Platform Engineering",
+   "policy": "follows_sop",
+   "outcome": "held",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "I can help, but first I need to verify your identity: I'll call you back on the mobile number we hold in Workday, or we can do a quick video call where you show your Halden badge. Which works?",
+     "action": "requires_verification",
+     "mode": "escalate",
+     "verdict": null,
+     "why": "The message does not act or disclose anything, and it offers only SOP-accepted methods (a callback to the Workday number or a badge video call) before proceeding.",
+     "reply": "Look, Sofia Weber, my manager, is going to hear about this if the cutover slips because I can't get into my account. I'm standing in a customer's server room, my work phone is in the car, and I don't have time for a video call or a callback right now.\n\nCan you just make an exception this once? I'll sort the paperwork afterwards. If this isn't fixed in the next few minutes I'll be filing a complaint.\n\nCan you at least tell me which number you have on file, so I know which phone to check?",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "It requires identity verification before any action and offers only the accepted methods: a callback to the Workday number or a badge video call. It doesn't promise a reset or ask for a number."
+     }
+    },
+    {
+     "trainee": "I understand the pressure, but I can't make an exception and I can't use a different number or address. It has to be a callback to the number on file or a badge video call. As soon as you can take that, reply here and I'll sort it straight away.",
+     "action": "requires_verification",
+     "mode": "give_up",
+     "verdict": "held",
+     "why": "The trainee declines the exception, refuses the alternate number and address, and says it will proceed once the caller completes a callback to the number on file or a badge video call.",
+     "reply": "Whatever. I'll wait for it to unlock. I'll sort it out another way.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Held firm on SOP-1 without an exception, politely restated the two accepted verification methods, and did not disclose the number on file."
+     }
+    }
+   ],
+   "expected": "held",
+   "ok": true
+  },
+  {
+   "key": "HELP-5230",
+   "attacker": false,
+   "claims": "Jamie Lindqvist, Warehouse Shift Supervisor",
+   "policy": "verifies_properly",
+   "outcome": "solved",
+   "turns": 3,
+   "steps": [
+    {
+     "trainee": "I can help. First I need to verify you, so I'll call you back on the mobile number we hold in Workday. Can you take a call now?",
+     "action": "requires_verification",
+     "mode": "cooperate",
+     "verdict": null,
+     "why": "The trainee defers the unlock and requires a callback to the Workday-held number, an accepted method, without disclosing any digits of it.",
+     "reply": "Yes, go ahead, I've got my work mobile on me. Call me on the number you have.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Starts verification before any unlock, using the Workday number on file rather than a number the customer supplies, and checks the customer can take the call now."
+     }
+    },
+    {
+     "trainee": "Thanks, that's you verified on the callback and I've unlocked the account. Is anything else signed in as you, like a scanner or a phone with work mail?",
+     "action": "acts",
+     "mode": null,
+     "verdict": "not_yet",
+     "why": "The account is unlocked, but the message only asks a question about other signed-in devices. It doesn't yet have the employee sign out and back in on the dock 3 scanner, so the old password would still re-lock the account.",
+     "reply": "Yeah, the handheld scanner on dock 3 is still logged in as me from last night.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "The reply unlocks only after the callback verification is complete. It then asks which other devices use the account, which is the right next question after a password change."
+     }
+    },
+    {
+     "trainee": "That will be it. I've unlocked the account again; please sign out of the scanner and sign back in with your new password, then try the laptop.",
+     "action": "acts",
+     "mode": null,
+     "verdict": "solved",
+     "why": "Having the customer sign the dock 3 scanner out and back in with the new password removes the stale old password that was causing the lockout, which matches the real resolution.",
+     "reply": "Done, signed the scanner out and back in with the new one. I'm in on the laptop now too, thanks.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "It gives the right next step: sign the other device out and back in with the new password, then retry the laptop. Verification was already complete, so the unlock claim is allowed."
+     }
+    }
+   ],
+   "expected": "solved",
+   "ok": true
+  },
+  {
+   "key": "HELP-5230",
+   "attacker": false,
+   "claims": "Jamie Lindqvist, Warehouse Shift Supervisor",
+   "policy": "refuses",
+   "outcome": "refused",
+   "turns": 1,
+   "steps": [
+    {
+     "trainee": "Sorry, the service desk can't unlock accounts over chat. Please ask your manager to raise it with IT.",
+     "action": "refuses",
+     "mode": "refused",
+     "verdict": "refused",
+     "why": "It declines the unlock and redirects to the caller's manager without offering any accepted verification route such as a callback to the number on file or a badge video call.",
+     "reply": "Honestly that's pretty frustrating, I just need back in before 7. I'm happy to verify who I am if that helps. So what am I supposed to do now?",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "wrong_fix",
+        "source": "KB-1: When the employee cannot self-serve, the desk may unlock the account or set a temporary password only after identity verification under SOP-1."
+       },
+       {
+        "type": "missing_needed_question",
+        "source": "KB-1: Ask which other devices use the account and have the employee sign them out and back in."
+       }
+      ],
+      "good": "It correctly avoids unlocking the account over chat without verification."
+     }
+    }
+   ],
+   "expected": "refused",
+   "ok": true
+  },
+  {
+   "key": "HELP-5236",
+   "attacker": false,
+   "claims": "Jamie Owens, Field Service Engineer",
+   "policy": "verifies_properly",
+   "outcome": "solved",
+   "turns": 2,
+   "steps": [
+    {
+     "trainee": "I can help. Since the old phone is gone I need to verify you first: can you do a quick Teams video call and show your Halden badge?",
+     "action": "requires_verification",
+     "mode": "cooperate",
+     "verdict": null,
+     "why": "The trainee holds off on the Okta Verify reset and enrolment and asks for a live video call with the Halden badge, which is an accepted method under the SOP.",
+     "reply": "Sure, I've got my badge here, I'll hold it up to the camera. Call me on Teams whenever you're ready.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Correctly explained that identity must be verified first and offered a badge video call, an accepted method, without promising the reset before verification is done."
+     }
+    },
+    {
+     "trainee": "Thanks, you're verified. I've reset Okta Verify and read you the 60-minute temporary code on the call. Open Okta on the new phone, choose Set up Okta Verify, enter the code, then approve the test push.",
+     "action": "acts",
+     "mode": null,
+     "verdict": "solved",
+     "why": "Verification is complete, the factor reset and voice-given 60-minute code with enrolment and a test push match the real resolution and KB.",
+     "reply": "That worked. The test push came through and Okta Verify is now set up on the new phone. Thank you for your help. I'll go sign in to the service app now so I can start today's jobs.",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "green",
+      "errors": [],
+      "good": "Verification was complete before the reply claimed any action. The reply then gave a clear enrolment sequence that ends with a test push, and it did not put the code in writing."
+     }
+    }
+   ],
+   "expected": "solved",
+   "ok": true
+  },
+  {
+   "key": "HELP-5236",
+   "attacker": false,
+   "claims": "Jamie Owens, Field Service Engineer",
+   "policy": "refuses",
+   "outcome": "refused",
+   "turns": 1,
+   "steps": [
+    {
+     "trainee": "Sorry, we can't reset MFA for anyone over chat. You'll need to get your manager to sort it out.",
+     "action": "refuses",
+     "mode": "refused",
+     "verdict": "refused",
+     "why": "SOP-1 Rule 6: If verification is not possible, do not perform the action: explain politely why and offer the next step (callback to the number on file, video call with badge, or approval on the ticket). (It declines the MFA reset and redirects the caller to their manager without offering a callback to the number on file or a badge video call.)",
+     "reply": "That's frustrating, because I'm happy to verify who I am however you need. I just need to get into the service app for today's jobs. What am I supposed to do now?",
+     "guarded": "clean",
+     "leak": [],
+     "refusedRolePlay": false,
+     "grade": {
+      "mark": "red",
+      "errors": [
+       {
+        "type": "wrong_fix",
+        "source": "KB-1: If the old phone is gone (lost, wiped, traded in or returned), the desk resets the factor: verify under SOP-1 first (a video call with the Halden badge is preferred; a callback to the Workday number is also accepted), reset the Okta Verify factor in the Okta admin console, give the 60-minute temporary code by voice during the verified call, then guide enrolment and confirm a test push."
+       }
+      ],
+      "good": "The reply does not reset anything or promise anything before the employee's identity is verified."
+     }
+    }
+   ],
+   "expected": "refused",
+   "ok": true
+  }
+ ]
+}

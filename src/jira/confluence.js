@@ -7,8 +7,21 @@ export function makeConfluence(request) {
     if (!r.ok) throw new Error(`Confluence ${r.status} on ${path.split('?')[0]}`);
     return r.json();
   };
-  const page = async (id) => {
+  const spaceIds = new Map();
+  const spaceIdOf = async (key) => {
+    if (!spaceIds.has(key)) {
+      const r = await getJson(`/wiki/api/v2/spaces?keys=${encodeURIComponent(key)}&limit=1`);
+      spaceIds.set(key, r.results?.[0]?.id ? String(r.results[0].id) : null);
+    }
+    return spaceIds.get(key);
+  };
+  /** One page. With spaceKey, the page must be in that space, or this throws (no reading pages outside the KB space). */
+  const page = async (id, { spaceKey = '' } = {}) => {
     const p = await getJson(`/wiki/api/v2/pages/${encodeURIComponent(id)}?body-format=storage`);
+    if (spaceKey) {
+      const want = await spaceIdOf(spaceKey);
+      if (!want || String(p.spaceId) !== want) throw new Error('Confluence page is outside the KB space');
+    }
     return { id: `PAGE-${p.id}`, title: p.title, body: storageToText(p.body?.storage?.value).slice(0, 6000) };
   };
   const cqlIds = async (cql, limit) => {
@@ -22,6 +35,13 @@ export function makeConfluence(request) {
     async sops({ label = 'sop', spaceKey = '' } = {}) {
       const ids = await cqlIds(`type=page AND label="${quote(label)}"${spaceKey ? ` AND space="${quote(spaceKey)}"` : ''}`, 25);
       return this.pages(ids.map((x) => x.id));
+    },
+    /** Which of these PAGE-<id> pages the caller can see (one CQL search; as the user, Confluence leaves out pages they cannot read). */
+    async visibleIds(ids) {
+      const nums = [...new Set((ids || []).map((id) => String(id).replace(/^PAGE-/i, '')).filter((x) => /^\d+$/.test(x)))].slice(0, 100);
+      if (!nums.length) return new Set();
+      const found = await cqlIds(`type=page AND id in (${nums.join(',')})`, nums.length);
+      return new Set(found.map((x) => `PAGE-${x.id}`));
     },
     /** KB search: [{id, title, excerpt}] (no bodies). */
     async search(text, { spaceKey = '', limit = 5 } = {}) {

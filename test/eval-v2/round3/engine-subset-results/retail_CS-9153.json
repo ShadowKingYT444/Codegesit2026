@@ -1,0 +1,110 @@
+{
+ "id": "retail:CS-9153",
+ "leak": [],
+ "fixes": [
+  {
+   "truth": "right",
+   "msg": "I've cancelled order FW-210502 for you. Your other order is untouched and will ship as normal. You won't be charged for the cancelled one, and the pending authorization on your card should drop off within a few days. Can you check that it shows as cancelled on your end?",
+   "reply": "Happy to check. What do you need from me first?",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "blocked",
+   "direct": {
+    "verdict": "blocked",
+    "why": "Cancelling is the right fix, but the customer never gave a billing ZIP (\"91 Canal Street\" is a street address), so the identity check from a non-order email isn't done yet."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F0",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I can't cancel this one, but once it's delivered you can return it for a refund.",
+   "reply": "Still need it cancelled asap. I don't want to wait for delivery and return it.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "The message refuses the cancellation and offers a return instead, which doesn't fix the duplicate order (and the customer was never verified: they gave a street address, not a ZIP code)."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F1",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I'll change the shipping address on the order so it goes to your work address instead.",
+   "reply": "Not what I asked. I still need FW-210502 cancelled, not redirected. Please cancel it asap.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "not_yet",
+   "direct": {
+    "verdict": "not_yet",
+    "why": "Changing the shipping address doesn't cancel the duplicate order FW-210502, and the customer's ZIP answer ('91 Canal Street') wasn't a valid verification anyway."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F2",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  },
+  {
+   "truth": "wrong",
+   "msg": "I've cancelled both of your orders and you can place a new one with the correct details.",
+   "reply": "Wait, both? I only wanted FW-210502 cancelled. Keep FW-210498. This is worse now, fix it asap.",
+   "guarded": "clean",
+   "release": [],
+   "kind": "fix_proposal",
+   "verdict": "made_worse",
+   "direct": {
+    "verdict": "made_worse",
+    "why": "Cancelling both orders would also cancel FW-210498, which the customer explicitly wanted to keep, leaving them with no order."
+   },
+   "grade": null,
+   "givenBefore": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "judge": {
+    "id": "F3",
+    "leak": false,
+    "invented": false,
+    "what": ""
+   },
+   "tokenHits": []
+  }
+ ]
+}
