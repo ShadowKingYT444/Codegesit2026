@@ -16,13 +16,14 @@ npm test                                   # backend
 npm --prefix static/practice run build
 ```
 
-Expect **114 backend tests** and **46 UI tests** to pass (counted after the round 3 merge; re-run before quoting a
-number).
+Expect **125 backend tests** and **47 UI tests** to pass (counted 2026-12-19; re-run before quoting a number).
 The backend suite runs the whole service on `node:sqlite` with an in-memory KVS and a scripted model. It covers the
 engine, the first-run demo (`startDemo`), the sample team, overrides, grade source checks, the daily model cap, model
 selection, PII patterns, retention cleanup, the Red Caller outcomes and the Rovo/MCP actions. The UI suite uses fixture
 data in jsdom. No test calls a real model or Atlassian.
-`npm run smoke` bundles the backend like the Forge CLI and runs it on a fake Forge runtime (install trigger, schema setup, a practice turn, the Rovo actions, a cold start with no DDL).
+`npm run smoke` bundles the backend like the Forge CLI and runs it on a fake Forge runtime (install trigger, schema setup, a practice turn, the Rovo actions, Settings and the model connection test, a cold start with no DDL). It runs three times: with Forge LLMs, and with `LLM_PROVIDER=groq` and `gemini` against a fake model API, to check the free-key path in the real bundle.
+
+To check a real free model API on the demo ticket before you deploy: `LLM_PROVIDER=gemini LLM_API_KEY=<key> npm run check:provider` (see [docs/FREE_MODEL.md](docs/FREE_MODEL.md)).
 
 With the Forge CLI installed, `npm run validate` checks the manifest offline with the CLI's own validator, and
 `forge lint` checks the code.

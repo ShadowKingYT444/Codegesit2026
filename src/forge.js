@@ -2,7 +2,7 @@
 // Named imports only: package.json has "type": "module", so the Forge bundler (webpack) treats src as strict ESM and
 // a default import of a CommonJS @forge/* package gives the whole exports object, not exports.default
 // (`sql.prepare` and `new Resolver()` then crash at load). `npm run smoke` bundles like Forge and checks this.
-import { asApp, asUser, assumeTrustedRoute } from '@forge/api';
+import { asApp, asUser, assumeTrustedRoute, fetch as forgeFetch } from '@forge/api';
 import { sql, migrationRunner } from '@forge/sql';
 import { kvs } from '@forge/kvs';
 import * as forgeLlmApi from '@forge/llm';
@@ -13,6 +13,7 @@ import { makeRepo } from './store/repo.js';
 import { makeSettings } from './store/settings.js';
 import { forgeLlm } from './engine/llm.js';
 import { pickModels, modelLister } from './engine/models.js';
+import { providerFromEnv, providerInfo, openAiLlm, ProviderError } from './engine/provider.js';
 import { makeJsm } from './jira/jsm.js';
 import { makeConfluence } from './jira/confluence.js';
 import { makeService } from './service.js';
@@ -43,8 +44,7 @@ export async function forgeService({ userContext = false } = {}) {
   return makeService({
     repo,
     settings,
-    llmFor: (model) => forgeLlm(forgeLlmApi.chat, { model }),
-    resolveModels: async (s) => pickModels(s, await listModels()),
+    ...modelDeps(),
     jsmApp: makeJsm(jiraAs('asApp')),
     jsmUser: userContext ? makeJsm(jiraAs('asUser')) : makeJsm(jiraAs('asApp')),
     // background work (case building, grading context, SOPs) reads Confluence as the app; trainee KB reads go as the
@@ -61,6 +61,37 @@ export async function forgeService({ userContext = false } = {}) {
       async runTurn(turnId) { await turnQueue.push({ body: { turnId } }); },
     },
   });
+}
+
+/**
+ * Where the model runs, from environment variables (engine/provider.js). Forge LLMs by default; an OpenAI-compatible API
+ * with the owner's key (for example a free Gemini or Groq key) when LLM_PROVIDER is set. A bad setup does not break the
+ * app: every model call then fails with the setup message, and Settings shows it.
+ */
+function modelDeps() {
+  let p;
+  try { p = providerFromEnv(process.env); } catch (e) { p = { kind: 'broken', error: e.message }; }
+  if (p.kind === 'forge') {
+    return {
+      llmFor: (model) => forgeLlm(forgeLlmApi.chat, { model }),
+      resolveModels: async (s) => pickModels(s, await listModels()),
+      providerInfo: () => providerInfo(p),
+    };
+  }
+  if (p.kind === 'broken') {
+    const fail = async () => { throw new ProviderError(p.error); };
+    return {
+      llmFor: (model) => ({ usage: { calls: 0, input: 0, output: 0 }, model, text: fail, json: fail }),
+      resolveModels: async () => ({ strong: 'not set up', fast: 'not set up' }),
+      providerInfo: () => ({ provider: 'error', providerLabel: 'Model API not set up', error: p.error }),
+    };
+  }
+  // the lead's model settings are Forge model ids, so they do not apply here; the variables choose the models
+  return {
+    llmFor: (model) => openAiLlm(forgeFetch, { baseUrl: p.baseUrl, apiKey: p.apiKey, model }),
+    resolveModels: async () => ({ strong: p.strong, fast: p.fast }),
+    providerInfo: () => providerInfo(p),
+  };
 }
 
 /** avi:forge:installed:app: remember who installed the app (they are a lead). KVS only, so it cannot break the install. */

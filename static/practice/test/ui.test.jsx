@@ -327,6 +327,22 @@ describe('lead flow', () => {
     expect(screen.queryByText('Saved.')).toBeNull(); // the flag clears once the form changes again
   });
 
+  it('settings show where the model runs and test the connection (Forge LLMs or a free model API key)', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, T));
+    const box = await screen.findByTestId('model-provider', {}, T);
+    expect(within(box).getByText('Forge LLMs (Atlassian-hosted Claude)')).toBeTruthy();
+    cleanup();
+    window.history.replaceState({}, '', '/?provider=gemini');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, T));
+    const g = await screen.findByTestId('model-provider', {}, T);
+    expect(within(g).getByText('Google Gemini API')).toBeTruthy();
+    expect(within(g).getByText(/generativelanguage\.googleapis\.com, key set by the app owner/)).toBeTruthy();
+    fireEvent.click(within(g).getByRole('button', { name: 'Test the model connection' }));
+    expect(await within(g).findByText(/Works: gemini-3-flash-preview answered in 0\.9 s\./, {}, T)).toBeTruthy();
+  });
+
   it('settings explain how to use Ride-Along from Rovo or an MCP client', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Settings' }, T));

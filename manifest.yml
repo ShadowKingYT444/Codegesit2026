@@ -224,7 +224,6 @@ modules:
       handler: index.listPracticeTickets
     - key: act-send-reply
       handler: index.sendPracticeReply
-      timeoutSeconds: 55
     - key: act-debrief
       handler: index.practiceDebrief
   sql:
@@ -261,3 +260,13 @@ permissions:
     - read:space:confluence
     - search:confluence
     - storage:app
+  # Only used when LLM_PROVIDER is gemini or groq (a model API with the owner's own key, for example a free key, in
+  # place of Forge LLMs). Keep in step with ALLOWED_HOSTS in src/engine/provider.js.
+  external:
+    fetch:
+      backend:
+        # inScopeEUD: true because ticket text (cleaned of personal data first) and trainee replies go to the model
+        - address: https://generativelanguage.googleapis.com
+          inScopeEUD: true
+        - address: https://api.groq.com
+          inScopeEUD: true

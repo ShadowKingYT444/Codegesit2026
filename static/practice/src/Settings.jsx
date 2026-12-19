@@ -41,8 +41,8 @@ const SECTIONS = [
     ['sopSpaceKey', 'SOP space key', 'Leave empty to use the KB space.'],
   ]],
   ['AI model and cost', [
-    ['model', 'Main model', "For the customer's words and the grade. Leave empty to pick the best available model.", 'text', { placeholder: 'Automatic' }],
-    ['fastModel', 'Fast model', 'For the quick checks: which details a reply earns, and whether a fix solved it.', 'text', { placeholder: 'Automatic' }],
+    ['model', 'Main model', "Forge LLMs only. For the customer's words and the grade. Leave empty to pick the best available model.", 'text', { placeholder: 'Automatic' }],
+    ['fastModel', 'Fast model', 'Forge LLMs only. For the quick checks: which details a reply earns, and whether a fix solved it.', 'text', { placeholder: 'Automatic' }],
     ['llmDailyCap', 'Daily model call limit', 'Model calls per site per day (UTC). Forge LLM use is billed to the app owner.', 'number', { min: 10, max: 100000 }],
   ]],
   ['Practice', [
@@ -54,7 +54,27 @@ const SECTIONS = [
     ['keepTerms', 'Never replace these terms', 'Comma separated product or system names the cleaning step must keep.'],
   ]],
 ];
-const READ_ONLY = ['modelsInUse', 'llmCallsToday'];
+const READ_ONLY = ['modelsInUse', 'llmCallsToday', 'modelProvider'];
+
+/** Where the model runs (Forge LLMs or a model API with the owner's key) and a one-call connection test. */
+function ModelProvider({ provider }) {
+  const [result, setResult] = useState(null);
+  const test = useAction(async () => setResult(await call('testModel')));
+  if (!provider) return null;
+  return (
+    <div className="stack" style={{ marginTop: 10 }} data-testid="model-provider">
+      <span className="small">Model runs on: <strong>{provider.providerLabel}</strong>{provider.host ? <span className="muted"> ({provider.host}, key set by the app owner)</span> : null}</span>
+      {provider.error && <span className="small error-text" role="alert">{provider.error}</span>}
+      <div className="row">
+        <button type="button" onClick={() => test.run()} disabled={test.busy} aria-busy={test.busy}>{test.busy ? 'Testing…' : 'Test the model connection'}</button>
+        {result && (result.ok
+          ? <span className="small" role="status">Works: {result.model} answered in {(result.ms / 1000).toFixed(1)} s.</span>
+          : <span className="small error-text" role="alert">Failed: {result.error}</span>)}
+        {test.error && <span className="small error-text" role="alert">{test.error}</span>}
+      </div>
+    </div>
+  );
+}
 
 export default function Settings() {
   const s = useLoad(() => call('getSettings'));
@@ -81,6 +101,7 @@ export default function Settings() {
           {v.modelsInUse && <span className="muted small">In use: {v.modelsInUse.strong}{v.modelsInUse.fast && v.modelsInUse.fast !== v.modelsInUse.strong ? ` (main), ${v.modelsInUse.fast} (fast)` : ' for every step'}</span>}
         </div>
         {used != null && v.llmDailyCap ? <div className="progress" aria-hidden><div style={{ width: `${Math.min(100, Math.round((100 * used) / v.llmDailyCap))}%` }} /></div> : null}
+        <ModelProvider provider={v.modelProvider} />
       </div>
       <IntegrationPanel />
       <form className="panel form" onSubmit={(e) => { e.preventDefault(); save.run(v); }}>

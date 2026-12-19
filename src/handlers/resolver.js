@@ -10,6 +10,7 @@ export function publicReason(e) {
   const msg = String(e?.message || '');
   const api = msg.match(/^(Jira|Confluence|JSM) (\d{3}) on (\/[\w/.-]*)/);
   if (api) return `${api[1]} answered ${api[2]}${api[2] === '401' || api[2] === '403' ? ' (the app or you may lack access)' : ''}.`;
+  if (e?.name === 'ProviderError') return e.message; // written by engine/provider.js for people; never holds the key
   const status = Number(e?.status || e?.statusCode || 0);
   if (status === 429) return 'Atlassian is rate limiting the app. Wait a minute and try again.';
   if (e?.name === 'ForgeLlmAPIError' || /forge.?llm|model/i.test(msg)) return `The AI model call failed${status ? ` (${status})` : ''}. Try again.`;
@@ -56,6 +57,7 @@ const CALLS = {
   removeSampleTeam: (s, a) => s.removeSampleTeam(a),
   getSettings: (s, a) => s.getSettings(a),
   saveSettings: (s, a, p) => s.saveSettings(a, p.settings),
+  testModel: (s, a) => s.testModel(a),
   // the "Use from Rovo / MCP" panel: {agentName, actions, mcpTools, adminPath}; no secrets, no lead check
   getIntegrationInfo: () => integrationInfo(),
 };

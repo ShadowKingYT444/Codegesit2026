@@ -102,6 +102,10 @@ export const listPracticeTickets = async (s, me, p) => {
 /** More than one active run, no run id, and a request to end one: ask which (latest activity first), never guess. */
 const whichRun = (runs, what) => `You have ${runs.length} active practice runs. Tell me which one to ${what} (give its run id):\n${runs.map((r) => `- ${r.id}: ${r.label}, "${r.summary}" (${r.turns} replies so far)`).join('\n')}`;
 
+/** How long a Rovo or MCP reply waits for the customer before the queue takes over. Actions cannot set a longer
+ * timeout (forge lint: only consumers and scheduled triggers can), so this stays under the 25 s limit. */
+export const ACTION_INLINE_MS = 18 * 1000;
+
 /** send-practice-reply: send the trainee's reply in their active practice run and return the customer's answer and the grade. */
 export const sendPracticeReply = async (s, me, p) => {
   if (!String(p.message || '').trim()) return 'Give me the reply to send to the customer.';
@@ -114,8 +118,8 @@ export const sendPracticeReply = async (s, me, p) => {
     if (active.length > 1) note = `\n(Sent in ${run.label}, run ${run.id}: your active run with the latest activity. You have ${active.length} active runs; give a run id to reply in another: ${active.slice(1).map((r) => `${r.id} (${r.label})`).join(', ')}.)`;
   }
   if (!run) return 'You have no active practice run. Start one with start-practice.';
-  // waits up to 45 seconds; after that the queue finishes the turn and the trainee sees it in Ride-Along
-  const { turnId, timedOut } = await s.send(me, run.id, p.message, { inline: true });
+  // waits up to ACTION_INLINE_MS (an action function has the 25 s limit); then the queue finishes the turn
+  const { turnId, timedOut } = await s.send(me, run.id, p.message, { inline: { waitMs: ACTION_INLINE_MS } });
   const { turn, runStatus } = await s.getTurn(me, turnId);
   if (turn.status === 'failed') return 'The customer could not answer just now. Send the reply again.';
   if (timedOut && turn.status === 'pending') return `The customer is taking longer than usual to answer. The answer and its grade will appear in Ride-Along in a minute (the run waits under "Continue"). Wait for it before sending your next reply.${note}`;

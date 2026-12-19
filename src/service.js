@@ -821,7 +821,23 @@ export function makeService(deps) {
       const s = await settings.get();
       const models = await modelsFor(s);
       // read-only extras (saveSettings ignores them): the models in use and today's model calls
-      return { ...s, modelsInUse: models, llmCallsToday: await repo.llmCalls(today(now())) };
+      const provider = deps.providerInfo ? deps.providerInfo() : { provider: 'forge', providerLabel: 'Forge LLMs (Atlassian-hosted Claude)' };
+      return { ...s, modelsInUse: models, modelProvider: provider, llmCallsToday: await repo.llmCalls(today(now())) };
+    },
+    /** Lead only: one short model call, to check the model setup on a live site. Counts against the daily cap. */
+    async testModel(accountId) {
+      await requireLead(accountId);
+      const s = await settings.get();
+      await checkCap(s);
+      const { llm } = await modelsForJob(s);
+      const t0 = now();
+      try {
+        const text = await llm.text('You are a test. Answer in five words or fewer.', 'Say that the connection works.');
+        return { ok: true, model: llm.model, ms: now() - t0, sample: String(text || '').slice(0, 80) };
+      } catch (e) {
+        if (e instanceof AppError) throw e;
+        return { ok: false, model: llm.model, ms: now() - t0, error: String(e?.message || e).slice(0, 300) };
+      }
     },
     async saveSettings(accountId, patch) { await requireLead(accountId); return settings.save(patch || {}); },
 

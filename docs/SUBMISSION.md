@@ -18,8 +18,11 @@ None of these is done yet. Tick each one only after you do it.
 - [ ] Developer console, the app, **Distribution**: turn on **Sharing** and copy the install link.
 - [ ] Test the install link as an admin on a fresh second JSM site that has no Confluence. Walk
       [JUDGE_GUIDE.md](JUDGE_GUIDE.md) sections 1 to 6 there.
-- [ ] Add a payment method for Forge LLM usage. There is no free quota; calls are billed to the app owner.
-- [ ] Set a billing alert, and check the daily model cap in Settings (default 400).
+- [ ] No payment method: make a free Google AI Studio key, run `LLM_PROVIDER=gemini LLM_API_KEY=<key> npm run
+      check:provider` (want CHECK PASS), then `forge variables set -e production LLM_PROVIDER gemini` and
+      `forge variables set -e production --encrypt LLM_API_KEY` (it asks for the key) before `forge deploy -e production`. See
+      [FREE_MODEL.md](FREE_MODEL.md). (With a payment method you can skip this and use Forge LLMs.)
+- [ ] In Settings, press **Test the model connection** (want "Works"), and check the daily model cap (default 400).
 - [ ] Turn on the MCP tools for the demo site (Atlassian Administration, Apps, Sites, your site, Connected apps,
       Ride-Along, Tools).
 - [ ] Measure 20 live turns and fill in the latency line in [JUDGE_GUIDE.md](JUDGE_GUIDE.md).
@@ -81,7 +84,7 @@ check verifies, and suggests who is ready for the live queue.
 ## How we built it
 
 - **Forge:** Custom UI (React 19, Vite) in a JSM queue page, a project page and a global page; Forge SQL for tracks,
-  cases, runs and turns; Forge KVS for settings; Forge Queues for case building and practice turns; Forge LLMs for
+  cases, runs and turns; Forge KVS for settings; Forge Queues for case building and practice turns; Forge LLMs (or the owner's own model API key) for
   every model call; an install trigger and a daily cleanup trigger.
 - **Rovo:** a `rovo:agent` with 7 actions, the same tools as a `rovo:mcp` server, and a `rovo:skill`.
 - **The engine** splits each turn into small steps. A fact check decides which held-back facts the reply earned. If
@@ -91,8 +94,8 @@ check verifies, and suggests who is ready for the live queue.
   verifies its quote.
 - **Case building** cleans personal data first (patterns, known names, one AI pass) and skips tickets with card numbers,
   IBANs or SSNs.
-- **All app logic is Forge-free** (`src/service.js`) and runs in tests on `node:sqlite` with a scripted model: 114
-  backend tests and 46 UI tests.
+- **All app logic is Forge-free** (`src/service.js`) and runs in tests on `node:sqlite` with a scripted model: 125
+  backend tests and 47 UI tests.
 - **GET actions with side effects, on purpose.** `start-practice`, `send-practice-reply` and `practice-debrief` are
   declared with `actionVerb: GET` although they write the caller's own practice data (a run, a turn, the end of a run).
   Rovo asks the user to confirm every non-GET action, which would interrupt a chat practice run on every reply, and

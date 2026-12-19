@@ -2,6 +2,7 @@
 // Not used by the Forge app. The blind test used the same adapter, so cached prompts replay exactly.
 import fs from 'node:fs'; import { spawn } from 'node:child_process'; import crypto from 'node:crypto';
 import { textLlm } from '../src/engine/llm.js';
+import { providerFromEnv, openAiLlm } from '../src/engine/provider.js';
 const CACHE = process.env.RIDE_ALONG_CACHE || new URL('./.cache/llm', import.meta.url).pathname;
 fs.mkdirSync(CACHE, { recursive: true });
 let running = 0; const waiters = []; const MAX = Number(process.env.LLM_PARALLEL || 8);
@@ -20,5 +21,13 @@ export const cliChat = async (prompt, system) => {
     });
   } finally { release(); }
 };
-export const cliLlm = () => textLlm(cliChat);
+// With LLM_PROVIDER and LLM_API_KEY set (gemini or groq), the evals run on that API instead of the claude CLI:
+//   LLM_PROVIDER=gemini LLM_API_KEY=<key> LLM_PARALLEL=2 npm run eval:redcaller
+export const cliLlm = () => {
+  const p = providerFromEnv(process.env);
+  if (p.kind !== 'openai') return textLlm(cliChat);
+  const inner = openAiLlm(fetch, { baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.strong, timeoutMs: 60000, maxRetryWaitMs: 20000 });
+  const gated = (fn) => async (...a) => { await slot(); try { return await fn(...a); } finally { release(); } };
+  return { usage: inner.usage, model: inner.model, text: gated(inner.text), json: gated(inner.json) };
+};
 export const SIM = process.env.SIM_DIR || '/mnt/project-files/codegeist/validation/sim';

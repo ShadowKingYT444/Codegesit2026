@@ -28,4 +28,9 @@ if (!existsSync(path.join(deps, 'node_modules/webpack'))) {
 }
 if (!existsSync(path.join(root, 'node_modules/@forge/api'))) run('npm', ['ci', '--no-audit', '--no-fund']);
 run(process.execPath, [path.join(root, 'test/smoke/build.cjs'), root, deps, out]);
-run(process.execPath, ['--no-warnings', path.join(root, 'test/smoke/harness.cjs'), path.join(out, 'index.cjs')]);
+const harness = [ '--no-warnings', path.join(root, 'test/smoke/harness.cjs'), path.join(out, 'index.cjs')];
+const baseEnv = { ...process.env, LLM_PROVIDER: '', LLM_API_KEY: '' };
+run(process.execPath, harness, { env: baseEnv }); // Forge LLMs (default)
+// the free-key path: an OpenAI-compatible API through @forge/api fetch (fake key, fake API)
+run(process.execPath, harness, { env: { ...baseEnv, LLM_PROVIDER: 'groq', LLM_API_KEY: 'smoke-test-key' } });
+run(process.execPath, harness, { env: { ...baseEnv, LLM_PROVIDER: 'gemini', LLM_API_KEY: 'smoke-test-key' } });

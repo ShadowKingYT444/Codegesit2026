@@ -220,11 +220,13 @@ after the grader changed twice. Results: `test/eval-v2/round3/`.
 
 ## Data and cost
 
-The app runs on Atlassian: Forge functions, Forge SQL, Forge KVS, Forge Queues and Forge LLMs. It calls no outside
-service. One exception you control: if a site admin turns on the MCP tools and someone connects an outside AI client,
+By default the app runs on Atlassian: Forge functions, Forge SQL, Forge KVS, Forge Queues and Forge LLMs, and calls no
+outside service. Two exceptions you control. First, an app owner without a payment method for Forge LLMs can send model
+calls to a model API with their own free key (Google Gemini or Groq; see [docs/FREE_MODEL.md](docs/FREE_MODEL.md)).
+Second, if a site admin turns on the MCP tools and someone connects an outside AI client,
 the results that person asks for (practice text, grades, readiness) go to that client.
 
-Forge LLM use is billed to the app owner. The trainee page shows a **model cost estimate**, worked out from token
+Forge LLM use is billed to the app owner, with no free quota. The trainee page shows a **model cost estimate**, worked out from token
 counts at $3 and $15 per million input and output tokens. Forge bills by its own price list, so the real bill can
 differ. For scale: the offline eval spent $11.37 on 998 Sonnet calls through the CLI.
 
@@ -257,9 +259,9 @@ Node.js 22.23.4 or newer.
 
 ```bash
 npm install
-npm test                                              # 114 backend tests: scripted model, sqlite
+npm test                                              # 125 backend tests: scripted model, sqlite
 npm run smoke                                         # bundle like the Forge CLI, run on a fake Forge runtime
-cd static/practice && npm install && npx vitest run   # 46 UI tests (jsdom)
+cd static/practice && npm install && npx vitest run   # 47 UI tests (jsdom)
 ```
 
 `npm run smoke` bundles `src/index.js` the way `@forge/bundler` 7.4.0 does (installed once into `test/.cache/bundler`),
@@ -291,8 +293,9 @@ Do these steps on your own computer with your own Atlassian account.
 5. Get a site with Jira Service Management. Rovo is needed only for the agent and MCP. `forge site provision` gives a
    free developer site.
 6. `forge deploy`, then `forge install --site your-site.atlassian.net --product Jira`.
-7. Forge LLM calls are billed to the app owner, with no free quota: add a payment method for Forge usage, set a billing
-   alert, and check the daily cap in Settings.
+7. Pick where the model runs. Forge LLM calls are billed to the app owner, with no free quota: either add a payment
+   method and set a billing alert, or use a free Gemini or Groq key with `forge variables set` as in
+   [docs/FREE_MODEL.md](docs/FREE_MODEL.md). Then press **Test the model connection** in Settings.
 
 ### First use
 
@@ -331,6 +334,8 @@ the script marks customer follow-ups with `[customer]` and the resolution with `
 - **Models:** every eval used Claude Sonnet 5.5 for every step. On Forge, the app prefers `claude-sonnet-5-5` and
   uses it for the quick checks too unless a lead sets a fast model. If Forge does not list it, the app
   falls back as described in `src/engine/models.js`. A Haiku fast model and Sonnet 4.6 have not been evaluated.
+  The free-key models (Gemini, Groq; [docs/FREE_MODEL.md](docs/FREE_MODEL.md)) have not been evaluated either:
+  `npm run check:provider` and `npm run eval:redcaller` with your key are the check.
 - **Speed:** the reply times above are CLI times. On Forge the queue adds time we have not measured.
 - **The solved check is strict:** 1 of 30 right fixes still got Not fixed. When a fix waits on another team's approval,
   it says Not fixed or Needs a step first.

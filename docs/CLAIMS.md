@@ -147,8 +147,8 @@ the grader beats one model call on labels.
 
 ## 8. Tests
 
-After the round 3 merge (checked 2026-12-10): `npm test` runs **114** backend tests and `cd static/practice && npx vitest run`
-runs **46** UI tests. All pass. `npm run smoke` passes (215 SQL calls, 18 DDL, 7 model calls).
+On 2026-12-19: `npm test` runs **125** backend tests and `cd static/practice && npx vitest run`
+runs **47** UI tests (checked 2026-12-19). All pass. `npm run smoke` passes with Forge LLMs and with the free-key path (Groq and Gemini against a fake API).
 
 ## 9. Pain and market sources (read 2026-12-09 and 2026-12-10)
 

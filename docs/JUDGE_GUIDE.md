@@ -103,5 +103,5 @@ leaves Atlassian.
 
 ## Known limits
 
-See "Known limits" in the [README](../README.md). Model use is billed to the app owner, which is why the daily limit
-exists.
+See "Known limits" in the [README](../README.md). Model use is billed to the app owner or uses the owner's own model API key, which is why the daily limit
+exists. Settings shows where the model runs.

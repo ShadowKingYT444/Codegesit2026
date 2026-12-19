@@ -198,7 +198,8 @@ export function mockBackend() {
     confirmReady: () => ok({ ok: true }),
     overrideGrade: ({ turnId, note }) => { overrides[turnId] = { note: String(note || '') }; return ok({ ok: true, turnId, overridden: overrides[turnId] }); },
     clearOverride: ({ turnId }) => { delete overrides[turnId]; return ok({ ok: true, turnId }); },
-    getSettings: () => ok({ ...settings, modelsInUse: { strong: settings.model || 'claude-sonnet-5-5', fast: settings.fastModel || 'claude-haiku-5-5' }, llmCallsToday: 312 }),
+    getSettings: () => ok({ ...settings, modelsInUse: q('provider') === 'gemini' ? { strong: 'gemini-3-flash-preview', fast: 'gemini-3-flash-preview' } : { strong: settings.model || 'claude-sonnet-5-5', fast: settings.fastModel || 'claude-haiku-5-5' }, modelProvider: q('provider') === 'gemini' ? { provider: 'gemini', providerLabel: 'Google Gemini API', host: 'generativelanguage.googleapis.com' } : { provider: 'forge', providerLabel: 'Forge LLMs (Atlassian-hosted Claude)' }, llmCallsToday: 312 }),
+    testModel: () => ok(q('provider') === 'gemini' ? { ok: true, model: 'gemini-3-flash-preview', ms: 900, sample: 'The connection works.' } : { ok: true, model: 'claude-sonnet-5-5', ms: 1400, sample: 'The connection works.' }),
     saveSettings: ({ settings: patch }) => { for (const k of Object.keys(settings)) if (k in patch) settings[k] = patch[k]; return ok({ ...settings }); },
   };
   return async (name, payload) => { await new Promise((r) => setTimeout(r, name === 'getTurn' ? 600 : 120)); return H[name] ? H[name](payload || {}) : { ok: false, error: { message: `mock: no handler for ${name}` } }; };

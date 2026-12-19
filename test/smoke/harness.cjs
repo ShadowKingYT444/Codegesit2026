@@ -76,6 +76,18 @@ global.__forge_fetch__ = async (meta, path, init) => {
   return resp(200, {});
 };
 
+// With LLM_PROVIDER set (gemini or groq), model calls leave through @forge/api fetch (the global fetch on Forge's
+// Node runtime) to an OpenAI-compatible API. This fake answers like one and records each call.
+const EXT = !!process.env.LLM_PROVIDER && process.env.LLM_PROVIDER !== 'forge';
+global.fetch = async (url, init) => {
+  log.push({ t: 'ext', url: String(url) });
+  assert.match(String(url), /^https:\/\/(generativelanguage\.googleapis\.com|api\.groq\.com)\//, 'only the allowed hosts');
+  assert.equal(init.headers.Authorization, `Bearer ${process.env.LLM_API_KEY}`);
+  const body = JSON.parse(init.body);
+  const tool = body.tools?.[0];
+  return resp(200, { choices: [{ message: tool ? { role: 'assistant', content: null, tool_calls: [{ id: '1', type: 'function', function: { name: 'answer', arguments: JSON.stringify(fake(tool.function.parameters)) } }] } : { role: 'assistant', content: 'Still not working, sorry.' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
+};
+
 const bundle = process.argv[2];
 let m = require(bundle);
 const ACC = 'u-lead';
@@ -151,6 +163,15 @@ const step = (name, v) => console.log(`ok  ${name}${v === undefined ? '' : `  ${
   assert.ok(built.every(([q, r]) => q === 'case-builder' && r.done), JSON.stringify(built));
   step('Rovo actions (7)', Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, v.split('\n')[0].slice(0, 50)])));
 
+  const set = await callR('getSettings');
+  assert.equal(set.ok, true, JSON.stringify(set));
+  assert.equal(set.data.modelProvider.provider, EXT ? process.env.LLM_PROVIDER : 'forge');
+  assert.ok(!JSON.stringify(set.data).includes(process.env.LLM_API_KEY || '\u0000none'), 'the key never reaches the UI');
+  const tm = await callR('testModel');
+  assert.equal(tm.ok, true, JSON.stringify(tm)); assert.equal(tm.data.ok, true, JSON.stringify(tm));
+  if (EXT) assert.equal(log.filter((l) => l.t === 'llm' && l.path !== undefined && !String(l.path).includes('list')).length, 0, 'no Forge LLM chat calls with an external provider');
+  step('settings: model provider + test call', { provider: set.data.modelProvider.provider, models: set.data.modelsInUse, test: tm.data.sample });
+
   const dash = await callR('dashboard');
   assert.equal(dash.ok, true, JSON.stringify(dash));
   step('dashboard', dash.data.summary);
@@ -164,5 +185,5 @@ const step = (name, v) => console.log(`ok  ${name}${v === undefined ? '' : `  ${
   assert.equal(ddlCount(), ddlBeforeCold, 'a cold start runs no DDL');
   step('cold start: schema version read from KVS, no DDL');
 
-  console.log(`\nSMOKE PASS  sql=${log.filter((l) => l.t === 'sql').length} ddl=${ddlCount()} llm=${log.filter((l) => l.t === 'llm').length}`);
+  console.log(`\nSMOKE PASS${EXT ? ` (LLM_PROVIDER=${process.env.LLM_PROVIDER})` : ''}  sql=${log.filter((l) => l.t === 'sql').length} ddl=${ddlCount()} llm=${log.filter((l) => l.t === 'llm').length} ext=${log.filter((l) => l.t === 'ext').length}`);
 })().catch((e) => { console.error('\nSMOKE FAIL', e); process.exit(1); });
